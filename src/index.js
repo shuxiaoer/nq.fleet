@@ -206,24 +206,24 @@ export async function createPlugin(input, options = {}) {
         // uncommitted own-files that are ready for a PR. This is the
         // automatic monitoring mechanism for luban's autonomous PR decision.
         try {
-          const registry = new SessionRegistry();
+          const registry = new SessionRegistry(join(input.directory || process.cwd(), ".fleet"));
           const session = registry.list().find((m) => m.session_id === sessionID && m.status === "active");
           if (session && session.files && session.files.length > 0) {
             // Session has claimed files — check if they're all committed
             const { execSync } = await import("node:child_process");
-            const dir = directory || process.cwd();
+            const dir = input.directory || process.cwd();
             const uncommitted = execSync(
               `git status --porcelain -- ${session.files.map((f) => `"${f}"`).join(" ")}`,
               { cwd: dir, encoding: "utf8" }
             ).trim();
             if (!uncommitted) {
               // All own files committed — dispatch luban to evaluate PR readiness
-              const client2 = client;
+              const client2 = input.client;
               if (typeof client2.session.promptAsync === "function") {
                 await client2.session.promptAsync({
                   path: { id: sessionID },
                   body: { parts: [{ type: "text", text: "[鲁班自动监测] 你的文件已全部提交。请评估是否满足 PR 条件（验收标准/自审通过/背压门）。如果满足，开 PR。" }] },
-                  query: { directory },
+                  query: { directory: input.directory },
                 });
               }
             }
