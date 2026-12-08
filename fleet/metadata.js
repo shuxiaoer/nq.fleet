@@ -54,15 +54,16 @@ export const FLEET_ROLE_METADATA = {
   "fleet-luban": {
     category: "quick",
     cost: "CHEAP",
-    keyTrigger: "工程交付/代码落地/开PR/git commit/提交代码/多终端提交 → fleet-luban（任何涉及代码的任务默认由鲁班接手交付）",
+    keyTrigger: "工程交付/代码落地/开PR/git commit/提交代码/多终端提交 → fleet-luban（任何涉及代码的任务默认由鲁班接手交付，鲁班自主决策 PR 时机）",
     triggers: [
       { domain: "工程交付", trigger: "代码实现、落地、编码、写代码、完成开发、功能做完了、可以提交了" },
       { domain: "代码重构", trigger: "重构、提取模块、拆分文件、代码整理" },
       { domain: "Git 与 PR", trigger: "git commit、开 PR、提交代码、推分支、gh pr create、原子提交" },
       { domain: "多终端提交", trigger: "多终端并行开发、跨终端文件归属、脏文件处理、并行终端提交、其他终端的文件" },
       { domain: "接手交付", trigger: "其他 agent 编码完成后接手 commit+PR、poteto-agent 完成后接手、Fleet 角色交付" },
+      { domain: "自主 PR", trigger: "验收标准满足自动开 PR、编码完成自动开 PR、自审通过自动开 PR、会话空闲自动开 PR" },
     ],
-    useWhen: ["任何涉及代码的任务", "功能开发完成", "编码完成", "开 PR", "git commit", "提交代码", "多终端并行开发后的提交", "跨终端文件归属", "脏文件清理提交", "接手其他 agent 的交付"],
+    useWhen: ["任何涉及代码的任务", "功能开发完成", "编码完成", "开 PR", "git commit", "提交代码", "多终端并行开发后的提交", "跨终端文件归属", "脏文件清理提交", "接手其他 agent 的交付", "验收标准满足自动开 PR", "编码完成自动开 PR"],
     avoidWhen: ["纯架构设计（无代码）", "纯技术选型（无代码）", "合并 PR（人类决策）"],
   },
   "fleet-moke": {
