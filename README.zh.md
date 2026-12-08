@@ -10,6 +10,8 @@
 
 nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈）提供技能和 playbook。**Fleet 层**增加 10 个带人设的角色，每个有权限边界、自主度上限和日预算。**Sisyphus**（oh-my-openagent 的调度器）读取 Fleet 派发表，按语义意图将任务派发给匹配的角色。本项目是独立开源移植，MIT 协议，与 Cursor 无关。
 
+<a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet 发布海报" width="520"></a>
+
 ## 为什么选 nq.fleet?
 
 普通编码 agent 是一个没有固定职责、没有花费上限的通才。pstack 给这个通才纪律。nq.fleet 给它一张组织架构图：命名角色，每个有人类所有者、预算和不可逾越的红线。
@@ -42,6 +44,8 @@ nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈�
 | 60 skills、22 playbooks、worker 规则、poteto-agent、模型角色 agent            |
 +----------------------------------------------------------------------------+
 ```
+
+<a href="./assets/nq.fleet-fusion-poster.png"><img src="./assets/nq.fleet-fusion-poster.png" alt="nq.fleet 三系统融合" width="520"></a>
 
 三个关键设计让融合生效：
 
