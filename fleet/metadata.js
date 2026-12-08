@@ -54,13 +54,14 @@ export const FLEET_ROLE_METADATA = {
   "fleet-luban": {
     category: "quick",
     cost: "CHEAP",
-    keyTrigger: "工程实现/代码重构/模块拆分/写代码/落地实现 → fleet-luban",
+    keyTrigger: "工程实现/代码重构/模块拆分/写代码/落地实现/开PR/git commit → fleet-luban",
     triggers: [
       { domain: "工程实现", trigger: "代码实现、重构、模块拆分、写代码、落地实现、编码" },
       { domain: "代码重构", trigger: "重构这个函数、提取模块、拆分文件、代码整理" },
+      { domain: "Git 与 PR", trigger: "git commit、开 PR、提交代码、推分支、原子提交、gh pr create、PR 模板" },
     ],
-    useWhen: ["工程实现", "代码重构", "模块拆分", "落地编码"],
-    avoidWhen: ["架构设计", "技术选型"],
+    useWhen: ["工程实现", "代码重构", "模块拆分", "落地编码", "开 PR", "git commit", "提交代码"],
+    avoidWhen: ["架构设计", "技术选型", "合并 PR（人类决策）"],
   },
   "fleet-moke": {
     category: "writing",
