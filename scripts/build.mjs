@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, unlinkSync
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { splitFrontmatter, serialize } from "../adapters/frontmatter.mjs";
-import { RULES, RENAMES, GAPS, applyRules } from "../adapters/rules.mjs";
+import { RULES, RENAMES, GAPS, applyRules, BUILD_SKIP, BUILD_DELETED } from "../adapters/rules.mjs";
 import { buildInventory } from "./inventory.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -20,8 +20,6 @@ const VENDOR = join(ROOT, "vendor", "pstack");
 const OVERRIDES = join(ROOT, "adapters", "overrides");
 const OVERLAY = join(ROOT, "adapters", "overlay");
 
-const SKIP = [/^\.cursor-plugin\//, /^assets\//, /^plugin\.json$/];
-const DELETED = new Set(["skills/poteto-mode/scripts/bootstrap.ts"]);
 const NO_RULES = new Set(["docs/harness/claude-code.md", "docs/harness/opencode.md"]);
 
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -74,7 +72,7 @@ function playbookTitle(body, slug) {
 // ---------------------------------------------------------------- collect
 const inventory = buildInventory();
 const upstreamFiles = walk(VENDOR).filter(
-  (rel) => !SKIP.some((re) => re.test(rel)) && !DELETED.has(rel),
+  (rel) => !BUILD_SKIP.some((re) => re.test(rel)) && !BUILD_DELETED.has(rel),
 );
 
 const outputs = new Map(); // output rel path -> content string | Buffer

@@ -43,6 +43,11 @@ export const GAPS = [
   },
 ];
 
+// Build-owned path policy. check.mjs imports these so parity and the build
+// agree on exactly which upstream files are allowed to have no output.
+export const BUILD_SKIP = [/^\.cursor-plugin\//, /^assets\//, /^plugin\.json$/];
+export const BUILD_DELETED = new Set(["skills/poteto-mode/scripts/bootstrap.ts"]);
+
 export const RENAMES = new Map([
   [
     "skills/poteto-mode/references/bugbot-triage.md",
@@ -62,7 +67,7 @@ export const RULES = [
   P(/Fable and the other Claude models are one vendor\./g, "The Claude models are one vendor.", "Cursor slug"),
 
   // ---- remaining Cursor prose (docs may override these; rules are the floor) --
-  P(/whether a task subagent or a Project worker/g, "whether a task subagent or a coordinator's worker", "no Projects"),
+  P(/whether a [Tt]ask subagent or a Project worker/g, "whether a task subagent or a coordinator's worker", "no Projects"),
   P(/not Cursor's built-in babysit skill/g, "not opencode's own handling", "harness name"),
   P(/\*\*create-skill\*\* skill \(Cursor's built-in for authoring SKILL\.md files\)/g, "the **authoring-a-skill** playbook", "create-skill is Cursor built-in"),
   P(/~\/Library\/Application Support\/Cursor/g, "~/.local/share/opencode", "opencode data dir"),
@@ -227,8 +232,6 @@ export const ALLOWED_MENTIONS = [
   /cursor\/plugins/,
   /cursor\.com/,
   /cursor-team-kit/,
-  /original pstack/i,
-  /upstream/i,
 ];
 
 export function applyRules(text, file) {

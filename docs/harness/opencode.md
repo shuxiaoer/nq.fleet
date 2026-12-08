@@ -18,7 +18,7 @@ field has no row, drop it.
 The plugin registers, with no other setup:
 
 - one slash command per skill (`/poteto-mode`, `/how`, `/why`, `/arena`, ...) and
-  one per playbook (`/pstack-agent-bug-fix`, `/pstack-shipping`, ...). Each command
+  one per playbook (`/pstack-bug-fix`, `/pstack-shipping`, ...). Each command
   attaches the skill file itself, so invoking it loads the full text;
 - `poteto-agent` and `comment-sicko` subagents;
 - the `setup-pstack` skill (the only model-invocable skill, matching upstream's

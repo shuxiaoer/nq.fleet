@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { splitFrontmatter } from "../adapters/frontmatter.mjs";
-import { ALLOWED_MENTIONS, GAPS, RENAMES } from "../adapters/rules.mjs";
+import { ALLOWED_MENTIONS, BUILD_DELETED, BUILD_SKIP, GAPS, RENAMES } from "../adapters/rules.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -50,11 +50,12 @@ for (const benny of inventory.bennySkills) {
   if (!existsSync(join(ROOT, "automations", "benny", "skills", benny, "SKILL.md")))
     fail("parity", `benny skill missing: ${benny}`);
 }
-for (const [from] of RENAMES) {
-  if (existsSync(join(ROOT, from)) && from.startsWith("skills/")) {
-    const to = RENAMES.get(from);
-    if (!existsSync(join(ROOT, to))) fail("parity", `renamed file missing: ${to}`);
-  }
+// Every upstream file must have an output, not just the five catalog kinds.
+// This is what catches a dropped reference, template, or worker rules file.
+for (const rel of Object.keys(inventory.files)) {
+  if (BUILD_SKIP.some((re) => re.test(rel)) || BUILD_DELETED.has(rel)) continue;
+  const outRel = RENAMES.get(rel) ?? rel;
+  if (!existsSync(join(ROOT, outRel))) fail("parity", `upstream file missing: ${rel} -> ${outRel}`);
 }
 
 // -------------------------------------------------------------- frontmatter
@@ -101,6 +102,7 @@ const BANNED = [
   [/\bTask\(/, "Task("],
   [/\bCursor Automations\b/, "Cursor Automations"],
   [/`\/deslop`/, "/deslop"],
+  [/\bProject worker\b/, "Project worker"],
   [/\bcustom mode\b/i, "custom mode"],
 ];
 const SKIP_SCAN = new Set(["docs/harness/claude-code.md", "docs/upstream-readme.md", "docs/harness/opencode.md"]);
