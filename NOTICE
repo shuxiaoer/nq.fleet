@@ -1,0 +1,9 @@
+pstack-opencode is a port of pstack by Lauren Tan (poteto).
+
+Upstream: https://github.com/cursor/plugins/tree/main/pstack
+Upstream license: MIT, Copyright (c) 2026 Lauren Tan
+Pinned upstream commit: see UPSTREAM.json (vendor/pstack is a verbatim snapshot).
+
+The port adds opencode packaging, an adapter layer, and runtime features
+(sticky mode, bounded loop, role-to-model agents, transcript and doctor tools).
+Everything under vendor/ is unmodified upstream content.

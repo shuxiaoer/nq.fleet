@@ -1,0 +1,11 @@
+{
+  "source": "cursor/plugins",
+  "path": "pstack",
+  "commit": "bcb1b6a7e2ff21ce0adcc5810bf5fbfb5879805a",
+  "commitDate": "2026-12-07T13:50:15-08:00",
+  "pluginVersion": "0.15.51",
+  "author": "Lauren Tan",
+  "license": "MIT",
+  "vendoredAt": "2026-12-08T07:40:00+08:00",
+  "notes": "vendor/pstack is a verbatim snapshot of cursor/plugins pstack/ at the pinned commit. Nothing in vendor/ is edited; all opencode adaptation happens in adapters/ and scripts/build.mjs."
+}
