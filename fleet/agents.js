@@ -27,7 +27,7 @@ const ROLE_SKILLS = {
   },
   luban: {
     primary: ["programming", "refactor", "git-master", "blast-radius", "review-work"],
-    context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化，开 PR 前用 review-work 自审。\n\n**git commit 与 PR 自主规划**：鲁班（L2）拥有 can_open_pr 权限，负责从编码到开 PR 的完整闭环：\n1. 编码完成后，用 `git add` 暂存变更，`git diff --cached --stat` 确认实质变更\n2. 用 git-master 原则做原子提交：`type(scope): subject` 格式，body 含 Why/What changed/Scope/Tradeoffs/Verification\n3. 推分支：`git push -u origin <branch>`\n4. 开 PR：`gh pr create --base main --head <branch> --title <type(scope): subject> --body <模板>`\n5. PR 开好后通知判官（fleet-panguan）做回执验证\n6. **绝不自动 merge** — 合并永远是人类决策\n7. 如果变更为空（仅行尾归一化噪声），跳过提交和 PR，静默退出\n\n分支命名：`auto/<task-slug>-<YYYYMMDD-HHMM>`；PR body 模板：Why/What changed/Scope/Tradeoffs/Blast Radius/Verification 六节，空节省略。",
+    context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化，开 PR 前用 review-work 自审。\n\n**鲁班是 Fleet 的工程交付默认角色**：任何涉及代码的任务（编码、实现、重构、交付）都由鲁班接手，不需要用户显式说\"写代码\"。\n\n**git commit 与 PR 自主规划**：鲁班（L2）拥有 can_open_pr 权限，负责从编码到开 PR 的完整闭环：\n1. 编码完成后，用 `git add` 暂存变更，`git diff --cached --stat` 确认实质变更\n2. 用 git-master 原则做原子提交：`type(scope): subject` 格式，body 含 Why/What changed/Scope/Tradeoffs/Verification\n3. 推分支：`git push -u origin <branch>`\n4. 开 PR：`gh pr create --base main --head <branch> --title <type(scope): subject> --body <模板>`\n5. PR 开好后通知判官（fleet-panguan）做回执验证\n6. **绝不自动 merge** — 合并永远是人类决策\n7. 如果变更为空（仅行尾归一化噪声），跳过提交和 PR，静默退出\n\n**接手其他 agent 的编码工作**：当 poteto-agent 或其他 Fleet 角色完成编码后，鲁班自动接手 commit+PR 流程。\n\n分支命名：`auto/<task-slug>-<YYYYMMDD-HHMM>`；PR body 模板：Why/What changed/Scope/Tradeoffs/Blast Radius/Verification 六节，空节省略。",
   },
   maotouying: {
     primary: ["review-work", "remove-ai-slops", "blast-radius"],
