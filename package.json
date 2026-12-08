@@ -1,0 +1,56 @@
+{
+  "name": "pstack-opencode",
+  "version": "0.1.0",
+  "description": "Lauren Tan's pstack as an opencode plugin: sixty skills, twenty-two playbooks, and rigorous agent workflows with verified evidence.",
+  "type": "module",
+  "main": "./src/plugin.js",
+  "exports": {
+    ".": "./src/plugin.js",
+    "./server": "./src/plugin.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "skills",
+    "skills-auto",
+    "agents",
+    "docs",
+    "automations",
+    "commands",
+    "manifest.json",
+    "adapters/frontmatter.mjs",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs && node scripts/check.mjs",
+    "inventory": "node scripts/inventory.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:pack": "node scripts/smoke.mjs --tarball",
+    "verify": "node scripts/build.mjs && node scripts/check.mjs && node --test test/*.test.mjs && node scripts/smoke.mjs && node scripts/smoke.mjs --tarball"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "pstack",
+    "poteto-mode",
+    "agent-skills",
+    "workflow",
+    "principles"
+  ],
+  "author": "Lauren Tan",
+  "contributors": [
+    "pstack-opencode maintainers"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

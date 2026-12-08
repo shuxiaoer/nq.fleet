@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+// Gates for the port. Exit 1 on the first category with failures, printing every
+// failure it found so one run is enough to fix them all.
+//
+//   parity        every upstream item has a ported artifact
+//   cursorisms    no unadapted Cursor construct survived outside a stated gap
+//   frontmatter   every generated SKILL.md and agent parses and is valid
+//   determinism   a second build is byte-identical
+//   counts        the headline numbers match inventory
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { splitFrontmatter } from "../adapters/frontmatter.mjs";
+import { ALLOWED_MENTIONS, GAPS, RENAMES } from "../adapters/rules.mjs";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const failures = [];
+const fail = (group, message) => failures.push(`${group}: ${message}`);
+
+function walk(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) walk(path, out);
+    else out.push(path);
+  }
+  return out;
+}
+
+const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8"));
+const inventory = JSON.parse(readFileSync(join(ROOT, "inventory", "upstream.json"), "utf8"));
+
+// ------------------------------------------------------------------ parity
+for (const skill of inventory.skills) {
+  if (!existsSync(join(ROOT, "skills", skill, "SKILL.md"))) fail("parity", `skill missing: ${skill}`);
+}
+for (const playbook of inventory.playbooks) {
+  if (!existsSync(join(ROOT, "skills", "poteto-mode", "playbooks", playbook + ".md")))
+    fail("parity", `playbook missing: ${playbook}`);
+}
+for (const agent of inventory.agents) {
+  if (!existsSync(join(ROOT, "agents", agent + ".md"))) fail("parity", `agent missing: ${agent}`);
+}
+for (const page of inventory.guide) {
+  const out = page.replace(/^docs\//, "docs/");
+  if (!existsSync(join(ROOT, out))) fail("parity", `guide page missing: ${page}`);
+}
+for (const benny of inventory.bennySkills) {
+  if (!existsSync(join(ROOT, "automations", "benny", "skills", benny, "SKILL.md")))
+    fail("parity", `benny skill missing: ${benny}`);
+}
+for (const [from] of RENAMES) {
+  if (existsSync(join(ROOT, from)) && from.startsWith("skills/")) {
+    const to = RENAMES.get(from);
+    if (!existsSync(join(ROOT, to))) fail("parity", `renamed file missing: ${to}`);
+  }
+}
+
+// -------------------------------------------------------------- frontmatter
+const skillReports = walk(join(ROOT, "skills")).filter((p) => p.endsWith("SKILL.md"));
+for (const path of skillReports) {
+  const rel = relative(ROOT, path).split(sep).join("/");
+  const { data } = splitFrontmatter(readFileSync(path, "utf8"));
+  const dir = rel.split("/")[1];
+  if (data.name !== dir) fail("frontmatter", `${rel}: name "${data.name}" != directory "${dir}"`);
+  if (!data.description) fail("frontmatter", `${rel}: missing description`);
+  for (const key of Object.keys(data)) {
+    if (!["name", "description", "license", "compatibility", "metadata"].includes(key))
+      fail("frontmatter", `${rel}: unsupported key "${key}"`);
+  }
+}
+for (const agent of manifest.agents) {
+  const { data } = splitFrontmatter(readFileSync(join(ROOT, agent.path), "utf8"));
+  if (!data.description) fail("frontmatter", `${agent.path}: missing description`);
+  if (data.mode !== "subagent") fail("frontmatter", `${agent.path}: mode must be subagent`);
+  for (const key of Object.keys(data)) {
+    if (["name", "model", "variant", "description", "mode", "hidden", "color", "steps", "options", "permission", "disable", "temperature", "top_p"].includes(key)) continue;
+    fail("frontmatter", `${agent.path}: unsupported key "${key}"`);
+  }
+}
+
+// -------------------------------------------------------------- cursorisms
+const BANNED = [
+  [/generalPurpose/, "generalPurpose"],
+  [/AskQuestion/, "AskQuestion"],
+  [/~\/\.cursor/, "~/.cursor"],
+  [/\.cursor-plugin/, ".cursor-plugin"],
+  [/\.cursor\/(skills|rules|projects|grid|worktrees|automations|settings|plugins)/, ".cursor/ path"],
+  [/\bagent-transcripts\b/, "agent-transcripts"],
+  [/\bcontrol-ui\b/, "control-ui"],
+  [/\bcontrol-cli\b/, "control-cli"],
+  [/api2\.cursor\.sh/, "api2.cursor.sh"],
+  [/Cursor cloud agent/, "Cursor cloud agent"],
+  [/option\+enter/, "option+enter"],
+  [/\bBugbot\b/, "Bugbot"],
+  [/\bclaude-opus-/, "claude-opus slug"],
+  [/\bclaude-fable-/, "claude-fable slug"],
+  [/\bgemini-4-/, "gemini-4 slug"],
+  [/\bxhigh\b/, "xhigh effort"],
+  [/\bTask\(/, "Task("],
+  [/\bCursor Automations\b/, "Cursor Automations"],
+  [/`\/deslop`/, "/deslop"],
+  [/\bcustom mode\b/i, "custom mode"],
+];
+const SKIP_SCAN = new Set(["docs/harness/claude-code.md", "docs/upstream-readme.md", "docs/harness/opencode.md"]);
+const scan = [
+  ...walk(join(ROOT, "skills")),
+  ...walk(join(ROOT, "agents")),
+  ...walk(join(ROOT, "docs")),
+  ...walk(join(ROOT, "automations")),
+  join(ROOT, "README.md"),
+].filter((p) => /\.(md|txt)$/.test(p));
+
+for (const path of scan) {
+  const rel = relative(ROOT, path).split(sep).join("/");
+  if (SKIP_SCAN.has(rel)) continue;
+  const lines = readFileSync(path, "utf8").split("\n");
+  lines.forEach((line, i) => {
+    for (const [re, label] of BANNED) {
+      if (!re.test(line)) continue;
+      if (ALLOWED_MENTIONS.some((allowed) => allowed.test(line))) continue;
+      fail("cursorisms", `${rel}:${i + 1}: ${label} -> ${line.trim().slice(0, 120)}`);
+    }
+  });
+}
+
+// -------------------------------------------------------------- determinism
+function hashTree(dir, out = {}) {
+  for (const path of walk(dir)) {
+    const rel = relative(ROOT, path).split(sep).join("/");
+    if (rel.startsWith("vendor/") || rel.startsWith("node_modules/") || rel.startsWith(".git/")) continue;
+    out[rel] = createHash("sha256").update(readFileSync(path)).digest("hex");
+  }
+  return out;
+}
+const GEN = ["skills", "skills-auto", "agents", "docs", "automations", "commands", "manifest.json", "inventory/ported.json"];
+function hashGenerated() {
+  const out = {};
+  for (const target of GEN) {
+    const abs = join(ROOT, target);
+    if (!existsSync(abs)) continue;
+    if (statSync(abs).isDirectory()) Object.assign(out, hashTree(abs));
+    else out[target] = createHash("sha256").update(readFileSync(abs)).digest("hex");
+  }
+  return out;
+}
+const before = hashGenerated();
+execFileSync(process.execPath, [join(ROOT, "scripts", "build.mjs")], { stdio: "ignore" });
+const after = hashGenerated();
+for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+  if (before[key] !== after[key]) fail("determinism", `rebuild changed ${key}`);
+}
+
+// ------------------------------------------------------------------ counts
+const expect = { skills: 60, principles: 24, playbooks: 22, agents: 2, guide: 11 };
+for (const [key, value] of Object.entries(expect)) {
+  if (manifest.counts[key] !== value) fail("counts", `${key}: ${manifest.counts[key]} != ${value}`);
+}
+if (inventory.bennySkills.length !== 3) fail("counts", "benny skills: expected 3");
+if (manifest.skillsAuto.join(",") !== "setup-pstack")
+  fail("counts", `model-invocable skills changed: ${manifest.skillsAuto.join(",")}`);
+if (manifest.gaps.length !== GAPS.length) fail("counts", "gap list drifted");
+
+// ----------------------------------------------------------------- report
+if (failures.length) {
+  const byGroup = new Map();
+  for (const f of failures) {
+    const [group] = f.split(":");
+    if (!byGroup.has(group)) byGroup.set(group, []);
+    byGroup.get(group).push(f);
+  }
+  for (const [group, list] of byGroup) {
+    console.error(`\n${group} (${list.length})`);
+    for (const item of list) console.error(`  - ${item}`);
+  }
+  console.error(`\n${failures.length} failure(s)`);
+  process.exit(1);
+}
+console.log(
+  `check ok: ${manifest.counts.skills} skills, ${manifest.counts.playbooks} playbooks, ` +
+    `${manifest.counts.agents} agents, ${manifest.counts.guide} guide pages, ` +
+    `${manifest.counts.commands} commands, deterministic rebuild, zero unadapted cursor-isms`,
+);

@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+// Plain Node entry point: the watcher has no third-party runtime dependencies,
+// so there is no dependency bootstrap before the CLI module is imported.
+const { main } = await import("./cli.ts");
+process.exitCode = await main(process.argv.slice(2));
