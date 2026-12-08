@@ -26,8 +26,8 @@ const ROLE_SKILLS = {
     context: "架构设计需要先画出模块边界和类型签名，再用 blast-radius 评估变更影响面。",
   },
   luban: {
-    primary: ["programming", "refactor", "git-master", "blast-radius"],
-    context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化。",
+    primary: ["programming", "refactor", "git-master", "blast-radius", "review-work"],
+    context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化，开 PR 前用 review-work 自审。\n\n**git commit 与 PR 自主规划**：鲁班（L2）拥有 can_open_pr 权限，负责从编码到开 PR 的完整闭环：\n1. 编码完成后，用 `git add` 暂存变更，`git diff --cached --stat` 确认实质变更\n2. 用 git-master 原则做原子提交：`type(scope): subject` 格式，body 含 Why/What changed/Scope/Tradeoffs/Verification\n3. 推分支：`git push -u origin <branch>`\n4. 开 PR：`gh pr create --base main --head <branch> --title <type(scope): subject> --body <模板>`\n5. PR 开好后通知判官（fleet-panguan）做回执验证\n6. **绝不自动 merge** — 合并永远是人类决策\n7. 如果变更为空（仅行尾归一化噪声），跳过提交和 PR，静默退出\n\n分支命名：`auto/<task-slug>-<YYYYMMDD-HHMM>`；PR body 模板：Why/What changed/Scope/Tradeoffs/Blast Radius/Verification 六节，空节省略。",
   },
   maotouying: {
     primary: ["review-work", "remove-ai-slops", "blast-radius"],
@@ -73,8 +73,17 @@ Fleet 角色之间可以协同工作。当任务需要多个角色时：
 2. **架构 → 工程**：\`fleet-ningque\`（架构决策）确定方案后，交给 \`fleet-luban\` 编码实现
 3. **洞察 → 判官**：\`fleet-maotouying\` 的发现可以交 \`fleet-panguan\`（判官）验证
 4. **任意角色 → 判官**：任何角色的产出都可以交 \`fleet-panguan\` 做回执验证
+5. **鲁班 → 判官**：鲁班开 PR 后，自动通知判官做回执验证（SHA 绑定 + 证据检查）
 
 派发其他 Fleet 角色时，用 \`task(subagent_type="fleet-<roleId>", ...)\`。
+
+## git commit 与 PR 自主权
+
+鲁班（L2，can_open_pr=true）拥有从编码到开 PR 的完整闭环自主权：
+- 编码 → 原子提交 → 推分支 → 开 PR → 通知判官 → **不合并**
+- 合并永远是人类的决策，Fleet 角色无 can_merge 权限
+- 判官（L0，read-only）负责验证鲁班的 PR，产出回执
+- 啄木鸟（L2）负责仓库卫生，可以审查鲁班的 PR 质量
 `;
 
 // Build the Fleet role persona section from fleet.yaml.
