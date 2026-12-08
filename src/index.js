@@ -37,22 +37,9 @@ function stickyBlock(root, manifest, mode) {
 }
 
 function fleetBlock() {
-  const roleDescs = {
-    "fleet-xiaomantou": "全栈交付者，小功能/快速原型/端到端闭环",
-    "fleet-ningque": "CTO，技术架构/技术选型/架构优化/三系统融合",
-    "fleet-tingtingyuli": "前端设计，UI/UX/交互/视觉",
-    "fleet-zhuomuniao": "仓库治理，代码审查/质量评估/技术债",
-    "fleet-luban": "工程实现，编码/重构/模块拆分",
-    "fleet-moke": "规格驱动，SDD/文档/PRD",
-    "fleet-huashi": "React 开发，组件/页面实现",
-    "fleet-suanpan": "需求闸，积压/准入/优先级",
-    "fleet-maotouying": "工程洞察，代码审查/架构审视/风险发现（read-only）",
-    "fleet-panguan": "判官，回执验证/账本校验/裁决（read-only）",
-  };
   const roles = Object.entries(FLEET_ROLE_METADATA).map(([name, meta]) => {
-    const desc = roleDescs[name] || "";
     const triggers = meta.triggers.map((t) => `${t.domain}: ${t.trigger}`).join("; ");
-    return `- \`${name}\` — ${desc}\n  触发：${triggers}`;
+    return `- \`${name}\` — ${meta.keyTrigger}\n  触发：${triggers}`;
   });
   return [
     "<fleet-delegation-table>",

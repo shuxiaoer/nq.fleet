@@ -7,6 +7,7 @@ import { BudgetLedger } from "./budget.js";
 import { evaluate } from "./demand.js";
 import { buildReport, renderMarkdown } from "./report.js";
 import { defaultFleetYaml } from "./paths.js";
+import { JudgeRequest, judge } from "./judge.js";
 
 export function createFleetTools({ directory }) {
   return {
@@ -142,6 +143,44 @@ export function createFleetTools({ directory }) {
       async execute() {
         const report = buildReport({ root: directory, day: null, fastScorecard: true });
         return renderMarkdown(report);
+      },
+    },
+
+    fleet_judge: {
+      description:
+        "Run an independent judge verdict with author != judge, SHA binding, and receipt generation.",
+      args: {
+        run_id: { type: "string", describe: "Run directory name to judge." },
+        author_id: { type: "string", describe: "Author agent ID." },
+        author_family: { type: "string", optional: true, describe: "Author model family (e.g. pangu, anthropic)." },
+        judge_id: { type: "string", describe: "Judge agent ID." },
+        judge_family: { type: "string", optional: true, describe: "Judge model family." },
+        commit_sha: { type: "string", optional: true, describe: "Commit SHA to bind the receipt to." },
+        evidence: { type: "string", optional: true, describe: "Evidence text (one per line)." },
+        acceptance: { type: "string", optional: true, describe: "Acceptance criteria (one per line)." },
+      },
+      async execute(args) {
+        const runsDir = join(directory, ".fleet", "runs");
+        const runDir = args.run_id ? join(runsDir, args.run_id) : runsDir;
+        const req = new JudgeRequest({
+          runId: args.run_id || "",
+          authorId: args.author_id || "",
+          authorFamily: args.author_family || "",
+          judgeId: args.judge_id || "",
+          judgeFamily: args.judge_family || "",
+          commitSha: args.commit_sha || "",
+          evidence: args.evidence ? args.evidence.split("\n").filter(Boolean) : [],
+          acceptance: args.acceptance ? args.acceptance.split("\n").filter(Boolean) : [],
+          runDir,
+        });
+        const result = judge(req);
+        return [
+          `verdict: ${result.verdict}`,
+          `reason: ${result.reason_code}`,
+          `receipt: ${result.receipt_hash || "none"}`,
+          result.degraded_independence ? "degraded_independence: yes" : "",
+          result.findings?.length ? `findings: ${result.findings.join("; ")}` : "",
+        ].filter(Boolean).join("\n");
       },
     },
   };
