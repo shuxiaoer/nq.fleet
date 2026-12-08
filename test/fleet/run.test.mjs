@@ -125,6 +125,44 @@ test("budget: agentCap falls back to the default cap", () => {
   assert.equal(ledger.agentCap("moke"), 2);
 });
 
+test("budget: token preflight allows within caps", () => {
+  const root = tempDir();
+  const ledger = new BudgetLedger(root, 0, 0, {}, 3, 3_000_000_000, 0, { luban: 300_000_000 });
+  const decision = ledger.preflight("luban", 0, { estimatedTokens: 100_000_000, day: "2026-12-08" });
+  assert.equal(decision.allowed, true);
+  assert.equal(decision.reasonCode, "ALLOWED");
+  assert.equal(decision.remainingTokens, 200_000_000);
+});
+
+test("budget: token preflight rejects over token cap", () => {
+  const root = tempDir();
+  const ledger = new BudgetLedger(root, 0, 0, {}, 3, 3_000_000_000, 0, { luban: 300_000_000 });
+  ledger.record("luban", 0, { actualTokens: 250_000_000, day: "2026-12-08" });
+  const decision = ledger.preflight("luban", 0, { estimatedTokens: 100_000_000, day: "2026-12-08" });
+  assert.equal(decision.allowed, false);
+  assert.equal(decision.reasonCode, "TOKEN_BUDGET_EXCEEDED");
+  assert.equal(decision.remainingTokens, 50_000_000);
+});
+
+test("budget: record tracks tokens alongside usd", () => {
+  const root = tempDir();
+  const ledger = new BudgetLedger(root, 0, 0, {}, 3, 3_000_000_000, 0, {});
+  ledger.record("luban", 0, { actualTokens: 120_000_000, day: "2026-12-08" });
+  ledger.record("judge", 0, { actualTokens: 30_000_000, verification: true, day: "2026-12-08" });
+  const snapshot = ledger.snapshot({ day: "2026-12-08" });
+  assert.equal(snapshot.fleet_tokens, 150_000_000);
+  assert.equal(snapshot.agents_tokens.luban, 120_000_000);
+  assert.equal(snapshot.verification_tokens, 30_000_000);
+});
+
+test("budget: fromFleet parses token caps from fleet.yaml", () => {
+  const ledger = BudgetLedger.fromFleet();
+  assert.equal(ledger.fleetDailyTokens, 3_000_000_000);
+  assert.equal(ledger.costModel, "pangu-free");
+  assert.equal(ledger.costUsdPerToken, 0);
+  assert.ok(ledger.agentTokenCap("ningque") > 0);
+});
+
 // ── engine ────────────────────────────────────────────────────────────────
 
 test("engine: createEngine returns deterministic or llm stub", () => {

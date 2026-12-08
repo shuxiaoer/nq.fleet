@@ -77,6 +77,9 @@ export function collectSpend(root = ".", day = null) {
   const fleetUsd = Number(state.fleet_usd ?? 0);
   const verificationUsd = Number(state.verification_usd ?? 0);
   const share = fleetUsd > 0 ? verificationUsd / fleetUsd : 0.0;
+  const fleetTokens = Number(state.fleet_tokens ?? 0);
+  const verificationTokens = Number(state.verification_tokens ?? 0);
+  const tokenShare = fleetTokens > 0 ? verificationTokens / fleetTokens : 0.0;
   const agents = Object.entries(state.agents ?? {})
     .map(([key, value]) => [key, Number(value ?? 0)])
     .sort((a, b) => b[1] - a[1]);
@@ -84,8 +87,14 @@ export function collectSpend(root = ".", day = null) {
     day: state.day,
     fleet_usd: Math.round(fleetUsd * 10000) / 10000,
     fleet_cap_usd: ledger.fleetDailyUsd,
+    fleet_tokens: fleetTokens,
+    fleet_cap_tokens: ledger.fleetDailyTokens,
+    cost_model: ledger.costModel,
+    cost_usd_per_token: ledger.costUsdPerToken,
     verification_usd: Math.round(verificationUsd * 10000) / 10000,
     verification_share: share,
+    verification_tokens: verificationTokens,
+    verification_token_share: tokenShare,
     verification_target: VERIFICATION_TARGET,
     top_agents: agents.slice(0, 5),
   };
@@ -145,6 +154,15 @@ function money(value) {
   return `$${Number(value ?? 0).toFixed(2)}`;
 }
 
+function fmtTokens(value) {
+  const n = Number(value ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return "0";
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(0)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(0)}k`;
+  return String(n);
+}
+
 export function renderMarkdown(report) {
   const hitl = report.hitl ?? [];
   const spend = report.spend ?? {};
@@ -175,6 +193,14 @@ export function renderMarkdown(report) {
   lines.push(
     `| fleet spend | ${money(spend.fleet_usd)} / ${money(spend.fleet_cap_usd)} (daily cap) |`,
   );
+  if (spend.fleet_cap_tokens > 0) {
+    lines.push(
+      `| fleet tokens | ${fmtTokens(spend.fleet_tokens)} / ${fmtTokens(spend.fleet_cap_tokens)} (daily cap) |`,
+    );
+    lines.push(
+      `| cost model | ${spend.cost_model || "usd"} (usd_per_token=${spend.cost_usd_per_token ?? 0}) |`,
+    );
+  }
   lines.push(
     `| verification spend | ${money(spend.verification_usd)} ` +
       `(share ${Number(spend.verification_share ?? 0).toFixed(0)}%, target ≥${(spend.verification_target ?? 0.2) * 100}%) |`,
