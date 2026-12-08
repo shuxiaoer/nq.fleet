@@ -240,6 +240,11 @@ npm run verify         # check + tests + both smoke runs
 
 Three trees, three rules. `vendor/pstack/` is a verbatim upstream snapshot: never edit it. `adapters/` holds every adaptation. `skills/`, `agents/`, `docs/`, `automations/`, `commands/`, and `manifest.json` are build output: never edit them by hand. If a generated file is wrong, fix the rule or override and rebuild. See [`AGENTS.md`](./AGENTS.md) and [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
+## Architecture & Community
+
+- [`fleet/docs/architecture.md`](./fleet/docs/architecture.md) — three-system fusion architecture deep-dive
+- [`fleet/docs/community-strategy.md`](./fleet/docs/community-strategy.md) — community influence strategy and 90-day execution plan
+
 ## Upstream & Provenance
 
 This port pins pstack in [`UPSTREAM.json`](./UPSTREAM.json): upstream `cursor/plugins`, path `pstack`, commit `bcb1b6a7e2ff21ce0adcc5810bf5fbfb5879805a`, plugin version `0.15.51`. `scripts/vendor.mjs` re-pulls the pinned upstream, and `scripts/check.mjs` fails when generated output drifts from the build or an unadapted Cursor construct survives.
