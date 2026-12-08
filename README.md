@@ -8,6 +8,8 @@
 
 > The AI Fleet governance plugin for opencode. 10 alien roles, 60 skills, 22 playbooks, one orchestrator.
 
+**中文文档**: [README.zh.md](./README.zh.md) — 简体中文版，面向中国开发者。
+
 nq.fleet is three systems in one plugin. **pstack**, Lauren Tan's engineering rigor stack, brings the skills and playbooks. The **Fleet layer** adds ten roles with personas, permission boundaries, autonomy ceilings, and daily budgets. **Sisyphus**, the orchestrator from oh-my-openagent, reads the Fleet delegation table and sends each task to the role whose domain matches. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
 
 ## Why nq.fleet?
