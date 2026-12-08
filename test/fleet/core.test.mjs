@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { AUTONOMY_RANK, AUTONOMY_NAMES } from "../../fleet/scope.js";
 import { ReceiptLedger, verify, chain_valid } from "../../fleet/receipt.js";
 import { atomic_write, append_jsonl, read_jsonl } from "../../fleet/journal.js";
+import { SessionRegistry } from "../../fleet/sessions.js";
 import {
   loadFleet,
   validateFleet,
@@ -256,4 +257,87 @@ test("registry: standingCount and judgeCount", () => {
 
 test("registry: loadFleet throws FleetError for missing file", () => {
   assert.throws(() => loadFleet("/nonexistent/fleet.yaml"), FleetError);
+});
+
+// ── sessions.js ───────────────────────────────────────────────────────────
+
+test("sessions: claim returns ok for free files", () => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-sessions-"));
+  const r = new SessionRegistry(root);
+  const result = r.claim("s1", ["src/a.py"], { terminal_id: "t1", base_branch: "dev/ningque" });
+  assert.equal(result.ok, true);
+  assert.equal(result.conflicts.length, 0);
+});
+
+test("sessions: claim returns conflict for files owned by another active session", () => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-sessions-"));
+  const r = new SessionRegistry(root);
+  r.claim("s1", ["src/a.py"], { terminal_id: "t1" });
+  const result = r.claim("s2", ["src/a.py"], { terminal_id: "t2" });
+  assert.equal(result.ok, false);
+  assert.equal(result.conflicts.length, 1);
+  assert.equal(result.conflicts[0].file, "src/a.py");
+  assert.equal(result.conflicts[0].owner, "s1");
+});
+
+test("sessions: ownerOf returns the claiming session", () => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-sessions-"));
+  const r = new SessionRegistry(root);
+  r.claim("s1", ["src/a.py", "src/b.py"]);
+  assert.equal(r.ownerOf("src/a.py"), "s1");
+  assert.equal(r.ownerOf("src/b.py"), "s1");
+  assert.equal(r.ownerOf("src/c.py"), null);
+});
+
+test("sessions: release marks session committed and frees claims", () => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-sessions-"));
+  const r = new SessionRegistry(root);
+  r.claim("s1", ["src/a.py"]);
+  r.release("s1");
+  // After release, the file is no longer owned by an active session
+  assert.equal(r.ownerOf("src/a.py"), null);
+  // Another session can now claim it
+  const result = r.claim("s2", ["src/a.py"]);
+  assert.equal(result.ok, true);
+});
+
+test("sessions: heartbeat refreshes heartbeat_at", () => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-sessions-"));
+  const r = new SessionRegistry(root);
+  r.claim("s1", ["src/a.py"]);
+  const before = r.list().find((m) => m.session_id === "s1").heartbeat_at;
+  // Sleep briefly so the timestamp differs (Atomics.wait blocks the main thread)
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  r.heartbeat("s1");
+  const after = r.list().find((m) => m.session_id === "s1").heartbeat_at;
+  assert.notEqual(before, after);
+});
+
+test("sessions: sweep removes stale sessions and releases claims", () => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-sessions-"));
+  const r = new SessionRegistry(root);
+  r.claim("s1", ["src/a.py"]);
+  // Manually set the manifest's heartbeat to the past so sweep(0) catches it
+  const manifestPath = join(root, "sessions", "s1", "manifest.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  manifest.heartbeat_at = new Date(Date.now() - 60000).toISOString(); // 1 min ago
+  atomic_write(manifestPath, JSON.stringify(manifest));
+  // sweep with ttl=0 removes it (heartbeat is in the past)
+  const removed = r.sweep(0);
+  assert.ok(removed.includes("s1"));
+  // After sweep, the file is no longer owned by an active session
+  assert.equal(r.ownerOf("src/a.py"), null);
+});
+
+test("sessions: list returns all sessions with status", () => {
+  const root = mkdtempSync(join(tmpdir(), "fleet-sessions-"));
+  const r = new SessionRegistry(root);
+  r.claim("s1", ["src/a.py"]);
+  r.claim("s2", ["src/b.py"]);
+  r.release("s1");
+  const list = r.list();
+  const s1 = list.find((m) => m.session_id === "s1");
+  const s2 = list.find((m) => m.session_id === "s2");
+  assert.equal(s1.status, "committed");
+  assert.equal(s2.status, "active");
 });
