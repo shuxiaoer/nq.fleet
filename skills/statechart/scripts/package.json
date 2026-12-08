@@ -1,5 +1,5 @@
 {
-  "name": "@pstack-opencode/statechart",
+  "name": "@nq.fleet/statechart",
   "private": true,
   "type": "module",
   "scripts": {

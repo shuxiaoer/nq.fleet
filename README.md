@@ -12,6 +12,8 @@
 
 nq.fleet is three systems in one plugin. **pstack**, Lauren Tan's engineering rigor stack, brings the skills and playbooks. The **Fleet layer** adds ten roles with personas, permission boundaries, autonomy ceilings, and daily budgets. **Sisyphus**, the orchestrator from oh-my-openagent, reads the Fleet delegation table and sends each task to the role whose domain matches. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
 
+<a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet launch poster" width="520"></a>
+
 ## Why nq.fleet?
 
 A plain coding agent is one generalist with no fixed duties and no spending limit. pstack gives that generalist discipline. nq.fleet gives it an org chart: named roles, each with a human owner, a budget, and a line it cannot cross.
@@ -47,6 +49,8 @@ A plain coding agent is one generalist with no fixed duties and no spending limi
 | 60 skills, 22 playbooks, worker rules, poteto-agent, model-role agents     |
 +----------------------------------------------------------------------------+
 ```
+
+<a href="./assets/nq.fleet-fusion-poster.png"><img src="./assets/nq.fleet-fusion-poster.png" alt="nq.fleet three-system fusion" width="520"></a>
 
 Three facts make the wiring work:
 

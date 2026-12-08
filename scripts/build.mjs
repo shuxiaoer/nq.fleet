@@ -94,7 +94,7 @@ for (const rel of upstreamFiles) {
     if (texty) {
       // Retire Cursor's npm scope from the vendored helper packages. The code is
       // unchanged; only the private package name and its lock entry move.
-      outputs.set(outRel, buffer.toString("utf8").replace(/@cursor-skill\//g, "@pstack-opencode/"));
+      outputs.set(outRel, buffer.toString("utf8").replace(/@cursor-skill\//g, "@nq.fleet/"));
     } else {
       outputs.set(outRel, buffer);
     }

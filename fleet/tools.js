@@ -9,6 +9,15 @@ import { buildReport, renderMarkdown } from "./report.js";
 import { defaultFleetYaml } from "./paths.js";
 import { JudgeRequest, judge } from "./judge.js";
 
+function fmtTokens(value) {
+  const n = Number(value ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return "0";
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(0)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(0)}k`;
+  return String(n);
+}
+
 export function createFleetTools({ directory }) {
   return {
     fleet_registry: {
@@ -28,15 +37,15 @@ export function createFleetTools({ directory }) {
               perms.canWriteProdData ? "prodW" : "-",
               perms.canEditConstraintPlane ? "editCP" : "-",
             ].join(" ");
-            return `| ${r.id} | ${r.name} | ${r.activation} | ${r.autonomyMax} | ${r.dailyBudgetUsd} | ${r.scorecardDim ?? "-"} | ${permStr} |`;
+            return `| ${r.id} | ${r.name} | ${r.activation} | ${r.autonomyMax} | ${r.dailyBudgetUsd} | ${fmtTokens(r.dailyBudgetTokens)} | ${r.scorecardDim ?? "-"} | ${permStr} |`;
           });
           return [
             `fleet registry: ${fleet.roles.length} roles, standing=${standingCount(fleet)}, judge=${judgeCount(fleet)}`,
-            `budget: fleet=$${fleet.fleetDailyUsd}/day, standing=$${fleet.standingDailyUsd}/day, verification>=${fleet.verificationShareMin * 100}%`,
+            `budget: fleet=$${fleet.fleetDailyUsd}/day (${fmtTokens(fleet.fleetDailyTokens)} tokens), standing=$${fleet.standingDailyUsd}/day (${fmtTokens(fleet.standingDailyTokens)} tokens), verification>=${fleet.verificationShareMin * 100}%, cost_model=${fleet.costModel || "usd"} (usd_per_token=${fleet.costUsdPerToken ?? 0})`,
             errors.length ? `validation errors: ${errors.join(", ")}` : `validation: OK`,
             "",
-            "| id | name | activation | autonomy | budget/day | scorecard | permissions |",
-            "| --- | --- | --- | --- | --- | --- | --- |",
+            "| id | name | activation | autonomy | budget/day | tokens/day | scorecard | permissions |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
             ...rows,
           ].join("\n");
         } catch (error) {
@@ -93,14 +102,19 @@ export function createFleetTools({ directory }) {
         const fleetUsd = state.fleet_usd ?? 0;
         const verificationUsd = state.verification_usd ?? 0;
         const share = fleetUsd > 0 ? verificationUsd / fleetUsd : 0;
+        const fleetTokens = Number(state.fleet_tokens ?? 0);
+        const verificationTokens = Number(state.verification_tokens ?? 0);
+        const tokenShare = fleetTokens > 0 ? verificationTokens / fleetTokens : 0;
         const agents = Object.entries(state.agents ?? {})
           .sort(([, a], [, b]) => b - a)
           .map(([id, usd]) => `${id}: $${Number(usd).toFixed(2)}`)
           .join(", ");
         return [
           `day: ${state.day}`,
-          `fleet spend: $${fleetUsd.toFixed(2)} / $${ledger.fleet_daily_usd.toFixed(2)}`,
-          `verification: $${verificationUsd.toFixed(2)} (${(share * 100).toFixed(0)}%, target >=${(ledger.verification_share_min * 100 || 20)}%)`,
+          `cost model: ${ledger.costModel || "usd"} (usd_per_token=${ledger.costUsdPerToken ?? 0})`,
+          `fleet spend: $${fleetUsd.toFixed(2)} / $${ledger.fleetDailyUsd.toFixed(2)}`,
+          `fleet tokens: ${fmtTokens(fleetTokens)} / ${fmtTokens(ledger.fleetDailyTokens)}`,
+          `verification: $${verificationUsd.toFixed(2)} (${(share * 100).toFixed(0)}%), tokens ${fmtTokens(verificationTokens)} (${(tokenShare * 100).toFixed(0)}%), target >=${(ledger.verificationShareMin * 100 || 20)}%`,
           `agents: ${agents || "none"}`,
         ].join("\n");
       },

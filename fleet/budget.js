@@ -28,6 +28,8 @@ import { loadFleet } from "./registry.js";
 
 const DEFAULT_FLEET_DAILY_USD = 10.0;
 const DEFAULT_AGENT_DAILY_USD = 2.0;
+const DEFAULT_FLEET_DAILY_TOKENS = 0;
+const DEFAULT_AGENT_DAILY_TOKENS = 0;
 const FAILURES_THRESHOLD = 3;
 const LOCK_TIMEOUT_MS = 5000;
 const LOCK_STALE_MS = 30000;
@@ -95,26 +97,47 @@ export class BudgetLedger {
     defaultAgentDailyUsd = DEFAULT_AGENT_DAILY_USD,
     agentCaps = {},
     failuresThreshold = FAILURES_THRESHOLD,
+    fleetDailyTokens = DEFAULT_FLEET_DAILY_TOKENS,
+    defaultAgentDailyTokens = DEFAULT_AGENT_DAILY_TOKENS,
+    agentTokenCaps = {},
+    costModel = "",
+    costUsdPerToken = 0,
+    verificationShareMin = 0,
   ) {
     this.root = root;
     this.fleetDailyUsd = Number(fleetDailyUsd) || 0;
     this.defaultAgentDailyUsd = Number(defaultAgentDailyUsd) || 0;
     this.agentCaps = { ...agentCaps };
     this.failuresThreshold = Number(failuresThreshold) || 0;
+    this.fleetDailyTokens = Number(fleetDailyTokens) || 0;
+    this.defaultAgentDailyTokens = Number(defaultAgentDailyTokens) || 0;
+    this.agentTokenCaps = { ...agentTokenCaps };
+    this.costModel = String(costModel || "");
+    this.costUsdPerToken = Number(costUsdPerToken) || 0;
+    this.verificationShareMin = Number(verificationShareMin) || 0;
   }
 
   static fromFleet(path = defaultFleetYaml(), root = join(fleetRoot(), "budget")) {
     try {
       const fleet = loadFleet(path);
       const caps = {};
+      const tokenCaps = {};
       for (const role of fleet.roles ?? []) {
         caps[role.id] = Number(role.daily_budget_usd ?? role.dailyBudgetUsd ?? 0) || 0;
+        tokenCaps[role.id] = Number(role.daily_budget_tokens ?? role.dailyBudgetTokens ?? 0) || 0;
       }
       return new BudgetLedger(
         root,
         Number(fleet.fleet_daily_usd ?? fleet.fleetDailyUsd ?? 0) || 0,
         DEFAULT_AGENT_DAILY_USD,
         caps,
+        FAILURES_THRESHOLD,
+        Number(fleet.fleet_daily_tokens ?? fleet.fleetDailyTokens ?? 0) || 0,
+        DEFAULT_AGENT_DAILY_TOKENS,
+        tokenCaps,
+        String(fleet.cost_model ?? fleet.costModel ?? ""),
+        Number(fleet.cost_usd_per_token ?? fleet.costUsdPerToken ?? 0) || 0,
+        Number(fleet.verification_share_min ?? fleet.verificationShareMin ?? 0) || 0,
       );
     } catch {
       // A missing registry must not break budget calls.
@@ -126,8 +149,21 @@ export class BudgetLedger {
     return Number(this.agentCaps[agent] ?? this.defaultAgentDailyUsd) || 0;
   }
 
+  agentTokenCap(agent) {
+    return Number(this.agentTokenCaps[agent] ?? this.defaultAgentDailyTokens) || 0;
+  }
+
   _empty(day) {
-    return { day, fleet_usd: 0.0, agents: {}, verification_usd: 0.0, failures: {} };
+    return {
+      day,
+      fleet_usd: 0.0,
+      agents: {},
+      verification_usd: 0.0,
+      failures: {},
+      fleet_tokens: 0,
+      agents_tokens: {},
+      verification_tokens: 0,
+    };
   }
 
   _path(day) {
@@ -160,10 +196,16 @@ export class BudgetLedger {
     return withDayLock(this.root, d, () => this._load(d));
   }
 
-  preflight(agent, estimatedUsd, { day = null } = {}) {
+  preflight(agent, estimatedUsd, { estimatedTokens = 0, day = null } = {}) {
     const estimate = Number(estimatedUsd);
     if (!Number.isFinite(estimate) || estimate < 0) {
-      return { allowed: false, reasonCode: "INVALID_ESTIMATE", remainingUsd: 0.0, degrade: "none" };
+      return {
+        allowed: false,
+        reasonCode: "INVALID_ESTIMATE",
+        remainingUsd: 0.0,
+        remainingTokens: 0,
+        degrade: "none",
+      };
     }
     const d = today(day);
     return withDayLock(this.root, d, () => {
@@ -171,12 +213,16 @@ export class BudgetLedger {
       const fleetLeft = Math.max(0.0, this.fleetDailyUsd - Number(state.fleet_usd ?? 0));
       const agentLeft = Math.max(0.0, this.agentCap(agent) - Number(state.agents?.[agent] ?? 0));
       const failures = Number(state.failures?.[agent] ?? 0);
+      const fleetTokensLeft = Math.max(0, this.fleetDailyTokens - Number(state.fleet_tokens ?? 0));
+      const agentTokensLeft = Math.max(0, this.agentTokenCap(agent) - Number(state.agents_tokens?.[agent] ?? 0));
+      const tokensRemaining = Math.min(fleetTokensLeft, agentTokensLeft);
 
       if (failures >= this.failuresThreshold) {
         return {
           allowed: true,
           reasonCode: "DEGRADED_H3",
           remainingUsd: round6(Math.min(fleetLeft, agentLeft)),
+          remainingTokens: tokensRemaining,
           degrade: "H3",
         };
       }
@@ -187,21 +233,42 @@ export class BudgetLedger {
           allowed: false,
           reasonCode: "BUDGET_EXCEEDED",
           remainingUsd: round6(remaining),
+          remainingTokens: tokensRemaining,
           degrade: "none",
         };
       }
+
+      const estTokens = Number(estimatedTokens);
+      if (
+        this.fleetDailyTokens > 0 &&
+        Number.isFinite(estTokens) &&
+        estTokens > 0 &&
+        estTokens > tokensRemaining
+      ) {
+        return {
+          allowed: false,
+          reasonCode: "TOKEN_BUDGET_EXCEEDED",
+          remainingUsd: round6(remaining - estimate),
+          remainingTokens: tokensRemaining,
+          degrade: "none",
+        };
+      }
+
       return {
         allowed: true,
         reasonCode: "ALLOWED",
         remainingUsd: round6(remaining - estimate),
+        remainingTokens: Math.max(0, tokensRemaining - (Number.isFinite(estTokens) ? estTokens : 0)),
         degrade: "none",
       };
     });
   }
 
-  record(agent, actualUsd, { verification = false, day = null } = {}) {
+  record(agent, actualUsd, { actualTokens = 0, verification = false, day = null } = {}) {
     const usd = Number(actualUsd);
     if (!Number.isFinite(usd) || usd < 0) throw new Error("actual_usd must be >= 0");
+    const tokens = Number(actualTokens);
+    if (!Number.isFinite(tokens) || tokens < 0) throw new Error("actual_tokens must be >= 0");
     const d = today(day);
     return withDayLock(this.root, d, () => {
       const state = this._load(d);
@@ -209,8 +276,13 @@ export class BudgetLedger {
       const agents = { ...(state.agents ?? {}) };
       agents[agent] = round6(Number(agents[agent] ?? 0) + usd);
       state.agents = agents;
+      state.fleet_tokens = Number(state.fleet_tokens ?? 0) + tokens;
+      const agentsTokens = { ...(state.agents_tokens ?? {}) };
+      agentsTokens[agent] = Number(agentsTokens[agent] ?? 0) + tokens;
+      state.agents_tokens = agentsTokens;
       if (verification) {
         state.verification_usd = round6(Number(state.verification_usd ?? 0) + usd);
+        state.verification_tokens = Number(state.verification_tokens ?? 0) + tokens;
       }
       this._save(d, state);
       return state;

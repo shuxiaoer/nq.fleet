@@ -33,6 +33,7 @@ export class Role {
     humanOwner = "",
     autonomyMax = "",
     dailyBudgetUsd = 0,
+    dailyBudgetTokens = 0,
     scorecardDim = null,
     cadence = [],
     permissions = new RolePermissions(),
@@ -45,6 +46,7 @@ export class Role {
     this.humanOwner = humanOwner;
     this.autonomyMax = autonomyMax;
     this.dailyBudgetUsd = dailyBudgetUsd;
+    this.dailyBudgetTokens = dailyBudgetTokens;
     this.scorecardDim = scorecardDim;
     this.cadence = Array.isArray(cadence) ? cadence.map(String) : [String(cadence)];
     this.permissions =
@@ -59,6 +61,10 @@ export class Fleet {
     version = 1,
     fleetDailyUsd = 0,
     standingDailyUsd = 0,
+    fleetDailyTokens = 0,
+    standingDailyTokens = 0,
+    costModel = "",
+    costUsdPerToken = 0,
     verificationShareMin = 0,
     roles = [],
     source = "",
@@ -66,6 +72,10 @@ export class Fleet {
     this.version = version;
     this.fleetDailyUsd = fleetDailyUsd;
     this.standingDailyUsd = standingDailyUsd;
+    this.fleetDailyTokens = fleetDailyTokens;
+    this.standingDailyTokens = standingDailyTokens;
+    this.costModel = costModel;
+    this.costUsdPerToken = costUsdPerToken;
     this.verificationShareMin = verificationShareMin;
     this.roles = roles;
     this.source = source;
@@ -259,6 +269,7 @@ function parseRole(raw) {
     humanOwner: String(raw.human_owner || ""),
     autonomyMax: String(raw.autonomy_max || ""),
     dailyBudgetUsd: Number(raw.daily_budget_usd || 0),
+    dailyBudgetTokens: Number(raw.daily_budget_tokens || 0),
     scorecardDim: scorecard ? String(scorecard) : null,
     cadence,
     permissions: new RolePermissions({
@@ -304,6 +315,10 @@ export function loadFleet(path) {
     version: Number(data.version || 1),
     fleetDailyUsd: Number(budget.fleet_daily_usd || 0),
     standingDailyUsd: Number(budget.standing_daily_usd || 0),
+    fleetDailyTokens: Number(budget.fleet_daily_tokens || 0),
+    standingDailyTokens: Number(budget.standing_daily_tokens || 0),
+    costModel: String(budget.cost_model || ""),
+    costUsdPerToken: Number(budget.cost_usd_per_token || 0),
     verificationShareMin: Number(budget.verification_share_min || 0),
     roles,
     source: String(target),
