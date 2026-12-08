@@ -1,62 +1,133 @@
 # nq.fleet
 
-pstack is Lauren Tan's engineering rigor stack for agents, ported here as an opencode plugin. It turns disciplined habits into 60 skills, 22 playbooks, and a bounded overnight loop: give the agent a goal and a way to check it, and the agent picks the playbook, verifies on the real artifact, and shows the evidence. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
+[![CI](https://github.com/shuxiaoer/nq.fleet/actions/workflows/ci.yml/badge.svg)](https://github.com/shuxiaoer/nq.fleet/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/nq.fleet)](https://www.npmjs.com/package/nq.fleet)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/shuxiaoer/nq.fleet?style=social)](https://github.com/shuxiaoer/nq.fleet/stargazers)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-On top of pstack, **nq.fleet adds an AI Fleet governance layer**: 10 alien roles with personas (CTO/寕缺, 鲁班/工程, 猫头鹰/洞察, 判官/裁决...), L0-L3 autonomy levels, budget ceilings, and a delegation table that Sisyphus (oh-my-openagent) reads to dispatch the right Fleet role for each task.
+> The AI Fleet governance plugin for opencode. 10 alien roles, 60 skills, 22 playbooks, one orchestrator.
+
+nq.fleet is three systems in one plugin. **pstack**, Lauren Tan's engineering rigor stack, brings the skills and playbooks. The **Fleet layer** adds ten roles with personas, permission boundaries, autonomy ceilings, and daily budgets. **Sisyphus**, the orchestrator from oh-my-openagent, reads the Fleet delegation table and sends each task to the role whose domain matches. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
+
+## Why nq.fleet?
+
+A plain coding agent is one generalist with no fixed duties and no spending limit. pstack gives that generalist discipline. nq.fleet gives it an org chart: named roles, each with a human owner, a budget, and a line it cannot cross.
+
+| | Plain LLM session | pstack only | nq.fleet (Fleet + pstack) |
+| --- | --- | --- | --- |
+| Who does the work | One generalist | `poteto-agent` plus one agent per model role | 10 Fleet personas beside the pstack agents, each with its own prompt and model |
+| How work is routed | You re-explain every task | You pick the skill or playbook | The orchestrator reads the delegation table and matches the request to a role by intent |
+| Spend control | None | None | Per-role daily caps inside a fleet-wide envelope, with a preflight check and a per-day ledger |
+| Permission boundary | Session-wide | Session-wide | Per role. The permission check refuses merge, publish, prod-data writes, and constraint-plane edits |
+| Verification | Self-report | Real-artifact checks through playbooks | The same checks, plus an independent judge with SHA-bound receipts |
+| Unattended runs | Drift | Bounded `/pstack-loop` | Run ledgers, budget tracking, and a daily report behind the loop |
+
+## Three-System Architecture
+
+```
++----------------------------------------------------------------------------+
+| oh-my-openagent (framework)                                                |
+| Sisyphus, the orchestrator, reads the Fleet delegation table, matches the  |
+| request to a role by semantic intent, and dispatches with the task tool    |
++-------------------------------------+--------------------------------------+
+                                      | task(subagent_type="fleet-<roleId>")
++-------------------------------------v--------------------------------------+
+| nq.fleet Fleet (governance)                                                |
+| fleet.yaml is the single source of truth: 10 roles, personas, autonomy,    |
+| permissions, budgets                                                      |
+| registry -> permission check -> budget preflight -> run ledger            |
+|           -> judge verdict and receipt -> daily report                     |
++-------------------------------------+--------------------------------------+
+                                      | every role loads skills with skill()
++-------------------------------------v--------------------------------------+
+| pstack (capabilities)                                                      |
+| 60 skills, 22 playbooks, worker rules, poteto-agent, model-role agents     |
++----------------------------------------------------------------------------+
+```
+
+Three facts make the wiring work:
+
+- **The delegation table is injected, not configured.** On every turn the plugin pushes a `<fleet-delegation-table>` block into the system prompt through opencode's `experimental.chat.system.transform` hook. Each role lists its domains and triggers, written for semantic matching rather than keywords.
+- **Every role is also a plain opencode agent.** The `config` hook registers `fleet-<roleId>` for all ten roles, so you can spawn one by name from any session, with or without an orchestrator: `task(subagent_type="fleet-luban", prompt="...")`.
+- **Fleet roles and oh-my-openagent agents share the fan-out.** The table tells Sisyphus that Fleet roles and the built-ins (`oracle`, `librarian`, `explore`, `metis`, `momus`) can be dispatched in parallel. nq.fleet does not bundle oh-my-openagent; install it separately if you want Sisyphus to do the routing.
+
+## Fleet Roles (10 alien personas)
+
+Every role is a person, not a function name. Its persona, human owner, autonomy ceiling, budget, and scorecard dimension live in [`fleet/fleet.yaml`](./fleet/fleet.yaml), the single source of truth.
+
+| Agent | Persona | Activation | Autonomy | Model | $/day | Specialty |
+| --- | --- | --- | --- | --- | --- | --- |
+| `fleet-xiaomantou` | 小馒头, "little steamed bun" | standing | L1 | `pangu/Pangu_505B_ultra` | 0.80 | Full-stack delivery: small features, prototypes, MVPs, end-to-end closure |
+| `fleet-ningque` | 寕缺, the CTO | standing | L2 | `pangu/Pangu_505B_ultra` | 2.50 | Architecture, tech selection, decoupling, three-system fusion |
+| `fleet-tingtingyuli` | 亭亭玉立, "standing graceful" | standing | L1 | `pangu/Pangu_505B_ultra` | 0.80 | UI and UX: visual design, interaction, page layout |
+| `fleet-zhuomuniao` | 啄木鸟, the woodpecker | standing | L2 | `pangu/Pangu_505B_ultra` | 1.50 | Repository governance: code review, quality, technical debt, lint |
+| `fleet-luban` | 鲁班, Lu Ban the master craftsman | rotating | L2 | `pangu/Pangu_505B_ultra` | 1.00 | Engineering: implementation, refactoring, module splits |
+| `fleet-moke` | 墨客, "man of letters" | rotating | L1 | `pangu/glm-5.4` | 0.80 | Spec-driven development: OpenSpec changes, PRDs, technical docs |
+| `fleet-huashi` | 画师, the painter | on-demand | L2 | `pangu/Pangu_505B_ultra` | 0.80 | React: components, pages, front-end coding |
+| `fleet-suanpan` | 算盘, the abacus | on-demand | L1 | `pangu/deepseek-v4-pro` | 0.80 | Demand gate: backlog checks, admission, priority |
+| `fleet-maotouying` | 猫头鹰, the owl | on-demand | L0 | `pangu/glm-5.4` | 0.30 | Engineering insight: code review, architecture audit, risk discovery |
+| `fleet-panguan` | 判官, the judge | judge | L0 | `pangu/glm-5.4` | 0.80 | Independent verdicts: receipt verification, ledger checks |
+
+Activation decides when a role exists. **Standing** roles are always on, and the registry allows at most four. **Rotating** and **on-demand** roles are spawned when a task matches their domain. The **judge** is always L0, never counts toward the standing limit, cannot open a PR, and its agent is registered with `edit: deny`.
+
+Each role's prompt is built from its persona and permission boundary in `fleet.yaml`, the pstack worker rules, a short list of pstack skills recommended for its function, and a collaboration guide (insight hands off to engineering, architecture hands off to engineering, any role can hand its output to the judge).
+
+## Quick Start
+
+**1. Install.** If the package is on npm, one command does it:
+
+```bash
+opencode plugin nq.fleet
+```
+
+From a checkout instead, clone the repo and point opencode at the entry file. Add the plugin to `opencode.json` in your project, or to `~/.config/opencode/opencode.json` for every project. The path must be absolute:
+
+```bash
+git clone https://github.com/shuxiaoer/nq.fleet
+cd nq.fleet && npm install
+```
+
+```jsonc
+{
+  "plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]
+}
+```
+
+opencode builds that use a `plugins` key take the same entry there. Restart opencode after changing the file.
+
+**2. Map models to roles (once).** Run `/setup-pstack` in the opencode TUI. It lists the models `opencode models` prints, asks for a budget, and writes `~/.config/opencode/pstack-models.json`. Any role you leave out runs on the parent chat's model.
+
+**3. Confirm, then dispatch.** Run `/pstack-doctor` to see what the plugin loaded and `/fleet-status` to print the role table with any validation errors. Then give the orchestrator a task:
+
+```text
+Design the auth module. Write the spec first, then implement it.
+```
+
+With oh-my-openagent loaded, Sisyphus reads the delegation table and sends the spec to `fleet-moke`, the architecture to `fleet-ningque`, and the implementation to `fleet-luban`. To call a role yourself, name it:
+
+```text
+Use fleet-luban to extract the retry logic in src/client.js into its own module. Open a PR, do not merge.
+```
+
+Invoke commands from the TUI. `opencode run "/skill"` sends plain text rather than a command, so the skill does not load that way.
 
 ## What it registers
 
 Loading the plugin gives you, with no other setup:
 
-- **60 skills**, each also a slash command (`/poteto-mode`, `/how`, `/why`, `/interrogate`, ...). 24 of them are the principle skills (`/principle-*`) used to steer mid-task by name.
-- **22 playbooks** under `/pstack-<slug>` (`/pstack-bug-fix`, `/pstack-shipping`, `/pstack-autopilot-full`, ...).
-- **91 commands** in total: the 60 skills, the 22 playbooks, and 9 plugin commands.
-- **2 base subagents**: `poteto-agent` for code work and `comment-sicko` for comment review. One additional agent is registered per configured model role.
-- **10 Fleet subagents**: `fleet-ningque` (CTO), `fleet-luban` (engineering), `fleet-maotouying` (insight), `fleet-panguan` (judge), and more — each with a persona, permission boundary, and role-specific skill guidance.
-- **5 tools**: `pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`.
-- **5 Fleet governance tools**: `fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`.
+- **97 commands**: 60 skills (24 of them `/principle-*` skills you can name mid-task), 22 playbooks under `/pstack-*`, and 15 plugin commands (9 `/pstack-*` and 6 `/fleet-*`).
+- **12 agents out of the box**: the 10 Fleet roles plus `poteto-agent` for code work and `comment-sicko` for comment review. Each pstack model role you configure adds one more agent; a list role adds one per entry.
+- **10 tools**: `pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`, and `fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`.
 - **Sticky poteto mode** and a **bounded loop** (`/pstack-loop`, `/pstack-loop-cancel`, `/pstack-off`).
 
-The 9 plugin commands are `/pstack-off`, `/pstack-status`, `/pstack-doctor`, `/pstack-models`, `/pstack-loop`, `/pstack-loop-cancel`, `/pstack-history`, `/pstack-decision-log`, and `/pstack-worktree-audit`.
+Every command, what it attaches, and whether it is a skill, playbook, or plugin command is indexed in [`commands/README.md`](./commands/README.md).
 
-## Install
-
-Add the plugin to `opencode.json` (project) or `~/.config/opencode/opencode.json` (global):
-
-```jsonc
-{
-  "plugin": ["nq.fleet"]
-}
-```
-
-Restart opencode. The plugin loads at startup and registers every command, agent, and tool listed above. If you prefer the CLI, `opencode plugin nq.fleet` installs the same package.
-
-Optional plugin options, when the plain name is not enough:
-
-```jsonc
-{
-  "plugin": [
-    ["nq.fleet", { "nestedTasks": true, "stickyInjection": "brief" }]
-  ]
-}
-```
-
-- `nestedTasks` (default `false`): allow a pstack delegate to spawn another delegate. opencode disables the `task` tool on subagents by default; turn this on only if a playbook you use needs workers that spawn workers.
-- `stickyInjection` (default `"full"`): inject the whole poteto-mode skill every turn, or `"brief"` for the non-negotiables summary. Full matches Cursor's custom-mode behaviour at about 2.7k tokens per turn.
-
-One invocation note: `opencode run "/skill"` sends plain text, not a command, so the skill does not load that way. Invoke commands from the TUI, or call the HTTP API (`POST /session/{id}/command`) from your own tooling.
-
-## First run
-
-1. Run `/setup-pstack` once. It lists the models `opencode models` prints, asks for a budget, and writes `~/.config/opencode/pstack-models.json`.
-2. Run `/poteto-mode <task>` with a goal and a finish condition. Sticky mode turns on and the skill keeps the playbook in context.
-3. Run `/pstack-doctor` to confirm what the plugin loaded, which sticky and loop state is active, and which model roles resolved.
-
-## Model roles
+## Model Roles
 
 opencode's `task` tool has no per-call model, so pstack's per-role mapping becomes one agent per role. `/setup-pstack` writes `pstack-models.json`; the plugin reads it at startup and registers agents from it.
 
-| pstack role | agent to spawn |
+| pstack role | Agent to spawn |
 | --- | --- |
 | `feature, refactoring` | `poteto-agent` |
 | `bug-fix` | `pstack-agent-bug-fix` |
@@ -68,62 +139,113 @@ opencode's `task` tool has no per-call model, so pstack's per-role mapping becom
 | `arena cross-judge pool` (list) | `pstack-agent-judge`, `pstack-agent-judge-2`, ... |
 | `interrogate reviewers` (list) | `pstack-agent-interrogate-1`, `pstack-agent-interrogate-2`, ... |
 
-A role with no model, or with the value `inherit-parent` or `auto`, gets no dedicated agent. Spawn `poteto-agent` and it runs on the parent chat's model. A panel role's list length sets the fan-out, so a three-entry list gives three runners. Delete a role's line to fall back to the parent model, and re-run `/setup-pstack` after changing providers.
+A role with no model, or with the value `inherit-parent` or `auto`, gets no dedicated agent; `poteto-agent` then runs on the parent chat's model. A panel role's list length sets the fan-out, so a three-entry list gives three runners. Delete a role's line to fall back to the parent model, and re-run `/setup-pstack` after changing providers.
 
-## Sticky mode and the loop
+## Fleet Governance
 
-`/poteto-mode` stays on for the session until you type `/pstack-off`. The plugin injects the skill each turn, so you don't re-invoke it.
+The Fleet layer is a small engine in [`fleet/`](./fleet/). Its semantics are ported from the Python fleet modules of the ontonexus platform, and the rules below are functions with tests behind them, not lines in a prompt.
 
-The loop is explicit and bounded: `/pstack-loop <goal> [--max N] [--until "PHRASE"]`. It re-prompts the session on `session.idle`, up to `--max` iterations (default 20), and stops when the assistant reply contains the completion phrase. The phrase defaults to `<promise>COMPLETE</promise>`; `--until` replaces it. A real user message stops the loop and hands control back to you. `/pstack-loop-cancel` stops it too. A plateau is not a stop, but the predicate never relaxes to declare victory.
+### Autonomy levels
 
-## Commands index
+A role's `autonomy_max` is a ceiling. `checkPermission` refuses any action that asks for a higher level, and refuses L3 for every role.
 
-Every command, what it attaches, and whether it is a skill, playbook, or plugin command is listed in [`commands/README.md`](./commands/README.md).
+| Level | Name | Reads as |
+| --- | --- | --- |
+| L0 | Observe | Read, audit, report |
+| L1 | Recommend | Propose a change and open a PR |
+| L2 | Act with approval | Carry a task end to end within its boundary |
+| L3 | Act autonomously | Defined in `fleet/scope.js`, granted to nobody; the registry rejects a role that asks for it |
 
-## Harness mapping
+The names come from `fleet/scope.js`. Whether a role may open a PR is a separate setting in `fleet.yaml`, validated on its own.
 
-The Cursor to opencode mapping, tool vocabulary, path changes, and the full gap list are in [`docs/harness/opencode.md`](./docs/harness/opencode.md). The gaps, one line each:
+### Permissions
 
-- `/deslop`: ships in `cursor-team-kit`, which has no opencode port; use `/unslop` and `/no-comments`.
-- The team kit's browser and CLI control helpers: ship in a separate kit with no opencode port; use the project's `verify-*` skill or its own driver.
-- Scheduled automation runs: no built-in scheduler; `automations/benny/` ships prompts to run from cron or by hand.
-- Bug bot review comments: no dedicated integration; triage ordinary forge threads with `gh` or `origin`.
-- Cloud agents and hosted projects: no cloud machine; give each worker its own `git worktree`.
-- Cursor's mode feature: replaced by sticky `/poteto-mode`, which stays on until `/pstack-off`.
-- The harness's built-in loop command: replaced by `/pstack-loop`, a bounded re-prompt on `session.idle`.
-- `create-skill`: replaced by the **authoring-a-skill** playbook at `skills/poteto-mode/playbooks/authoring-a-skill.md`.
+- Every role may open a PR. No role may merge, publish, write production data, or edit the constraint plane. `validateFleet` fails the registry if a role sets any of those flags.
+- Nine actions are human-only and return `HUMAN_ONLY`: `merge_main`, `publish_external`, `deploy_prod`, `delete_data`, `migrate_data`, `rotate_secret`, `raise_budget`, `edit_guardlist`, `release`.
+- The constraint plane, which includes `fleet/fleet.yaml` and `opencode.jsonc`, is read-only for every role.
 
-## Upstream and provenance
+### Budget ceilings
 
-This port pins pstack in [`UPSTREAM.json`](./UPSTREAM.json): upstream `cursor/plugins`, path `pstack`, commit `bcb1b6a7e2ff21ce0adcc5810bf5fbfb5879805a`, plugin version `0.15.51`. `vendor/pstack` is a verbatim snapshot and is never edited. All adaptation lives in `adapters/` and the build.
+| Ceiling | Value | Source |
+| --- | --- | --- |
+| Fleet, per day | $10.00 | `budget.fleet_daily_usd` |
+| Standing roles, per day | $6.00 | `budget.standing_daily_usd` (the four standing roles sum to $5.60) |
+| Verification share | 20% minimum | `budget.verification_share_min` |
+| Per role, per day | $0.30 to $2.50 | `daily_budget_usd` on each role |
 
-`scripts/vendor.mjs` re-pulls the pinned upstream. `scripts/build.mjs` regenerates `skills/`, `agents/`, `docs/`, `automations/`, `commands/`, and `manifest.json` from vendor plus adapters, deterministically. `scripts/check.mjs` gates parity, leftover Cursor constructs, frontmatter, determinism, and the headline counts.
+`fleet/budget.js` keeps a per-day ledger in `.fleet/budget/` and offers a preflight check: an estimate above what is left returns `BUDGET_EXCEEDED` before the provider is called. Three consecutive failures mark an agent `DEGRADED_H3`, which still allows read-only work. Verification spend is tracked separately so the 20% line is measurable. `/fleet-budget` prints the envelope and the per-agent spend.
+
+### Delegation table injection
+
+`fleet/metadata.js` holds each role's category, cost class, triggers, `useWhen`, and `avoidWhen`. The plugin renders those into the `<fleet-delegation-table>` block and pushes it into the system prompt on every turn, so the orchestrator can route "review this design" to `fleet-maotouying` and "write the spec" to `fleet-moke` without a keyword table. `/fleet-report` closes the loop with the human queue, the spend and verification split, and the demand gate.
+
+## Use Cases
+
+### A long task, dispatched overnight
+
+You have a spec for a retry-with-backoff client and no time to babysit it. Sisyphus splits the work by domain: `fleet-moke` turns the spec into an OpenSpec change, `fleet-ningque` decides where the retry policy lives, `fleet-luban` writes the code, and `fleet-zhuomuniao` reviews the diff. Arm the loop and walk away:
+
+```text
+/pstack-loop Implement the retry client from the spec. Open a PR, do not merge. --max 20
+```
+
+The loop re-prompts the session on idle until the reply carries the completion phrase, and a real message from you stops it. Each recorded run keeps a ledger under `.fleet/runs/<run_id>/` (`run.yaml`, `plan.md`, `actions.jsonl`, `verdict.json`, `cost.json`), and `/fleet-ledger` reports which files are still missing. In the morning, `/fleet-report` tells you what needs a human, what was spent, and whether the PR backlog is over its cap.
+
+### Fleet roles beside oh-my-openagent agents
+
+One request, two kinds of workers. Ask "what would break if we rename `parseConfig`?" and Sisyphus can send `explore` to map call sites while `fleet-maotouying` audits the design and `fleet-zhuomuniao` checks repository conventions. The delegation table marks the two families as parallel-safe, so neither waits behind the other.
+
+### Verification the author cannot fake
+
+`fleet-luban` finishes a fix and says it works. Hand the claim to `fleet-panguan`. The judge bench refuses to score its own author (`JUDGE_IS_AUTHOR`), refuses a verdict with no artifact evidence (`EVIDENCE_EMPTY`), and fails closed when the judge is unavailable or returns something unreadable. Every verdict carries a receipt bound to the commit SHA and an input digest, so a PASS on an older commit reads as stale. Author and judge from the same model family are flagged `degraded_independence`. Read the result with `/fleet-ledger <run_id>`.
+
+## Commands
+
+Type a slash command in the opencode TUI. Playbooks are `/pstack-<slug>`, principle skills are `/principle-<name>`, and Fleet commands are `/fleet-<name>`.
+
+| Command | What it does |
+| --- | --- |
+| `/poteto-mode <task>` | Turn on sticky pstack style for the session; ends with `/pstack-off` |
+| `/setup-pstack` | Pick a model per pstack role and write `pstack-models.json` |
+| `/pstack-doctor` | Report what the plugin registered and which upstream features are gaps |
+| `/pstack-status` | Show sticky mode, loop state, and resolved model roles |
+| `/pstack-loop <goal> [--max N] [--until "PHRASE"]` | Re-prompt on idle until the reply says the completion phrase (default 20 iterations) |
+| `/pstack-loop-cancel` | Stop the armed loop |
+| `/pstack-history`, `/pstack-decision-log`, `/pstack-worktree-audit` | Read the session transcript, append to a decision log, classify git worktrees |
+| `/pstack-bug-fix`, `/pstack-feature`, `/pstack-shipping` | The everyday playbooks |
+| `/pstack-autopilot-full`, `/pstack-investigation`, `/pstack-opening-a-pr` | Overnight, research, and PR playbooks |
+| `/principle-prove-it-works`, `/principle-fix-root-causes`, ... | 24 principles you can name mid-task |
+| `/fleet-status` | Print the role table, standing and judge counts, validation errors |
+| `/fleet-budget` | Remaining budget, verification share, degraded agents |
+| `/fleet-demand` | `writer_allowed`, backlog of `auto/*` PRs, stale PRs |
+| `/fleet-ledger [run_id]` | List runs or inspect one run's goal, evidence, verdict, and cost |
+| `/fleet-judge` | Run an independent judge verdict with author != judge, SHA binding, and a receipt |
+| `/fleet-report` | Daily report: items for a human, spend, demand status |
+
+The gap list for the Cursor-to-opencode port (what replaced the Cursor-only cleanup command, scheduled automations, cloud agents, and the rest) is in [`docs/harness/opencode.md`](./docs/harness/opencode.md).
 
 ## Development
 
+You need Node 20 or later.
+
 ```bash
-node scripts/build.mjs        # regenerate the tree
-node scripts/check.mjs        # run the parity, construct, and determinism gates
-node --test test/*.test.mjs   # run the test suite
-npm pack --dry-run            # inspect the package contents
+npm install
+npm run build          # regenerate skills/, agents/, docs/, commands/, manifest.json
+npm run check          # parity, leftover Cursor constructs, frontmatter, determinism, counts
+npm test               # unit tests on a fake host, no opencode needed
+npm run test:fleet     # Fleet engine tests only
+npm run smoke          # a real opencode server against src/plugin.js
+npm run verify         # check + tests + both smoke runs
 ```
 
-Do not edit generated files by hand. Change `vendor/pstack` inputs or `adapters/overrides`, then rebuild.
+Three trees, three rules. `vendor/pstack/` is a verbatim upstream snapshot: never edit it. `adapters/` holds every adaptation. `skills/`, `agents/`, `docs/`, `automations/`, `commands/`, and `manifest.json` are build output: never edit them by hand. If a generated file is wrong, fix the rule or override and rebuild. See [`AGENTS.md`](./AGENTS.md) and [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
+## Upstream & Provenance
+
+This port pins pstack in [`UPSTREAM.json`](./UPSTREAM.json): upstream `cursor/plugins`, path `pstack`, commit `bcb1b6a7e2ff21ce0adcc5810bf5fbfb5879805a`, plugin version `0.15.51`. `scripts/vendor.mjs` re-pulls the pinned upstream, and `scripts/check.mjs` fails when generated output drifts from the build or an unadapted Cursor construct survives.
+
+The Fleet layer is nq.fleet's own addition: `fleet.yaml` as the role registry, `registry.js` for loading and permission checks, `agents.js` for the persona prompt builder, `metadata.js` for the delegation table, `tools.js` for the five governance tools, and `budget.js`, `ledger.js`, `judge.js`, `demand.js`, `report.js`, `queue.js` for the engine. The engine's semantics are ported from the ontonexus Python fleet modules.
 
 ## License
 
 MIT. Copyright (c) 2026 Lauren Tan (pstack upstream). Fleet additions and opencode adaptations are MIT as well. See [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).
-
-## Fleet module
-
-The Fleet governance layer lives in [`fleet/`](./fleet/) and includes:
-
-- `fleet.yaml` — 10 role registry (persona, permissions, budget, model binding)
-- `registry.js` — role loading + permission validation
-- `agents.js` — Fleet role agent prompt builder (persona + worker rules + skill guidance + collaboration guide)
-- `metadata.js` — role metadata for Sisyphus delegation table
-- `tools.js` — governance tools (registry, ledger, budget, demand, report)
-- `ledger.js`, `budget.js`, `demand.js`, `report.js`, `optimize.js` — Fleet governance engine
-- `scope.js`, `receipt.js`, `journal.js`, `paths.js` — Fleet infrastructure
-
-Fleet roles are registered as opencode agents via the plugin's `config` hook, and a Fleet delegation table is injected into Sisyphus's system prompt via `experimental.chat.system.transform`, so the orchestrator can dispatch Fleet roles by semantic intent matching.
