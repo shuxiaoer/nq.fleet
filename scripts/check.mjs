@@ -102,7 +102,7 @@ const BANNED = [
   [/\bTask\(/, "Task("],
   [/\bCursor Automations\b/, "Cursor Automations"],
   [/`\/deslop`/, "/deslop"],
-  [/\bProject worker\b/, "Project worker"],
+  [/\bProject workers?\b/i, "Project worker"],
   [/\bcustom mode\b/i, "custom mode"],
 ];
 const SKIP_SCAN = new Set(["docs/harness/claude-code.md", "docs/upstream-readme.md", "docs/harness/opencode.md"]);

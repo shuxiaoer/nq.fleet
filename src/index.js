@@ -100,8 +100,12 @@ export async function createPlugin(input, options = {}) {
           `Goal: ${parsed.goal}`,
         ].join("\n");
         const part = (output?.parts ?? []).find((item) => item?.type === "text");
-        if (part) part.text = text;
-        else (output.parts = output.parts ?? []).push({ type: "text", text });
+        if (part) {
+          part.text = text;
+        } else if (output) {
+          output.parts = output.parts ?? [];
+          output.parts.push({ type: "text", text });
+        }
       } else if (name === "pstack-loop-cancel") {
         loop.cancel(sessionID);
       }

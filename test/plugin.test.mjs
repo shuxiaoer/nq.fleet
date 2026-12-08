@@ -155,6 +155,19 @@ test("pstack-loop rewrites the prompt with the parsed phrase, cap, and goal", as
   assert.equal(loop.goal, "ship it");
 });
 
+test("pstack-loop survives a missing parts array", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const output = {};
+  await hooks["command.execute.before"](
+    { command: "pstack-loop", sessionID: "s1", arguments: "finish it" },
+    output,
+  );
+  assert.equal(output.parts.length, 1);
+  assert.match(output.parts[0].text, /Goal: finish it/);
+});
+
 test("a real user message cancels an armed loop, a continuation does not", async () => {
   const state = tempState();
   writeFileSync(
