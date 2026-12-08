@@ -54,14 +54,15 @@ export const FLEET_ROLE_METADATA = {
   "fleet-luban": {
     category: "quick",
     cost: "CHEAP",
-    keyTrigger: "工程实现/代码重构/模块拆分/写代码/落地实现/开PR/git commit → fleet-luban",
+    keyTrigger: "工程交付/代码落地/开PR/git commit/提交代码 → fleet-luban（任何涉及代码的任务默认由鲁班接手交付）",
     triggers: [
-      { domain: "工程实现", trigger: "代码实现、重构、模块拆分、写代码、落地实现、编码" },
-      { domain: "代码重构", trigger: "重构这个函数、提取模块、拆分文件、代码整理" },
-      { domain: "Git 与 PR", trigger: "git commit、开 PR、提交代码、推分支、原子提交、gh pr create、PR 模板" },
+      { domain: "工程交付", trigger: "代码实现、落地、编码、写代码、完成开发、功能做完了、可以提交了" },
+      { domain: "代码重构", trigger: "重构、提取模块、拆分文件、代码整理" },
+      { domain: "Git 与 PR", trigger: "git commit、开 PR、提交代码、推分支、gh pr create、原子提交" },
+      { domain: "接手交付", trigger: "其他 agent 编码完成后接手 commit+PR、poteto-agent 完成后接手、Fleet 角色交付" },
     ],
-    useWhen: ["工程实现", "代码重构", "模块拆分", "落地编码", "开 PR", "git commit", "提交代码"],
-    avoidWhen: ["架构设计", "技术选型", "合并 PR（人类决策）"],
+    useWhen: ["任何涉及代码的任务", "功能开发完成", "编码完成", "开 PR", "git commit", "提交代码", "接手其他 agent 的交付"],
+    avoidWhen: ["纯架构设计（无代码）", "纯技术选型（无代码）", "合并 PR（人类决策）"],
   },
   "fleet-moke": {
     category: "writing",

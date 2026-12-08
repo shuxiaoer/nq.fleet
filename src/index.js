@@ -43,8 +43,11 @@ function fleetBlock() {
   });
   return [
     "<fleet-delegation-table>",
-    "Fleet 角色已注册为可派发 agent。当任务匹配以下领域时，优先派发 Fleet 角色（而非 poteto-agent）。",
-    "Fleet 角色是带人设的专业角色，可加载 pstack skills，角色之间可协同。鲁班（fleet-luban）拥有 git commit + 开 PR 的自主权。",
+    "Fleet 角色已注册为可派发 agent。Fleet 编队优先于 poteto-agent — 任何涉及代码的任务默认派发 Fleet 角色。",
+    "派发规则：① 任何涉及编码/实现/重构/交付的任务 → fleet-luban（鲁班负责编码+commit+PR 全闭环）",
+    "② 架构/技术选型 → fleet-ningque；③ UI/前端 → fleet-tingtingyuli 或 fleet-huashi；④ 代码审查/洞察 → fleet-maotouying 或 fleet-zhuomuniao",
+    "⑤ 文档/SDD → fleet-moke；⑥ 需求闸 → fleet-suanpan；⑦ 验证裁决 → fleet-panguan",
+    "鲁班（fleet-luban）拥有 git commit + 开 PR 的自主权，编码完成后自动 commit+PR，无需用户提醒。",
     "",
     roles.join("\n"),
     "",
