@@ -8,7 +8,7 @@ pstack ships as an opencode plugin. Add it to `opencode.json`, or to `~/.config/
 
 ```jsonc
 {
-  "plugin": ["pstack-opencode"]
+  "plugin": ["nq.fleet"]
 }
 ```
 

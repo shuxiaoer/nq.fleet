@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "name": "pstack-opencode",
+  "name": "nq.fleet",
   "version": "0.1.0",
   "upstream": {
     "source": "cursor/plugins",
@@ -25,7 +25,7 @@
     "playbooks": 22,
     "agents": 2,
     "guide": 11,
-    "commands": 91
+    "commands": 97
   },
   "skillsAuto": [
     "setup-pstack"
@@ -514,6 +514,36 @@
       "description": "Design an auditable playbook when no narrower one fits: a large migration, an ambitious multi-part change, or…",
       "skill": "figure-it-out",
       "path": "skills/figure-it-out/SKILL.md"
+    },
+    {
+      "name": "fleet-budget",
+      "description": "Check the fleet budget envelope: remaining, verification share, and degraded agents.",
+      "kind": "extra"
+    },
+    {
+      "name": "fleet-demand",
+      "description": "Evaluate the demand-side gate: writer_allowed, backlog, and stale PRs.",
+      "kind": "extra"
+    },
+    {
+      "name": "fleet-judge",
+      "description": "Run an independent judge verdict with author≠judge, SHA binding, and receipt.",
+      "kind": "extra"
+    },
+    {
+      "name": "fleet-ledger",
+      "description": "Inspect or create a run ledger with goal, plan, evidence, verdict, and cost.",
+      "kind": "extra"
+    },
+    {
+      "name": "fleet-report",
+      "description": "Generate the fleet daily report: hitl, spend, and demand status.",
+      "kind": "extra"
+    },
+    {
+      "name": "fleet-status",
+      "description": "Show the AI alien fleet registry: roles, permissions, activation, and validation.",
+      "kind": "extra"
     },
     {
       "name": "how",
@@ -1110,7 +1140,13 @@
     "pstack-loop-cancel",
     "pstack-history",
     "pstack-decision-log",
-    "pstack-worktree-audit"
+    "pstack-worktree-audit",
+    "fleet-status",
+    "fleet-judge",
+    "fleet-ledger",
+    "fleet-budget",
+    "fleet-demand",
+    "fleet-report"
   ],
   "gaps": [
     {

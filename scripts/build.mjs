@@ -188,6 +188,12 @@ const EXTRAS = [
   { name: "pstack-history", description: "Read this session's transcript through the opencode client." },
   { name: "pstack-decision-log", description: "Append a row to a show-me-your-work decision log." },
   { name: "pstack-worktree-audit", description: "Classify every git worktree by size, merge state, and activity." },
+  { name: "fleet-status", description: "Show the AI alien fleet registry: roles, permissions, activation, and validation." },
+  { name: "fleet-judge", description: "Run an independent judge verdict with author≠judge, SHA binding, and receipt." },
+  { name: "fleet-ledger", description: "Inspect or create a run ledger with goal, plan, evidence, verdict, and cost." },
+  { name: "fleet-budget", description: "Check the fleet budget envelope: remaining, verification share, and degraded agents." },
+  { name: "fleet-demand", description: "Evaluate the demand-side gate: writer_allowed, backlog, and stale PRs." },
+  { name: "fleet-report", description: "Generate the fleet daily report: hitl, spend, and demand status." },
 ];
 for (const e of EXTRAS) commands.push({ ...e, kind: "extra" });
 commands.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));

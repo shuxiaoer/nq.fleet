@@ -166,7 +166,7 @@ export const RULES = [
   P(/under the active workspace's `agent-transcripts\/` directory \(the system prompt names this path\)/g, "through the `pstack_history` tool, scoped to this workspace", "transcripts are read through the opencode client"),
   P(/under the active workspace's `agent-transcripts\/` directory/g, "through the `pstack_history` tool, scoped to this workspace", "transcripts are read through the opencode client"),
   P(/A local transcript under the active workspace's `pstack_history`/g, "The prior session's messages, read with `pstack_history`", "transcripts are read through the opencode client"),
-  P(/`~\/\.cursor\/plugins\/`/g, "the installed `pstack-opencode` package", "no plugin cache path"),
+  P(/`~\/\.cursor\/plugins\/`/g, "the installed `nq.fleet` package", "no plugin cache path"),
   P(/`~\/\.cursor\/skills\//g, "`~/.config/opencode/skill/", "opencode skill path"),
   P(/`\.cursor\/skills\//g, "`.opencode/skill/", "opencode skill path"),
   P(/`~\/\.cursor\/worktrees\//g, "`worktrees/", "opencode has no cursor worktree root"),

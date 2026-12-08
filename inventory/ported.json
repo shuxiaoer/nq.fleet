@@ -17,7 +17,7 @@
     "playbooks": 22,
     "agents": 2,
     "guide": 11,
-    "commands": 91
+    "commands": 97
   },
   "outputs": [
     ".gitignore",

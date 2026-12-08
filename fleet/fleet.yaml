@@ -1,0 +1,177 @@
+# AI 外星人编队注册表 — 唯一真源 (nq.fleet Fleet)
+# 规格: fleet/registry.js
+# 蓝图: docs/30-engineering/ai-alien-fleet-blueprint.md (ontonexus)
+#
+# 规则:
+#   - standing <= 4; judge 不占常驻名额
+#   - 任何角色 autonomy_max <= L2; judge = L0
+#   - 任何角色不得 can_merge / can_publish / can_write_prod_data / can_edit_constraint_plane
+#   - 新增常驻必须同时有 human_owner、scorecard_dim、daily_budget_usd、独占 permissions
+
+version: 1
+budget:
+  fleet_daily_usd: 10.0
+  standing_daily_usd: 6.0
+  verification_share_min: 0.20
+
+roles:
+  - id: xiaomantou
+    name: 小馒头
+    activation: standing
+    human_owner: "董事长"
+    autonomy_max: L1
+    daily_budget_usd: 0.8
+    scorecard_dim: loop
+    cadence: [C1, C2]
+    model: "pangu/Pangu_505B_ultra"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: ningque
+    name: 寕缺
+    activation: standing
+    human_owner: "董事长"
+    autonomy_max: L2
+    daily_budget_usd: 2.5
+    scorecard_dim: tdd
+    cadence: [C1, C2]
+    model: "pangu/Pangu_505B_ultra"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: tingtingyuli
+    name: 亭亭玉立
+    activation: standing
+    human_owner: "董事长"
+    autonomy_max: L1
+    daily_budget_usd: 0.8
+    scorecard_dim: multi_party
+    cadence: [C1, C2]
+    model: "pangu/Pangu_505B_ultra"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: zhuomuniao
+    name: 啄木鸟
+    activation: standing
+    human_owner: "董事长"
+    autonomy_max: L2
+    daily_budget_usd: 1.5
+    scorecard_dim: repo_mgmt
+    cadence: [C1, C2, C3]
+    model: "pangu/Pangu_505B_ultra"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: luban
+    name: 鲁班
+    activation: rotating
+    human_owner: "董事长"
+    autonomy_max: L2
+    daily_budget_usd: 1.0
+    scorecard_dim: harness
+    cadence: [C1, C2]
+    model: "pangu/Pangu_505B_ultra"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: moke
+    name: 墨客
+    activation: rotating
+    human_owner: "董事长"
+    autonomy_max: L1
+    daily_budget_usd: 0.8
+    scorecard_dim: sdd
+    cadence: [C1, C2]
+    playbook: "fleet/playbooks/moke.md"
+    model: "pangu/glm-5.4"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: huashi
+    name: 画师
+    activation: on-demand
+    human_owner: "董事长"
+    autonomy_max: L2
+    daily_budget_usd: 0.8
+    scorecard_dim: react
+    cadence: [C0, C1]
+    model: "pangu/Pangu_505B_ultra"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: suanpan
+    name: 算盘
+    activation: on-demand
+    human_owner: "董事长"
+    autonomy_max: L1
+    daily_budget_usd: 0.8
+    scorecard_dim: null
+    cadence: [C0, C2]
+    model: "pangu/deepseek-v4-pro"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: maotouying
+    name: 猫头鹰
+    activation: on-demand
+    human_owner: "董事长"
+    autonomy_max: L0
+    daily_budget_usd: 0.3
+    scorecard_dim: loop
+    cadence: [C1, C2]
+    model: "pangu/glm-5.4"
+    permissions:
+      can_open_pr: true
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false
+
+  - id: panguan
+    name: 判官
+    activation: judge
+    human_owner: "董事长"
+    autonomy_max: L0
+    daily_budget_usd: 0.8
+    scorecard_dim: null
+    cadence: [C1]
+    model: "pangu/glm-5.4"
+    permissions:
+      can_open_pr: false
+      can_merge: false
+      can_publish: false
+      can_write_prod_data: false
+      can_edit_constraint_plane: false

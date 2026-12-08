@@ -8,6 +8,9 @@ import { readModels } from "./models.js";
 import { packageRoot } from "./paths.js";
 import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
+import { createFleetTools } from "../fleet/tools.js";
+import { buildFleetAgents } from "../fleet/agents.js";
+import { FLEET_ROLE_METADATA } from "../fleet/metadata.js";
 
 function skillBody(root, relPath) {
   return splitFrontmatter(readFileSync(join(root, relPath), "utf8")).body.trim();
@@ -31,6 +34,37 @@ function stickyBlock(root, manifest, mode) {
   }
   header.push("Read it in full if it is not already in context. The rules follow.", "");
   return [...header, skillBody(root, manifest.paths.potetoMode), "</pstack-sticky-mode>"].join("\n");
+}
+
+function fleetBlock() {
+  const roleDescs = {
+    "fleet-xiaomantou": "全栈交付者，小功能/快速原型/端到端闭环",
+    "fleet-ningque": "CTO，技术架构/技术选型/架构优化/三系统融合",
+    "fleet-tingtingyuli": "前端设计，UI/UX/交互/视觉",
+    "fleet-zhuomuniao": "仓库治理，代码审查/质量评估/技术债",
+    "fleet-luban": "工程实现，编码/重构/模块拆分",
+    "fleet-moke": "规格驱动，SDD/文档/PRD",
+    "fleet-huashi": "React 开发，组件/页面实现",
+    "fleet-suanpan": "需求闸，积压/准入/优先级",
+    "fleet-maotouying": "工程洞察，代码审查/架构审视/风险发现（read-only）",
+    "fleet-panguan": "判官，回执验证/账本校验/裁决（read-only）",
+  };
+  const roles = Object.entries(FLEET_ROLE_METADATA).map(([name, meta]) => {
+    const desc = roleDescs[name] || "";
+    const triggers = meta.triggers.map((t) => `${t.domain}: ${t.trigger}`).join("; ");
+    return `- \`${name}\` — ${desc}\n  触发：${triggers}`;
+  });
+  return [
+    "<fleet-delegation-table>",
+    "Fleet 角色已注册为可派发 agent。当任务匹配以下领域时，优先派发 Fleet 角色。",
+    "Fleet 角色是带人设的专业角色，可加载 pstack skills，角色之间可协同。",
+    "",
+    roles.join("\n"),
+    "",
+    "Fleet 角色与 oh-my-openagent 内置 agent（oracle/librarian/explore/metis/momus）可以并行派发。",
+    "派发 Fleet 角色：`task(subagent_type=\"fleet-<roleId>\", ...)`",
+    "</fleet-delegation-table>",
+  ].join("\n");
 }
 
 function textOfParts(parts) {
@@ -57,6 +91,9 @@ export async function createPlugin(input, options = {}) {
     models,
     directory: input.directory,
   });
+  const fleetTools = createFleetTools({ directory: input.directory });
+  const fleetAgents = buildFleetAgents(root);
+  const allTools = { ...tools, ...fleetTools };
   const stickyInjection = options.stickyInjection === "brief" ? "brief" : "full";
   const potetoAgentNames = new Set(["poteto-agent", ...Object.keys(agents).filter((n) => n.startsWith("pstack-"))]);
 
@@ -75,6 +112,10 @@ export async function createPlugin(input, options = {}) {
 
       cfg.agent = cfg.agent ?? {};
       for (const [name, def] of Object.entries(agents)) {
+        if (name in cfg.agent) continue; // the user's own agent wins
+        cfg.agent[name] = def;
+      }
+      for (const [name, def] of Object.entries(fleetAgents)) {
         if (name in cfg.agent) continue; // the user's own agent wins
         cfg.agent[name] = def;
       }
@@ -123,6 +164,7 @@ export async function createPlugin(input, options = {}) {
 
     "experimental.chat.system.transform": async (hookInput, output) => {
       const sessionID = hookInput.sessionID;
+      output.system.push(fleetBlock());
       if (!sessionID || !store.sticky(sessionID)) return;
       output.system.push(stickyBlock(root, manifest, stickyInjection));
     },
@@ -175,7 +217,7 @@ export async function createPlugin(input, options = {}) {
       }
     },
 
-    tool: tools,
+    tool: allTools,
   };
 }
 

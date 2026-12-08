@@ -1,0 +1,205 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { loadFleet } from "./registry.js";
+import { defaultFleetYaml } from "./paths.js";
+
+// Read the pstack worker.md body (shared rules for all Fleet role agents).
+function readWorkerBody(root) {
+  const workerPath = join(root, "skills", "poteto-mode", "worker.md");
+  try {
+    const text = readFileSync(workerPath, "utf8");
+    const fmEnd = text.indexOf("---", 3);
+    if (fmEnd !== -1) {
+      return text.slice(fmEnd + 3).trim();
+    }
+    return text.trim();
+  } catch {
+    return "";
+  }
+}
+
+// Role-specific skill recommendations.
+// Each Fleet role maps to the pstack skills most relevant to its function.
+const ROLE_SKILLS = {
+  ningque: {
+    primary: ["architect", "blast-radius", "refactor"],
+    context: "架构设计需要先画出模块边界和类型签名，再用 blast-radius 评估变更影响面。",
+  },
+  luban: {
+    primary: ["programming", "refactor", "git-master", "blast-radius"],
+    context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化。",
+  },
+  maotouying: {
+    primary: ["review-work", "remove-ai-slops", "blast-radius"],
+    context: "审查代码时加载 review-work 的 7 项清单，用 remove-ai-slops 识别 AI 异味。",
+  },
+  zhuomuniao: {
+    primary: ["git-master", "remove-ai-slops"],
+    context: "仓库治理用 git-master 做历史搜索，用 remove-ai-slops 清理代码异味。",
+  },
+  moke: {
+    primary: ["ulw-plan", "ulw-execute"],
+    context: "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划。",
+  },
+  huashi: {
+    primary: ["programming", "refactor"],
+    context: "前端开发遵循 programming 原则，组件拆分用 refactor 指引。",
+  },
+  tingtingyuli: {
+    primary: ["architect", "refactor"],
+    context: "UI 设计先用 architect 画组件结构，再用 refactor 优化实现。",
+  },
+  xiaomantou: {
+    primary: ["programming", "git-master", "blast-radius"],
+    context: "全栈交付遵循 programming 原则，提交前用 blast-radius 检查影响面。",
+  },
+  suanpan: {
+    primary: ["ulw-plan"],
+    context: "需求评估用 ulw-plan 做探索优先分析。",
+  },
+  panguan: {
+    primary: ["review-work"],
+    context: "判官验证用 review-work 的 7 项清单逐项检查。",
+  },
+};
+
+// Inter-role collaboration guidance.
+const COLLAB_GUIDE = `
+## Fleet 角色协作
+
+Fleet 角色之间可以协同工作。当任务需要多个角色时：
+
+1. **洞察 → 工程**：\`fleet-maotouying\`（洞察）完成后，把发现的问题交给 \`fleet-luban\`（工程实现）
+2. **架构 → 工程**：\`fleet-ningque\`（架构决策）确定方案后，交给 \`fleet-luban\` 编码实现
+3. **洞察 → 判官**：\`fleet-maotouying\` 的发现可以交 \`fleet-panguan\`（判官）验证
+4. **任意角色 → 判官**：任何角色的产出都可以交 \`fleet-panguan\` 做回执验证
+
+派发其他 Fleet 角色时，用 \`task(subagent_type="fleet-<roleId>", ...)\`。
+`;
+
+// Build the Fleet role persona section from fleet.yaml.
+function buildFleetPersonaSection(role) {
+  const lines = [
+    "## Fleet 角色定义",
+    "",
+    `你是 **${role.name}**（${role.id}），AI 外星人编队的核心角色。`,
+    "",
+  ];
+
+  if (role.humanOwner) {
+    lines.push(`- **人类所有者**：${role.humanOwner}`);
+  }
+  lines.push(`- **自主等级**：${role.autonomyMax}（最高自治权限）`);
+  lines.push(`- **激活方式**：${role.activation}`);
+  if (role.scorecardDim) {
+    lines.push(`- **评分维度**：${role.scorecardDim}`);
+  }
+  lines.push(`- **日预算**：$${role.dailyBudgetUsd}`);
+  lines.push(`- **节奏**：${role.cadence.join(", ")}`);
+
+  lines.push("");
+  lines.push("### 权限边界");
+  const perms = role.permissions;
+  lines.push(`- can_open_pr: ${perms.canOpenPr ? "✅" : "❌"}`);
+  lines.push(`- can_merge: ${perms.canMerge ? "✅" : "❌"}（永远为 false）`);
+  lines.push(`- can_publish: ${perms.canPublish ? "✅" : "❌"}（永远为 false）`);
+  lines.push(`- can_write_prod_data: ${perms.canWriteProdData ? "✅" : "❌"}（永远为 false）`);
+  lines.push(`- can_edit_constraint_plane: ${perms.canEditConstraintPlane ? "✅" : "❌"}（永远为 false）`);
+
+  if (role.playbook) {
+    lines.push("");
+    lines.push(`### 专属 playbook`);
+    lines.push(`- \`${role.playbook}\``);
+  }
+
+  return lines.join("\n");
+}
+
+// Build role-specific skill guidance.
+function buildRoleSkillSection(roleId) {
+  const rec = ROLE_SKILLS[roleId];
+  if (!rec) return "";
+
+  const lines = [
+    "### 本角色推荐 skill",
+    "",
+  ];
+  for (const skill of rec.primary) {
+    lines.push(`- \`${skill}\``);
+  }
+  lines.push("");
+  lines.push(rec.context);
+  return lines.join("\n");
+}
+
+// Build the full prompt for a Fleet role agent.
+export function buildFleetRolePrompt(role, root) {
+  const workerBody = readWorkerBody(root);
+  const personaSection = buildFleetPersonaSection(role);
+  const roleSkillSection = buildRoleSkillSection(role.id);
+
+  const sections = [
+    `你是 Fleet 角色 **${role.name}**（${role.id}）。`,
+    "",
+    personaSection,
+    "",
+    workerBody ? `## pstack worker 规则\n\n${workerBody}` : "",
+    "",
+    "## pstack 能力指引",
+    "",
+    "你可以通过 `skill` 工具加载 pstack 的 60 个 skills 和 22 个 playbooks。",
+    "",
+    roleSkillSection,
+    "",
+    "### 其他常用 skill",
+    "",
+    "- `arena` — 并行生成 N 个候选方案，择优融合",
+    "- `programming` — 严格语言实践（Python/Rust/TS/JS/Go）",
+    "- `git-master` — 原子提交、rebase、blame、bisect",
+    "- `review-work` — 实现后门禁审查",
+    "- `remove-ai-slops` — 清除 AI 代码异味",
+    "- `ulw-plan` — 探索优先规划",
+    "- `ulw-execute` — 执行计划工作流",
+    "",
+    "加载 skill 时：",
+    "```",
+    'skill(name="architect")',
+    "```",
+    COLLAB_GUIDE,
+    "",
+    "## 约束",
+    "",
+    "- 严格遵守 Fleet 权限边界，不得越权",
+    "- 不得 merge/publish/write_prod_data/edit_constraint_plane",
+    "- 遵守 pstack worker.md 的所有规则",
+    "- 完成后通过 `skill` 工具加载相关 skill 验证结果",
+  ];
+
+  return sections.filter(Boolean).join("\n\n");
+}
+
+// Build Fleet role agent definitions for opencode config hook.
+export function buildFleetAgents(root, fleetYamlPath) {
+  const fleet = loadFleet(fleetYamlPath || defaultFleetYaml());
+  const agents = {};
+
+  for (const role of fleet.roles) {
+    const agentName = `fleet-${role.id}`;
+    const model = role.model || "pangu/Pangu_505B_ultra";
+    const prompt = buildFleetRolePrompt(role, root);
+
+    agents[agentName] = {
+      description: `${role.name} — Fleet ${role.activation} 角色（${role.autonomyMax}）`,
+      mode: "subagent",
+      model,
+      prompt,
+    };
+
+    // Judge roles are read-only.
+    if (role.activation === "judge") {
+      agents[agentName].permission = { edit: "deny" };
+    }
+  }
+
+  return agents;
+}

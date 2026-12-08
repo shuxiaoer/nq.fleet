@@ -1,6 +1,8 @@
-# pstack-opencode
+# nq.fleet
 
 pstack is Lauren Tan's engineering rigor stack for agents, ported here as an opencode plugin. It turns disciplined habits into 60 skills, 22 playbooks, and a bounded overnight loop: give the agent a goal and a way to check it, and the agent picks the playbook, verifies on the real artifact, and shows the evidence. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
+
+On top of pstack, **nq.fleet adds an AI Fleet governance layer**: 10 alien roles with personas (CTO/寕缺, 鲁班/工程, 猫头鹰/洞察, 判官/裁决...), L0-L3 autonomy levels, budget ceilings, and a delegation table that Sisyphus (oh-my-openagent) reads to dispatch the right Fleet role for each task.
 
 ## What it registers
 
@@ -10,7 +12,9 @@ Loading the plugin gives you, with no other setup:
 - **22 playbooks** under `/pstack-<slug>` (`/pstack-bug-fix`, `/pstack-shipping`, `/pstack-autopilot-full`, ...).
 - **91 commands** in total: the 60 skills, the 22 playbooks, and 9 plugin commands.
 - **2 base subagents**: `poteto-agent` for code work and `comment-sicko` for comment review. One additional agent is registered per configured model role.
+- **10 Fleet subagents**: `fleet-ningque` (CTO), `fleet-luban` (engineering), `fleet-maotouying` (insight), `fleet-panguan` (judge), and more — each with a persona, permission boundary, and role-specific skill guidance.
 - **5 tools**: `pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`.
+- **5 Fleet governance tools**: `fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`.
 - **Sticky poteto mode** and a **bounded loop** (`/pstack-loop`, `/pstack-loop-cancel`, `/pstack-off`).
 
 The 9 plugin commands are `/pstack-off`, `/pstack-status`, `/pstack-doctor`, `/pstack-models`, `/pstack-loop`, `/pstack-loop-cancel`, `/pstack-history`, `/pstack-decision-log`, and `/pstack-worktree-audit`.
@@ -21,18 +25,18 @@ Add the plugin to `opencode.json` (project) or `~/.config/opencode/opencode.json
 
 ```jsonc
 {
-  "plugin": ["pstack-opencode"]
+  "plugin": ["nq.fleet"]
 }
 ```
 
-Restart opencode. The plugin loads at startup and registers every command, agent, and tool listed above. If you prefer the CLI, `opencode plugin pstack-opencode` installs the same package.
+Restart opencode. The plugin loads at startup and registers every command, agent, and tool listed above. If you prefer the CLI, `opencode plugin nq.fleet` installs the same package.
 
 Optional plugin options, when the plain name is not enough:
 
 ```jsonc
 {
   "plugin": [
-    ["pstack-opencode", { "nestedTasks": true, "stickyInjection": "brief" }]
+    ["nq.fleet", { "nestedTasks": true, "stickyInjection": "brief" }]
   ]
 }
 ```
@@ -108,4 +112,18 @@ Do not edit generated files by hand. Change `vendor/pstack` inputs or `adapters/
 
 ## License
 
-MIT. Copyright (c) 2026 Lauren Tan. Port additions are MIT as well. See [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).
+MIT. Copyright (c) 2026 Lauren Tan (pstack upstream). Fleet additions and opencode adaptations are MIT as well. See [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).
+
+## Fleet module
+
+The Fleet governance layer lives in [`fleet/`](./fleet/) and includes:
+
+- `fleet.yaml` — 10 role registry (persona, permissions, budget, model binding)
+- `registry.js` — role loading + permission validation
+- `agents.js` — Fleet role agent prompt builder (persona + worker rules + skill guidance + collaboration guide)
+- `metadata.js` — role metadata for Sisyphus delegation table
+- `tools.js` — governance tools (registry, ledger, budget, demand, report)
+- `ledger.js`, `budget.js`, `demand.js`, `report.js`, `optimize.js` — Fleet governance engine
+- `scope.js`, `receipt.js`, `journal.js`, `paths.js` — Fleet infrastructure
+
+Fleet roles are registered as opencode agents via the plugin's `config` hook, and a Fleet delegation table is injected into Sisyphus's system prompt via `experimental.chat.system.transform`, so the orchestrator can dispatch Fleet roles by semantic intent matching.

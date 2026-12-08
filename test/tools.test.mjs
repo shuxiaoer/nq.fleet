@@ -61,7 +61,7 @@ test("doctor reports counts, gaps, and the current session", async () => {
   const out = await t.pstack_doctor.execute({}, ctx(dir));
   assert.match(out, /60 skills/);
   assert.match(out, /22 playbooks/);
-  assert.match(out, /91 commands/);
+  assert.match(out, /97 commands/);
   assert.match(out, /sticky sessions: sX/);
   assert.match(out, /current session: s1/);
   assert.match(out, /gaps: \/deslop/);

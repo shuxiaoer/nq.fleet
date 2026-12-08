@@ -35,7 +35,7 @@ When the model rule is missing and it matters, ask whether the user wants to pic
 
 ## Get set up
 
-1. Add `"plugin": ["pstack-opencode"]` to `opencode.json`, then restart opencode.
+1. Add `"plugin": ["nq.fleet"]` to `opencode.json`, then restart opencode.
 2. Run [`/setup-pstack`](../setup-pstack/SKILL.md). It asks for a reasoning budget, maps a model to each role, and writes `~/.config/opencode/pstack-models.json`. The plugin reads that file at startup, so restart opencode after a change. Then it offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
 3. Start a real task with `/poteto-mode`, a goal, and a check that can pass or fail.
 
@@ -43,7 +43,7 @@ Installing changes nothing until the user invokes a skill. Only `/setup-pstack` 
 
 If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Rerun `/setup-pstack` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on Auto or a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/poteto-mode` for work that needs rigor.
 
-pstack ships here as an opencode plugin; add `"plugin": ["pstack-opencode"]` and restart. Each skill is a slash command, such as `/poteto-mode`. The [opencode adapter](../../docs/harness/opencode.md) maps the Cursor names the skills still use, and a step that needs a feature opencode lacks either runs the opencode equivalent or is skipped with a one-line note.
+pstack ships here as an opencode plugin; add `"plugin": ["nq.fleet"]` and restart. Each skill is a slash command, such as `/poteto-mode`. The [opencode adapter](../../docs/harness/opencode.md) maps the Cursor names the skills still use, and a step that needs a feature opencode lacks either runs the opencode equivalent or is skipped with a one-line note.
 
 Other harnesses can read the skills because they use the Agent Skills format. Inside opencode this plugin supplies the subagents, the per-role agents, sticky poteto mode, and `/pstack-loop`, so the workflow parts run here too.
 

@@ -14,6 +14,12 @@ Registered by the plugin from `manifest.json`; this file is a human index.
 | `/create-formal-verification-skill` | skill | `skills/create-formal-verification-skill/SKILL.md` |
 | `/create-verification-skill` | skill | `skills/create-verification-skill/SKILL.md` |
 | `/figure-it-out` | skill | `skills/figure-it-out/SKILL.md` |
+| `/fleet-budget` | extra | plugin logic |
+| `/fleet-demand` | extra | plugin logic |
+| `/fleet-judge` | extra | plugin logic |
+| `/fleet-ledger` | extra | plugin logic |
+| `/fleet-report` | extra | plugin logic |
+| `/fleet-status` | extra | plugin logic |
 | `/how` | skill | `skills/how/SKILL.md` |
 | `/in-your-own-words` | skill | `skills/in-your-own-words/SKILL.md` |
 | `/interrogate` | skill | `skills/interrogate/SKILL.md` |

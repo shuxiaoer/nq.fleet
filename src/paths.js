@@ -16,7 +16,7 @@ export function opencodeConfigDir() {
 }
 
 export function stateDir() {
-  return join(xdg("XDG_STATE_HOME", ".local/state"), "pstack-opencode");
+  return join(xdg("XDG_STATE_HOME", ".local/state"), "nq.fleet");
 }
 
 export function modelsPath() {

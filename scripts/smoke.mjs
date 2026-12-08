@@ -37,7 +37,7 @@ if (useTarball) {
   });
 
   const requireFromPack = createRequire(join(packDir, "index.mjs"));
-  const pkgPath = requireFromPack.resolve("pstack-opencode/package.json");
+  const pkgPath = requireFromPack.resolve("nq.fleet/package.json");
   const pkg = JSON.parse(requireFromPack("node:fs").readFileSync(pkgPath, "utf8"));
   const entry = pkg.exports?.["./server"] ?? pkg.main;
   if (!entry) {
@@ -65,7 +65,7 @@ if (useTarball) {
     const cfg = {};
     await hooks.config(cfg);
     const checks = {
-      "91 commands": Object.keys(cfg.command ?? {}).length === 91,
+      "97 commands": Object.keys(cfg.command ?? {}).length === 97,
       "base agents": Boolean(cfg.agent?.["poteto-agent"] && cfg.agent?.["comment-sicko"]),
       "skills-auto path": (cfg.skills?.paths ?? []).some((path) => path.endsWith("skills-auto")),
       "pstack tools": Boolean(hooks.tool?.pstack_doctor && hooks.tool?.pstack_history),

@@ -124,19 +124,22 @@ test("sticky poteto mode injects the skill until /pstack-off", async () => {
   await hooks["command.execute.before"]({ command: "poteto-mode", sessionID: "s1", arguments: "fix a bug" });
   const system = [];
   await hooks["experimental.chat.system.transform"]({ sessionID: "s1" }, { system });
-  assert.equal(system.length, 1);
-  assert.match(system[0], /pstack poteto mode is ON/);
-  assert.match(system[0], /## Non-negotiables/);
-  assert.match(system[0], /skills\/poteto-mode\/worker\.md/);
+  assert.equal(system.length, 2);
+  assert.match(system[0], /fleet-delegation-table/);
+  assert.match(system[1], /pstack poteto mode is ON/);
+  assert.match(system[1], /## Non-negotiables/);
+  assert.match(system[1], /skills\/poteto-mode\/worker\.md/);
 
   const other = [];
   await hooks["experimental.chat.system.transform"]({ sessionID: "s2" }, { system: other });
-  assert.equal(other.length, 0, "sticky state is per session");
+  assert.equal(other.length, 1, "sticky state is per session; fleet block always present");
+  assert.match(other[0], /fleet-delegation-table/);
 
   await hooks["command.execute.before"]({ command: "pstack-off", sessionID: "s1", arguments: "" });
   const after = [];
   await hooks["experimental.chat.system.transform"]({ sessionID: "s1" }, { system: after });
-  assert.equal(after.length, 0);
+  assert.equal(after.length, 1);
+  assert.match(after[0], /fleet-delegation-table/);
 });
 
 test("a task to a pstack agent gets the worker rule and the skill path", async () => {

@@ -1,7 +1,7 @@
 {
-  "name": "pstack-opencode",
+  "name": "nq.fleet",
   "version": "0.1.0",
-  "description": "Lauren Tan's pstack as an opencode plugin: sixty skills, twenty-two playbooks, and rigorous agent workflows with verified evidence.",
+  "description": "Lauren Tan's pstack as an opencode plugin with AI Fleet governance: 60 skills, 22 playbooks, 10 Fleet roles with personas, permissions, and evidence-backed verification.",
   "type": "module",
   "main": "./src/plugin.js",
   "exports": {
@@ -17,6 +17,7 @@
     "docs",
     "automations",
     "commands",
+    "fleet",
     "manifest.json",
     "adapters/frontmatter.mjs",
     "LICENSE",
@@ -32,6 +33,7 @@
     "inventory": "node scripts/inventory.mjs",
     "vendor": "node scripts/vendor.mjs",
     "test": "node --test test/*.test.mjs",
+    "test:fleet": "node --test test/fleet/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
     "smoke:pack": "node scripts/smoke.mjs --tarball",
     "verify": "node scripts/check.mjs && node --test test/*.test.mjs && node scripts/smoke.mjs && node scripts/smoke.mjs --tarball"
@@ -43,13 +45,24 @@
     "poteto-mode",
     "agent-skills",
     "workflow",
-    "principles"
+    "principles",
+    "ai-fleet",
+    "agent-governance",
+    "multi-agent"
   ],
-  "author": "Lauren Tan",
+  "author": "Lauren Tan (pstack upstream) <https://github.com/cursor/plugins>",
   "contributors": [
-    "pstack-opencode maintainers"
+    "nq.fleet maintainers <https://github.com/shuxiaoer>"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shuxiaoer/nq.fleet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shuxiaoer/nq.fleet/issues"
+  },
+  "homepage": "https://github.com/shuxiaoer/nq.fleet#readme",
   "dependencies": {
     "zod": "^4.6.7"
   }

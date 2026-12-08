@@ -11,7 +11,7 @@ field has no row, drop it.
 ```jsonc
 // opencode.json (or ~/.config/opencode/opencode.json)
 {
-  "plugin": ["pstack-opencode"]
+  "plugin": ["nq.fleet"]
 }
 ```
 
@@ -107,7 +107,7 @@ process, so restart opencode after a change.
 | Cursor | opencode |
 | --- | --- |
 | `.cursor/skills/`, `~/.cursor/skills/` | `.opencode/skill/`, `~/.config/opencode/skill/` |
-| `.cursor/plugins/`, `.cursor-plugin/plugin.json` | the `pstack-opencode` npm package; `package.json` |
+| `.cursor/plugins/`, `.cursor-plugin/plugin.json` | the `nq.fleet` npm package; `package.json` |
 | `.cursor/rules/pstack-models.mdc` | `~/.config/opencode/pstack-models.json` (written by `/setup-pstack`) |
 | `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md`, or `instructions` in `opencode.json`. opencode never reads `.mdc`. |
 | `.cursor/projects/<slug>/agent-transcripts/` | The `pstack_history` tool. It reads this session through the opencode client; never glob another workspace's storage. |

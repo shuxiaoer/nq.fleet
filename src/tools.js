@@ -89,7 +89,7 @@ export function createTools({ client, root, store, manifest, models, directory }
           .map(([id]) => id);
         const loops = Object.entries(state.loops).map(([id, loop]) => `${id} (${loop.iterations}/${loop.max})`);
         return [
-          `pstack-opencode ${manifest.version} (upstream ${manifest.upstream.pluginVersion} @ ${manifest.upstream.commit.slice(0, 7)})`,
+          `nq.fleet ${manifest.version} (upstream ${manifest.upstream.pluginVersion} @ ${manifest.upstream.commit.slice(0, 7)})`,
           `package root: ${root}`,
           `counts: ${manifest.counts.skills} skills, ${manifest.counts.playbooks} playbooks, ${manifest.counts.agents} base agents, ${manifest.counts.commands} commands`,
           `model-invocable skills: ${manifest.skillsAuto.join(", ") || "(none)"}`,

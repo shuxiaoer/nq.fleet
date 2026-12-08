@@ -36,4 +36,28 @@ export const EXTRAS = {
     template:
       "Run `pstack_worktree_audit` and report its table. Do not delete anything; the audit is read-only.",
   },
+  "fleet-status": {
+    template:
+      "Call the `fleet_registry` tool and show the fleet role table. Report standing count, judge count, and any validation errors.",
+  },
+  "fleet-judge": {
+    template:
+      "Call the `fleet_judge` tool with the diff, evidence, and acceptance criteria. Report the verdict, receipt hash, and any findings.",
+  },
+  "fleet-ledger": {
+    template:
+      "Call the `fleet_ledger` tool to inspect or create a run ledger. Report the run status, missing files, and completion state.",
+  },
+  "fleet-budget": {
+    template:
+      "Call the `fleet_budget` tool to check budget status. Report remaining budget, verification share, and any degraded agents.",
+  },
+  "fleet-demand": {
+    template:
+      "Call the `fleet_demand` tool to check the demand-side gate. Report writer_allowed, backlog, and stale PRs.",
+  },
+  "fleet-report": {
+    template:
+      "Call the `fleet_report` tool and show the daily report. Summarize hitl items, spend, and demand status.",
+  },
 };

@@ -70,7 +70,7 @@ helper exported from the entry would be instantiated twice.
   role into an agent. opencode's `task` tool has no per-call model, so a role is
   an agent, not a parameter.
 - `src/store.js` persists sticky and loop state under
-  `${XDG_STATE_HOME:-~/.local/state}/pstack-opencode/state.json`.
+  `${XDG_STATE_HOME:-~/.local/state}/nq.fleet/state.json`.
 - `src/tools.js` exposes the five tools. Transcripts come from the client, never
   from storage files.
 
