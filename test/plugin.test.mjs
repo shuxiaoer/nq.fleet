@@ -98,6 +98,22 @@ test("role models become agents, list roles become numbered agents", async () =>
   assert.equal(cfg.agent["pstack-agent-swarm-worker"], undefined, "inherit produces no agent");
 });
 
+test("nestedTasks lets a pstack agent spawn another, and is off by default", async () => {
+  const state = tempState();
+  const { input } = host();
+  const off = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const cfgOff = {};
+  await off.config(cfgOff);
+  assert.equal(cfgOff.agent["poteto-agent"].tools, undefined);
+
+  const on = await plugin(input, { stateFile: state.file, modelsFile: state.models, nestedTasks: true });
+  const cfgOn = {};
+  await on.config(cfgOn);
+  assert.deepEqual(cfgOn.agent["poteto-agent"].tools, { task: true });
+  assert.equal(cfgOn.agent["poteto-agent"].permission.task, "allow");
+  assert.deepEqual(cfgOn.agent["comment-sicko"].permission, { edit: "deny" }, "comment-sicko stays read-only");
+});
+
 test("sticky poteto mode injects the skill until /pstack-off", async () => {
   const state = tempState();
   const { input } = host();

@@ -47,7 +47,7 @@ export async function createPlugin(input, options = {}) {
   const store = createStore(options.stateFile);
   const models = readModels(options.modelsFile);
   const commands = buildCommands(manifest, root);
-  const agents = buildAgents(root, manifest, models);
+  const agents = buildAgents(root, manifest, models, { nestedTasks: options.nestedTasks === true });
   const loop = createLoop({ store, client: input.client, directory: input.directory });
   const tools = createTools({
     client: input.client,

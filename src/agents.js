@@ -10,7 +10,7 @@ export function readBody(root, relPath) {
 
 // Agents the plugin registers. opencode fixes a subagent's model at
 // registration, so a pstack role becomes an agent; one agent carries one model.
-export function buildAgents(root, manifest, models) {
+export function buildAgents(root, manifest, models, options = {}) {
   const poteto = readBody(root, "agents/poteto-agent.md").replaceAll("<package>", root);
   const sicko = readBody(root, "agents/comment-sicko.md");
 
@@ -32,6 +32,15 @@ export function buildAgents(root, manifest, models) {
   const codeRole = modelFor(models, "feature, refactoring");
   if (codeRole) agents["poteto-agent"].model = codeRole;
 
+  // opencode disables task on subagents by default, so a delegate cannot spawn a
+  // delegate. pstack's worker rules assume it can. Opt in rather than widen the
+  // default permission surface.
+  const nested = options.nestedTasks === true;
+  if (nested) {
+    agents["poteto-agent"].tools = { task: true };
+    agents["poteto-agent"].permission = { task: "allow" };
+  }
+
   for (const entry of roleAgents(manifest, models)) {
     const roleLine = [
       "",
@@ -48,6 +57,10 @@ export function buildAgents(root, manifest, models) {
     };
     // A judge reads and scores; it never edits the work it judges.
     if (entry.name.includes("judge")) agents[entry.name].permission = { edit: "deny" };
+    if (nested) {
+      agents[entry.name].tools = { task: true };
+      agents[entry.name].permission = { ...(agents[entry.name].permission ?? {}), task: "allow" };
+    }
   }
 
   return agents;

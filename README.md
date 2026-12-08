@@ -27,6 +27,19 @@ Add the plugin to `opencode.json` (project) or `~/.config/opencode/opencode.json
 
 Restart opencode. The plugin loads at startup and registers every command, agent, and tool listed above. If you prefer the CLI, `opencode plugin pstack-opencode` installs the same package.
 
+Optional plugin options, when the plain name is not enough:
+
+```jsonc
+{
+  "plugin": [
+    ["pstack-opencode", { "nestedTasks": true, "stickyInjection": "brief" }]
+  ]
+}
+```
+
+- `nestedTasks` (default `false`): allow a pstack delegate to spawn another delegate. opencode disables the `task` tool on subagents by default; turn this on only if a playbook you use needs workers that spawn workers.
+- `stickyInjection` (default `"full"`): inject the whole poteto-mode skill every turn, or `"brief"` for the non-negotiables summary. Full matches Cursor's custom-mode behaviour at about 2.7k tokens per turn.
+
 One invocation note: `opencode run "/skill"` sends plain text, not a command, so the skill does not load that way. Invoke commands from the TUI, or call the HTTP API (`POST /session/{id}/command`) from your own tooling.
 
 ## First run

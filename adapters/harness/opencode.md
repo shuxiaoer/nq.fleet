@@ -28,6 +28,11 @@ The plugin registers, with no other setup:
 - sticky poteto mode and a bounded loop (`/pstack-loop`, `/pstack-loop-cancel`,
   `/pstack-off`).
 
+opencode disables the `task` tool on subagents by default, so a delegate cannot
+spawn a delegate. Set the plugin option `nestedTasks: true` when a playbook needs
+nested workers; the plugin then enables `task` on every pstack agent. Leave it off
+otherwise. `stickyInjection: "brief"` trims the per-turn sticky block.
+
 `opencode run "/skill"` sends plain text, not a command. Use the TUI or the
 HTTP API (`POST /session/{id}/command`) to invoke commands. Subagents can read
 the same skill file by absolute path, which is what the playbooks tell them to
