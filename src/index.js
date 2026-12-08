@@ -6,6 +6,7 @@ import { buildCommands, parseLoopArgs } from "./commands.js";
 import { createLoop, LOOP_MARKER } from "./loop.js";
 import { readModels } from "./models.js";
 import { packageRoot } from "./paths.js";
+import { SessionRegistry } from "../fleet/sessions.js";
 import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
 import { createFleetTools } from "../fleet/tools.js";
@@ -200,6 +201,35 @@ export async function createPlugin(input, options = {}) {
           await loop.tick(sessionID);
         } catch {
           // A failed tick must never break the session; the next idle retries.
+        }
+        // Luban PR monitor: when session goes idle, check if there are
+        // uncommitted own-files that are ready for a PR. This is the
+        // automatic monitoring mechanism for luban's autonomous PR decision.
+        try {
+          const registry = new SessionRegistry();
+          const session = registry.list().find((m) => m.session_id === sessionID && m.status === "active");
+          if (session && session.files && session.files.length > 0) {
+            // Session has claimed files — check if they're all committed
+            const { execSync } = await import("node:child_process");
+            const dir = directory || process.cwd();
+            const uncommitted = execSync(
+              `git status --porcelain -- ${session.files.map((f) => `"${f}"`).join(" ")}`,
+              { cwd: dir, encoding: "utf8" }
+            ).trim();
+            if (!uncommitted) {
+              // All own files committed — dispatch luban to evaluate PR readiness
+              const client2 = client;
+              if (typeof client2.session.promptAsync === "function") {
+                await client2.session.promptAsync({
+                  path: { id: sessionID },
+                  body: { parts: [{ type: "text", text: "[鲁班自动监测] 你的文件已全部提交。请评估是否满足 PR 条件（验收标准/自审通过/背压门）。如果满足，开 PR。" }] },
+                  query: { directory },
+                });
+              }
+            }
+          }
+        } catch {
+          // PR monitor failure must never break the session
         }
       } else if (event.type === "session.deleted") {
         const sessionID = event.properties?.info?.id ?? event.properties?.sessionID;
