@@ -138,6 +138,23 @@ test("a task to a pstack agent gets the worker rule and the skill path", async (
   assert.equal(general.args.prompt, "do the thing");
 });
 
+test("pstack-loop rewrites the prompt with the parsed phrase, cap, and goal", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const output = { parts: [{ type: "text", text: "static template" }] };
+  await hooks["command.execute.before"](
+    { command: "pstack-loop", sessionID: "s1", arguments: '--max 2 --until "ALL GREEN" ship it' },
+    output,
+  );
+  assert.match(output.parts[0].text, /reply with ALL GREEN/);
+  assert.match(output.parts[0].text, /Goal: ship it/);
+  const loop = JSON.parse(readFileSync(state.file, "utf8")).loops.s1;
+  assert.equal(loop.max, 2);
+  assert.equal(loop.until, "ALL GREEN");
+  assert.equal(loop.goal, "ship it");
+});
+
 test("a real user message cancels an armed loop, a continuation does not", async () => {
   const state = tempState();
   writeFileSync(

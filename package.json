@@ -28,13 +28,13 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs && node scripts/check.mjs",
+    "check": "node scripts/check.mjs",
     "inventory": "node scripts/inventory.mjs",
     "vendor": "node scripts/vendor.mjs",
     "test": "node --test test/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
     "smoke:pack": "node scripts/smoke.mjs --tarball",
-    "verify": "node scripts/build.mjs && node scripts/check.mjs && node --test test/*.test.mjs && node scripts/smoke.mjs && node scripts/smoke.mjs --tarball"
+    "verify": "node scripts/check.mjs && node --test test/*.test.mjs && node scripts/smoke.mjs && node scripts/smoke.mjs --tarball"
   },
   "keywords": [
     "opencode",

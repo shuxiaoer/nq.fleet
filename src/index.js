@@ -80,7 +80,7 @@ export async function createPlugin(input, options = {}) {
       }
     },
 
-    "command.execute.before": async (hookInput) => {
+    "command.execute.before": async (hookInput, output) => {
       const sessionID = hookInput.sessionID;
       const name = String(hookInput.command ?? "").replace(/^\//, "");
       if (name === "poteto-mode") {
@@ -88,7 +88,20 @@ export async function createPlugin(input, options = {}) {
       } else if (name === "pstack-off") {
         store.setSticky(sessionID, false);
       } else if (name === "pstack-loop") {
-        loop.arm(sessionID, parseLoopArgs(hookInput.arguments ?? ""));
+        const parsed = parseLoopArgs(hookInput.arguments ?? "");
+        loop.arm(sessionID, parsed);
+        // The static template cannot know --until or the goal, so write the
+        // real prompt into the parts the model is about to receive.
+        const text = [
+          "A pstack loop is armed for this session. Work on the goal below.",
+          `When the exit condition holds, reply with ${parsed.until} and stop.`,
+          "If you are blocked on something only the user can do, say so and stop.",
+          "",
+          `Goal: ${parsed.goal}`,
+        ].join("\n");
+        const part = (output?.parts ?? []).find((item) => item?.type === "text");
+        if (part) part.text = text;
+        else (output.parts = output.parts ?? []).push({ type: "text", text });
       } else if (name === "pstack-loop-cancel") {
         loop.cancel(sessionID);
       }

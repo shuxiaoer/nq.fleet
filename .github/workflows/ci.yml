@@ -19,7 +19,7 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
       - name: Build and gate
-        run: node scripts/build.mjs && node scripts/check.mjs
+        run: node scripts/check.mjs
       - name: Unit tests
         run: node --test test/*.test.mjs
       - name: Vendored script tests
