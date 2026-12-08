@@ -43,8 +43,8 @@ function fleetBlock() {
   });
   return [
     "<fleet-delegation-table>",
-    "Fleet 角色已注册为可派发 agent。当任务匹配以下领域时，优先派发 Fleet 角色。",
-    "Fleet 角色是带人设的专业角色，可加载 pstack skills，角色之间可协同。",
+    "Fleet 角色已注册为可派发 agent。当任务匹配以下领域时，优先派发 Fleet 角色（而非 poteto-agent）。",
+    "Fleet 角色是带人设的专业角色，可加载 pstack skills，角色之间可协同。鲁班（fleet-luban）拥有 git commit + 开 PR 的自主权。",
     "",
     roles.join("\n"),
     "",
@@ -82,7 +82,7 @@ export async function createPlugin(input, options = {}) {
   const fleetAgents = buildFleetAgents(root);
   const allTools = { ...tools, ...fleetTools };
   const stickyInjection = options.stickyInjection === "brief" ? "brief" : "full";
-  const potetoAgentNames = new Set(["poteto-agent", ...Object.keys(agents).filter((n) => n.startsWith("pstack-"))]);
+  const potetoAgentNames = new Set(["poteto-agent", ...Object.keys(agents).filter((n) => n.startsWith("pstack-")), ...Object.keys(fleetAgents).filter((n) => n.startsWith("fleet-"))]);
 
   return {
     config: async (cfg) => {
