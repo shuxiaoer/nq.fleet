@@ -12,7 +12,7 @@ import {
   pushMergeNeeded,
   runMergeWatch,
 } from "../fleet/mergeWatch.js";
-import { mergeAtText, buildMergeDigest } from "../fleet/report.js";
+import { mergeAtText, buildMergeDigest, buildReport, renderMarkdown } from "../fleet/report.js";
 
 function fleetDir() {
   return mkdtempSync(join(tmpdir(), "merge-watch-"));
@@ -98,6 +98,33 @@ test("buildMergeDigest ranks BLOCKED first", () => {
   assert.ok(text.startsWith("【待你合并"));
   assert.ok(text.indexOf("#199") < text.indexOf("#192"));
   assert.match(text, /冲突/);
+});
+
+test("renderMarkdown surfaces merge queue as section ④", () => {
+  const md = renderMarkdown({
+    generated_at: "2026-12-09 00:00",
+    hitl: [],
+    spend: {},
+    demand: { status: "OK", backlog: 0, writer_allowed: true, reason_code: "ALLOWED" },
+    merge_needed: [
+      { number: 199, branch: "fix/ruff", priority: "BLOCKED", age_hours: 5 },
+      { number: 192, branch: "wip/x", priority: "READY", age_hours: 53 },
+    ],
+  });
+  assert.ok(md.includes("## ④ Merge queue"));
+  assert.ok(md.includes("⚠️ #199") && md.includes("冲突"));
+  assert.ok(md.includes("✅ #192") && md.includes("可合并"));
+});
+
+test("renderMarkdown merge queue empty → 'nothing awaits'", () => {
+  const md = renderMarkdown({
+    generated_at: "2026-12-09 00:00",
+    hitl: [],
+    spend: {},
+    demand: { status: "OK", backlog: 0, writer_allowed: true, reason_code: "ALLOWED" },
+    merge_needed: [],
+  });
+  assert.ok(md.includes("nothing awaits your merge"));
 });
 
 // ── ledger 读写 ────────────────────────────────────────────────────────────
