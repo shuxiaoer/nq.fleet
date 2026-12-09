@@ -192,6 +192,20 @@ export async function createPlugin(input, options = {}) {
       if (hookInput.tool !== "task") return;
       const args = output.args ?? {};
       const name = String(args.subagent_type ?? "");
+      // Fleet-dispatch guard: category-based dispatch falls back to Sisyphus-Junior,
+      // not the user's fleet roles. Inject a corrective note before the early return.
+      if (!name) {
+        const category = String(args.category ?? "");
+        if (category) {
+          let prompt = String(args.prompt ?? "");
+          const warn = `[fleet-dispatch-guard] category="${category}" 派发落到 Sisyphus-Junior 通用执行器，不是 AI 编队角色。Fleet 角色必须用 subagent_type="fleet-<roleId>"（fleet-huashi / fleet-luban / fleet-suanpan / fleet-panguan / fleet-ningque / fleet-moke / fleet-zhuomuniao / fleet-maotouying / fleet-tingtingyuli / fleet-xiaomantou）。请改用 subagent_type 重新派发。`;
+          if (!prompt.includes("[fleet-dispatch-guard]")) {
+            prompt = `${warn}\n\n${prompt}`;
+          }
+          output.args.prompt = prompt;
+        }
+        return;
+      }
       if (!potetoAgentNames.has(name)) return;
       const lead = `Read ${join(root, manifest.paths.worker)} before anything else.`;
       let prompt = String(args.prompt ?? "");

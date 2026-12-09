@@ -164,6 +164,19 @@ if (manifest.skillsAuto.join(",") !== "setup-pstack")
   fail("counts", `model-invocable skills changed: ${manifest.skillsAuto.join(",")}`);
 if (manifest.gaps.length !== GAPS.length) fail("counts", "gap list drifted");
 
+// ------------------------------------------------------------- fleet-dispatch
+// The tool.execute.before hook must guard category-based dispatch (which falls
+// back to Sisyphus-Junior, not fleet roles) and must keep fleet agents in the
+// potetoAgentNames set (regression guard for issue #1). Both are load-bearing
+// for the fleet dispatch contract; removing either fails the check.
+const indexSrc = readFileSync(join(ROOT, "src", "index.js"), "utf8");
+if (!indexSrc.includes("fleet-dispatch-guard")) {
+  fail("fleet-dispatch", "src/index.js missing category-misuse guard (fleet-dispatch-guard)");
+}
+if (!/potetoAgentNames[\s\S]{0,400}fleetAgents/.test(indexSrc)) {
+  fail("fleet-dispatch", "src/index.js potetoAgentNames must include fleetAgents (regression guard for issue #1)");
+}
+
 // ----------------------------------------------------------------- report
 if (failures.length) {
   const byGroup = new Map();

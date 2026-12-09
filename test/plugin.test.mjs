@@ -333,3 +333,25 @@ test("fleet role prompt carries decision rights, autonomy, and the escalation li
   assert.match(prompt, /### 必须升级到人类（escalate to human）/, "escalation list present");
   assert.match(prompt, /merge_main/, "human-only action listed");
 });
+
+test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { category: "visual-engineering", prompt: "do frontend work" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(
+    out.args.prompt.includes("[fleet-dispatch-guard]"),
+    "category-based dispatch must be flagged with the fleet-dispatch guard",
+  );
+  assert.ok(out.args.prompt.includes('subagent_type="fleet-'), "guard names the fix");
+});
+
+test("task dispatch with subagent_type=fleet-* does not get the guard", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "fleet-luban", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
+});
