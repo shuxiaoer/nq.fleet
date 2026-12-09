@@ -14,13 +14,15 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { collectMergeNeeded, buildMergeDigest, mergeAtText, mergeAtParams } from "./report.js";
-import { fleetDataDir } from "./paths.js";
 
 const BACKOFF_FRESH = 900; // <1h 等待：每 15 分钟提醒一次
 const BACKOFF_STALE = 3600; // ≥1h 等待：每小时提醒一次
 
 export function mergeAckPath(root = ".") {
-  return join(fleetDataDir(root), "merge-ack.json");
+  // 台账放仓库外（~/.ontonexus-auto），与 ontonexus Python 哨兵共用同一份，
+  // 避免 in-repo .fleet/ 运行时目录被误提交，也避免两个哨兵各持台账导致双推。
+  const home = process.env.HOME ?? ".";
+  return join(home, ".ontonexus-auto", "merge-ack.json");
 }
 
 export function loadMergeAck(path) {
