@@ -6,6 +6,7 @@ export function continuation(loop, iteration) {
     `pstack loop, iteration ${iteration} of ${loop.max}.`,
     `Check the exit condition against real evidence. If it holds, reply with ${loop.until} and stop.`,
     "If you are blocked on something only the user can do, say so and stop.",
+    "Before dispatching the next wave, check the wave gates (fleet_waves); at each wave end, checkpoint (fleet_checkpoint).",
     "",
     "Goal:",
     loop.goal,
@@ -25,8 +26,18 @@ function lastAssistantText(messages) {
   return "";
 }
 
-export function createLoop({ store, client, directory, now = Date.now, cooldownMs = 8000 }) {
+export function createLoop({
+  store,
+  client,
+  directory,
+  now = Date.now,
+  cooldownMs = 8000,
+  setIntervalFn = setInterval,
+  clearIntervalFn = clearInterval,
+  heartbeatMs = Number(process.env.PSTACK_LOOP_HEARTBEAT_MS) || 60_000,
+}) {
   const inFlight = new Set();
+  let heartbeat = null;
 
   function arm(sessionID, parsed) {
     const loop = {
@@ -49,7 +60,7 @@ export function createLoop({ store, client, directory, now = Date.now, cooldownM
     return store.loop(sessionID);
   }
 
-  async function tick(sessionID) {
+  async function tick(sessionID, dir = directory) {
     const loop = store.loop(sessionID);
     if (!loop) return { acted: false, reason: "no-loop" };
     // No warm-up gate: the first tick runs on the first idle after the arming
@@ -67,7 +78,7 @@ export function createLoop({ store, client, directory, now = Date.now, cooldownM
 
     let messages = [];
     try {
-      const response = await client.session.messages({ path: { id: sessionID }, query: { directory } });
+      const response = await client.session.messages({ path: { id: sessionID }, query: { directory: dir } });
       messages = response?.data ?? response ?? [];
     } catch (error) {
       return { acted: false, reason: `messages-error: ${error}` };
@@ -79,7 +90,7 @@ export function createLoop({ store, client, directory, now = Date.now, cooldownM
       return { acted: false, reason: "complete" };
     }
     try {
-      const response = await client.session.status({ query: { directory } });
+      const response = await client.session.status({ query: { directory: dir } });
       const map = response?.data ?? response ?? {};
       if (map && map[sessionID]) return { acted: false, reason: "busy" };
     } catch {
@@ -93,7 +104,7 @@ export function createLoop({ store, client, directory, now = Date.now, cooldownM
       const payload = {
         path: { id: sessionID },
         body: { parts: [{ type: "text", text: continuation(loop, iteration) }] },
-        query: { directory },
+        query: { directory: dir },
       };
       if (typeof client.session.promptAsync === "function") await client.session.promptAsync(payload);
       else await client.session.prompt(payload);
@@ -103,5 +114,29 @@ export function createLoop({ store, client, directory, now = Date.now, cooldownM
     }
   }
 
-  return { arm, cancel, status, tick };
+  // The heartbeat keeps ticking armed sessions when the session never goes
+  // idle (turn-end-stop). It reuses every tick guard and stops itself once no
+  // loops remain armed.
+  function startHeartbeat({ directory: dir = directory } = {}) {
+    if (heartbeat) return;
+    heartbeat = setIntervalFn(async () => {
+      const armed = Object.keys(store.get().loops);
+      for (const sessionID of armed) {
+        try {
+          await tick(sessionID, dir);
+        } catch {
+          // One failed tick must not break the heartbeat; the next fire retries.
+        }
+      }
+      if (Object.keys(store.get().loops).length === 0) stopHeartbeat();
+    }, heartbeatMs);
+  }
+
+  function stopHeartbeat() {
+    if (!heartbeat) return;
+    clearIntervalFn(heartbeat);
+    heartbeat = null;
+  }
+
+  return { arm, cancel, status, tick, startHeartbeat, stopHeartbeat };
 }

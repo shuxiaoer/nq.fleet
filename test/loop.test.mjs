@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createLoop, LOOP_MARKER } from "../src/loop.js";
 import { createStore } from "../src/store.js";
 
-function setup({ messages = [], busy = false } = {}) {
+function setup({ messages = [], busy = false, setIntervalFn, clearIntervalFn, heartbeatMs } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "pstack-loop-"));
   const store = createStore(join(dir, "state.json"));
   const prompts = [];
@@ -21,8 +21,17 @@ function setup({ messages = [], busy = false } = {}) {
     },
   };
   let clock = 1_000_000;
-  const loop = createLoop({ store, client, directory: dir, now: () => clock, cooldownMs: 8000 });
-  return { store, prompts, loop, advance: (ms) => (clock += ms) };
+  const loop = createLoop({
+    store,
+    client,
+    directory: dir,
+    now: () => clock,
+    cooldownMs: 8000,
+    setIntervalFn,
+    clearIntervalFn,
+    heartbeatMs,
+  });
+  return { dir, store, prompts, loop, advance: (ms) => (clock += ms) };
 }
 
 const assistant = (text) => ({ info: { role: "assistant" }, parts: [{ type: "text", text }] });
@@ -103,4 +112,63 @@ test("an empty goal is dropped", async () => {
 
 test("the continuation marker is what chat.message recognises", () => {
   assert.match(LOOP_MARKER, /pstack-loop/);
+});
+
+test("the heartbeat ticks armed sessions without an idle event", async () => {
+  let fire = null;
+  let intervalMs = null;
+  const { dir, store, prompts, loop } = setup({
+    messages: [assistant("working on it")],
+    setIntervalFn: (fn, ms) => {
+      fire = fn;
+      intervalMs = ms;
+      return 1;
+    },
+    clearIntervalFn: () => {},
+    heartbeatMs: 5000,
+  });
+  loop.arm("s1", { goal: "goal", max: 3, until: "DONE" });
+  loop.startHeartbeat({ directory: dir });
+
+  assert.equal(intervalMs, 5000);
+  await fire();
+  assert.equal(prompts.length, 1);
+  assert.equal(store.loop("s1").iterations, 1);
+});
+
+test("stopHeartbeat halts the interval", () => {
+  let cleared = null;
+  const { loop } = setup({
+    messages: [assistant("working")],
+    setIntervalFn: () => 42,
+    clearIntervalFn: (handle) => {
+      cleared = handle;
+    },
+    heartbeatMs: 5000,
+  });
+  loop.startHeartbeat();
+  assert.equal(cleared, null);
+  loop.stopHeartbeat();
+  assert.equal(cleared, 42);
+  loop.stopHeartbeat();
+  assert.equal(cleared, 42, "a second stop is a no-op");
+});
+
+test("the heartbeat stops itself when no loops remain", async () => {
+  let fire = null;
+  let cleared = null;
+  const { loop } = setup({
+    messages: [assistant("x")],
+    setIntervalFn: (fn) => {
+      fire = fn;
+      return 9;
+    },
+    clearIntervalFn: (handle) => {
+      cleared = handle;
+    },
+    heartbeatMs: 5000,
+  });
+  loop.startHeartbeat();
+  await fire(); // no armed sessions -> the heartbeat stops itself
+  assert.equal(cleared, 9);
 });
