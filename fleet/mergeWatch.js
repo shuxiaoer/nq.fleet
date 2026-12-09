@@ -18,9 +18,12 @@ import { collectMergeNeeded, buildMergeDigest, mergeAtText, mergeAtParams } from
 const BACKOFF_FRESH = 900; // <1h 等待：每 15 分钟提醒一次
 const BACKOFF_STALE = 3600; // ≥1h 等待：每小时提醒一次
 
-export function mergeAckPath(root = ".") {
-  // 台账放仓库外（~/.ontonexus-auto），与 ontonexus Python 哨兵共用同一份，
+export function mergeAckPath() {
+  // 台账默认放仓库外（~/.ontonexus-auto），与 ontonexus Python 哨兵共用同一份，
   // 避免 in-repo .fleet/ 运行时目录被误提交，也避免两个哨兵各持台账导致双推。
+  // 与 root（gh 扫描的仓库目录）无关；测试隔离用 MERGE_ACK_PATH 指向临时文件。
+  const override = process.env.MERGE_ACK_PATH;
+  if (override) return override;
   const home = process.env.HOME ?? ".";
   return join(home, ".ontonexus-auto", "merge-ack.json");
 }
@@ -122,8 +125,9 @@ export async function runMergeWatch({
   dryRun = false,
   nowSec = Math.floor(Date.now() / 1000),
   collectImpl = collectMergeNeeded,
+  ackPath = mergeAckPath(),
 } = {}) {
-  const ledger = loadMergeAck(mergeAckPath(root));
+  const ledger = loadMergeAck(ackPath);
   const sticky = {};
   for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
     if (entry?.last_mergeable) sticky[num] = String(entry.last_mergeable);
@@ -132,7 +136,7 @@ export async function runMergeWatch({
   const { prs, pushed } = planMergePush(needed, ledger, nowSec, ok);
 
   if (!needed.length) {
-    saveMergeAck(mergeAckPath(root), { prs });
+    saveMergeAck(ackPath, { prs });
     return { status: "OK", detail: "all clear", outstanding: 0, pushed: [], push_ok: null };
   }
   let detail = `${needed.length} outstanding`;
@@ -150,18 +154,18 @@ export async function runMergeWatch({
     reason = String(result.reason ?? "");
     if (dryRun) {
       detail += `; dry-run would push ${pushed.length}`;
-      saveMergeAck(mergeAckPath(root), { prs });
+      saveMergeAck(ackPath, { prs });
     } else if (pushOk === false) {
       // 推送失败：**不推进台账**（保留旧 last_notified），下一 tick 立即重试，不干等一个退避周期。
       detail += `; pushed ${pushed.length} (push failed: ${reason}; will retry next tick)`;
-      saveMergeAck(mergeAckPath(root), { prs: ledger.prs ?? {} });
+      saveMergeAck(ackPath, { prs: ledger.prs ?? {} });
     } else {
       detail += `; pushed ${pushed.length}`;
-      saveMergeAck(mergeAckPath(root), { prs });
+      saveMergeAck(ackPath, { prs });
     }
   } else {
     detail += " (next reminder after backoff)";
-    saveMergeAck(mergeAckPath(root), { prs });
+    saveMergeAck(ackPath, { prs });
   }
   return { status: "ALERT", detail, outstanding: needed.length, pushed, push_ok: pushOk };
 }

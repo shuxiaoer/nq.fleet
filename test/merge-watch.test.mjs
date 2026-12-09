@@ -8,7 +8,6 @@ import {
   toEpoch,
   loadMergeAck,
   saveMergeAck,
-  mergeAckPath,
   pushMergeNeeded,
   runMergeWatch,
 } from "../fleet/mergeWatch.js";
@@ -16,6 +15,12 @@ import { mergeAtText, buildMergeDigest, buildReport, renderMarkdown } from "../f
 
 function fleetDir() {
   return mkdtempSync(join(tmpdir(), "merge-watch-"));
+}
+
+// 台账隔离：返回临时文件路径（不是目录），确保测试不污染生产台账
+// ~/.ontonexus-auto/merge-ack.json。
+function ackFile() {
+  return join(fleetDir(), "merge-ack.json");
 }
 
 // ── planMergePush: 退避 / 升级 / 销账 ──────────────────────────────────────
@@ -153,7 +158,7 @@ test("renderMarkdown merge queue empty → 'nothing awaits'", () => {
 
 test("loadMergeAck/saveMergeAck round-trip", () => {
   const dir = fleetDir();
-  const path = mergeAckPath(dir);
+  const path = ackFile();
   saveMergeAck(path, { prs: { "192": { priority: "READY", last_notified: 5 } } });
   const loaded = loadMergeAck(path);
   assert.equal(loaded.prs["192"].priority, "READY");
@@ -206,7 +211,7 @@ test("runMergeWatch all-clear when collect returns []", async () => {
 
 test("runMergeWatch does NOT advance ledger when feishu push fails", async () => {
   const dir = fleetDir();
-  const path = mergeAckPath(dir);
+  const path = ackFile();
   // 预置一条很早通知的台账；本轮它会被判为可重推（last_notified=1，远超退避）。
   saveMergeAck(path, { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
   // 注入 collect 返回非空 needed（隔离 gh），并注入失败 fetch（模拟飞书宕机）。
@@ -217,6 +222,7 @@ test("runMergeWatch does NOT advance ledger when feishu push fails", async () =>
     env: { FEISHU_WEBHOOK_URL: "http://hook" },
     fetchFn: failingFetch,
     collectImpl: collectStub,
+    ackPath: path,
     nowSec: 5_000_000,
   });
   assert.equal(r.push_ok, false, "push should report failure");
@@ -227,7 +233,7 @@ test("runMergeWatch does NOT advance ledger when feishu push fails", async () =>
 
 test("runMergeWatch advances ledger on successful push", async () => {
   const dir = fleetDir();
-  const path = mergeAckPath(dir);
+  const path = ackFile();
   saveMergeAck(path, { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
   const collectStub = () => ({ prs: [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
   const okFetch = async () => ({ json: async () => ({ code: 0 }) });
@@ -236,6 +242,7 @@ test("runMergeWatch advances ledger on successful push", async () => {
     env: { FEISHU_WEBHOOK_URL: "http://hook" },
     fetchFn: okFetch,
     collectImpl: collectStub,
+    ackPath: path,
     nowSec: 5_000_000,
   });
   assert.equal(r.push_ok, true);
