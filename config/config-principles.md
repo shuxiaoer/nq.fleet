@@ -57,4 +57,4 @@ Fleet 角色派发必须用 `subagent_type="fleet-<roleId>"`，禁止用 `catego
 - nq.fleet 门禁：`scripts/check.mjs` 的 `fleet-dispatch` 组校验 `src/index.js` 的运行时守卫存在。
 - 运行时守卫：`src/index.js` 的 `tool.execute.before` hook 在 category 派发时注入纠正提示。
 
-详见 wiki：[Dispatch-Case](../../wiki/Dispatch-Case) 与 [Configuration-Principles](../../wiki/Configuration-Principles)。
+详见 wiki：[AI编队Dispatch错误案例](../../wiki/AI编队Dispatch错误案例) 与 [Configuration-Principles](../../wiki/Configuration-Principles)。
