@@ -11,7 +11,7 @@
 // 环境: FEISHU_WEBHOOK_URL / FEISHU_AT_OPEN_ID / FEISHU_AT_NAME / FEISHU_AT_ALL
 //       ONX_FLEET_ROOT (默认 cwd，指向要扫描的 gh 仓库目录)
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ghAutoPrCount, runMergeWatch } from "../fleet/mergeWatch.js";
 
@@ -41,6 +41,17 @@ export async function runSentinel({ root = process.env.ONX_FLEET_ROOT ?? ".", en
 function main() {
   const dir = outDir();
   mkdirSync(dir, { recursive: true });
+  // 日志自轮转：>1MB 时截断（保留最近 200 行），避免多年运行撑满磁盘。
+  try {
+    const log = join(dir, "nq-merge-watch.log");
+    const st = statSync(log);
+    if (st.size > 1_000_000) {
+      const lines = readFileSync(log, "utf8").split("\n").slice(-200);
+      writeFileSync(log, lines.join("\n") + "\n", "utf8");
+    }
+  } catch {
+    // log 不存在则跳过
+  }
   const dry = ["1", "true", "yes", "on"].includes(String(process.env.MERGE_WATCH_DRY_RUN ?? "").trim().toLowerCase());
   runSentinel({ env: { ...process.env, FEISHU_WEBHOOK_URL: dry ? "" : process.env.FEISHU_WEBHOOK_URL } })
     .then((payload) => {
