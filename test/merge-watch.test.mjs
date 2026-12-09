@@ -62,6 +62,19 @@ test("planMergePush: READY→BLOCKED escalation bypasses backoff", () => {
   assert.deepEqual(pushed, ["192"]);
 });
 
+test("planMergePush: escalation fires even after a failed push (old last_notified)", () => {
+  const now = 1_000_000;
+  // 上一轮推送失败 → last_notified 仍很旧；本轮升级为 BLOCKED，必须立即重推（不干等）。
+  const { pushed, prs } = planMergePush(
+    [{ number: 192, priority: "BLOCKED", age_hours: 49, mergeable: "CONFLICTING" }],
+    { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } },
+    now,
+    true,
+  );
+  assert.deepEqual(pushed, ["192"]);
+  assert.equal(prs["192"].priority, "BLOCKED");
+});
+
 test("planMergePush: closed PR auto-acked (pruned from ledger)", () => {
   const now = 1_000_000;
   // trustworthy=true（默认）：needed=[] 表示真的没有待合并 → 剪除销账
