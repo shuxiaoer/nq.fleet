@@ -1,0 +1,154 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  planMergePush,
+  toEpoch,
+  loadMergeAck,
+  saveMergeAck,
+  mergeAckPath,
+  pushMergeNeeded,
+  runMergeWatch,
+} from "../fleet/mergeWatch.js";
+import { mergeAtText, buildMergeDigest } from "../fleet/report.js";
+
+function fleetDir() {
+  return mkdtempSync(join(tmpdir(), "merge-watch-"));
+}
+
+// ── planMergePush: 退避 / 升级 / 销账 ──────────────────────────────────────
+
+test("planMergePush: new PR is pushed immediately", () => {
+  const now = 1_000_000;
+  const { pushed, prs } = planMergePush(
+    [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
+    { prs: {} },
+    now,
+  );
+  assert.deepEqual(pushed, ["192"]);
+  assert.equal(prs["192"].last_notified, now);
+  assert.equal(prs["192"].last_mergeable, "MERGEABLE");
+});
+
+test("planMergePush: within backoff → no re-push", () => {
+  const now = 1_000_000;
+  const { pushed } = planMergePush(
+    [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
+    { prs: { "192": { last_notified: now, priority: "READY", reminded: 1 } } },
+    now,
+  );
+  assert.deepEqual(pushed, []);
+});
+
+test("planMergePush: backoff elapsed → re-push", () => {
+  const now = 1_000_000;
+  const { pushed } = planMergePush(
+    [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
+    { prs: { "192": { last_notified: now - 3601, priority: "READY", reminded: 1 } } },
+    now,
+  );
+  assert.deepEqual(pushed, ["192"]);
+});
+
+test("planMergePush: READY→BLOCKED escalation bypasses backoff", () => {
+  const now = 1_000_000;
+  const { pushed } = planMergePush(
+    [{ number: 192, priority: "BLOCKED", age_hours: 49, mergeable: "CONFLICTING" }],
+    { prs: { "192": { last_notified: now, priority: "READY", reminded: 1 } } },
+    now,
+  );
+  assert.deepEqual(pushed, ["192"]);
+});
+
+test("planMergePush: closed PR auto-acked (pruned from ledger)", () => {
+  const now = 1_000_000;
+  const { prs } = planMergePush([], { prs: { "192": { last_notified: now, priority: "READY" } } }, now);
+  assert.deepEqual(prs, {});
+});
+
+// ── toEpoch: epoch 数值与 ISO 字符串双兼容 ────────────────────────────────
+
+test("toEpoch handles number and ISO string", () => {
+  assert.equal(toEpoch(1000), 1000);
+  assert.ok(toEpoch("2026-12-09T00:00:00Z") > 0);
+  assert.equal(toEpoch(null), 0);
+  assert.equal(toEpoch("not-a-date"), 0);
+});
+
+// ── mergeAtText / buildMergeDigest ─────────────────────────────────────────
+
+test("mergeAtText: open_id tag + @所有人 tag", () => {
+  assert.equal(mergeAtText(null, "你"), "");
+  assert.equal(mergeAtText(["ou_abc"], "张三"), '<at user_id="ou_abc">张三</at>\n');
+  assert.equal(mergeAtText(null, "你", true), '<at user_id="all">所有人</at>\n');
+  assert.equal(
+    mergeAtText(["ou_a"], "你", true),
+    '<at user_id="all">所有人</at><at user_id="ou_a">你</at>\n',
+  );
+});
+
+test("buildMergeDigest ranks BLOCKED first", () => {
+  // collectMergeNeeded 已按 BLOCKED 优先排序；digest 按输入顺序渲染
+  const text = buildMergeDigest([
+    { number: 199, branch: "fix/ruff", priority: "BLOCKED", age_hours: 1.3 },
+    { number: 192, branch: "wip/x", priority: "READY", age_hours: 49.2 },
+  ]);
+  assert.ok(text.startsWith("【待你合并"));
+  assert.ok(text.indexOf("#199") < text.indexOf("#192"));
+  assert.match(text, /冲突/);
+});
+
+// ── ledger 读写 ────────────────────────────────────────────────────────────
+
+test("loadMergeAck/saveMergeAck round-trip", () => {
+  const dir = fleetDir();
+  const path = mergeAckPath(dir);
+  saveMergeAck(path, { prs: { "192": { priority: "READY", last_notified: 5 } } });
+  const loaded = loadMergeAck(path);
+  assert.equal(loaded.prs["192"].priority, "READY");
+  assert.equal(loaded.prs["192"].last_notified, 5);
+});
+
+test("loadMergeAck missing file → empty", () => {
+  assert.deepEqual(loadMergeAck(join(fleetDir(), "nope.json")), { prs: {} });
+});
+
+// ── pushMergeNeeded: webhook 缺失即如实报错，不伪造成功 ────────────────────
+
+test("pushMergeNeeded without webhook → ok:false", async () => {
+  const r = await pushMergeNeeded("x", { webhook: "" });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /unset/);
+});
+
+test("pushMergeNeeded dry-run builds payload without sending", async () => {
+  const r = await pushMergeNeeded("hello", { webhook: "http://hook", dryRun: true });
+  assert.equal(r.ok, true);
+  assert.equal(r.payload.content.text, "hello");
+});
+
+test("pushMergeNeeded posts text payload via injected fetch", async () => {
+  let seen = null;
+  const fetchFn = async (url, init) => {
+    seen = { url, body: JSON.parse(init.body) };
+    return { json: async () => ({ code: 0 }) };
+  };
+  const r = await pushMergeNeeded("digest", { webhook: "http://hook", fetchFn });
+  assert.equal(r.ok, true);
+  assert.equal(seen.url, "http://hook");
+  assert.equal(seen.body.msg_type, "text");
+  assert.equal(seen.body.content.text, "digest");
+});
+
+// ── runMergeWatch: 空 needed → all clear，不推送 ──────────────────────────
+
+test("runMergeWatch all-clear when collect returns []", async () => {
+  const dir = fleetDir();
+  // 注入一个空的 collect：通过 stub repo 让 gh 不可用（无 gh 时 collect 返回 []）。
+  const r = await runMergeWatch({ root: dir, env: {}, nowSec: 1_000_000 });
+  assert.equal(r.status, "OK");
+  assert.equal(r.outstanding, 0);
+  assert.deepEqual(r.pushed, []);
+});

@@ -138,6 +138,120 @@ export function collectDemand() {
   };
 }
 
+// ── merge-watch (ported from ontonexus Python fleet_report) ───────────────
+//
+// 把"待你合并"从一次性推送升级为可追踪队列：扫全部开放 PR（不只 auto/*），
+// 冲突=BLOCKED（需 rebase，最高优先），可合并=READY；跳过 draft 与 dependabot/*。
+// mergeable=UNKNOWN（GitHub 异步计算）先有界重试，仍 UNKNOWN 则回落到 sticky
+// （上一轮已知值，避免主干快速移动时的瞬时 UNKNOWN 造成"全部已处理"误判）。
+
+const MERGE_SKIP_BRANCH_PREFIXES = ["dependabot/"];
+const MERGE_BACKOFF_FRESH = 900; // <1h 等待：每 15 分钟提醒一次
+const MERGE_BACKOFF_STALE = 3600; // ≥1h 等待：每小时提醒一次
+
+function ghPrMergeable(number, tries = 3) {
+  // 单 PR mergeable（带界重试，缓解 GitHub 异步计算返回 UNKNOWN）。
+  for (let i = 0; i < tries; i++) {
+    const proc = spawnSync("gh", ["pr", "view", String(number), "--json", "mergeable"], {
+      encoding: "utf8",
+      timeout: 15000,
+    });
+    if (proc.error || proc.status !== 0) return "UNKNOWN";
+    try {
+      const value = String(JSON.parse(proc.stdout ?? "{}").mergeable ?? "").toUpperCase();
+      if (value === "MERGEABLE" || value === "CONFLICTING") return value;
+    } catch {
+      return "UNKNOWN";
+    }
+    // 还没算完，等一下再试（只在 UNKNOWN 时短暂重试）。
+    spawnSync("sleep", ["2"], { encoding: "utf8" });
+  }
+  return "UNKNOWN";
+}
+
+export function collectMergeNeeded({ repo = ".", sticky = {} } = {}) {
+  const proc = spawnSync(
+    "gh",
+    [
+      "pr", "list", "--state", "open", "--limit", "100",
+      "--json", "number,title,headRefName,baseRefName,mergeable,createdAt,updatedAt,isDraft",
+    ],
+    { cwd: repo, encoding: "utf8", timeout: 30000 },
+  );
+  if (proc.error || proc.status !== 0) return [];
+  let prs;
+  try {
+    prs = JSON.parse(proc.stdout ?? "[]");
+  } catch {
+    return [];
+  }
+  const now = Date.now();
+  const needed = [];
+  for (const pr of Array.isArray(prs) ? prs : []) {
+    if (!pr || typeof pr !== "object") continue;
+    const branch = String(pr.headRefName ?? "");
+    if (MERGE_SKIP_BRANCH_PREFIXES.some((p) => branch.startsWith(p))) continue;
+    if (pr.isDraft) continue;
+    let mergeable = String(pr.mergeable ?? "").toUpperCase();
+    if (mergeable === "UNKNOWN") mergeable = ghPrMergeable(pr.number);
+    if (mergeable === "UNKNOWN") {
+      mergeable = String(sticky[String(pr.number)] ?? "UNKNOWN").toUpperCase();
+    }
+    let priority;
+    if (mergeable === "CONFLICTING") priority = "BLOCKED";
+    else if (mergeable === "MERGEABLE") priority = "READY";
+    else continue;
+    needed.push({
+      number: pr.number,
+      title: String(pr.title ?? ""),
+      branch,
+      base: String(pr.baseRefName ?? ""),
+      mergeable,
+      priority,
+      age_hours: ageHours(pr.createdAt, now),
+    });
+  }
+  needed.sort((a, b) => {
+    const pa = a.priority === "BLOCKED" ? 0 : 1;
+    const pb = b.priority === "BLOCKED" ? 0 : 1;
+    return pa - pb || b.age_hours - a.age_hours;
+  });
+  return needed;
+}
+
+// 自定义机器人 @ 只能用 text 内 at 标签：@指定人用 open_id（ou_xxx），
+// @所有人用 user_id="all"；手机号 atMobiles / isAtAll 字段对自定义机器人无效。
+export function mergeAtText(openIds, name, atAll = false) {
+  let tags = "";
+  if (atAll) tags += '<at user_id="all">所有人</at>';
+  if (Array.isArray(openIds) && openIds.length) {
+    for (const oid of openIds) tags += `<at user_id="${oid}">${name}</at>`;
+  }
+  return tags ? tags + "\n" : "";
+}
+
+export function buildMergeDigest(mergeNeeded) {
+  const lines = ["【待你合并 · 编队】"];
+  for (const pr of mergeNeeded) {
+    const age = Number(pr.age_hours ?? 0);
+    if (pr.priority === "BLOCKED") {
+      lines.push(`⚠️ #${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age.toFixed(0)}h`);
+    } else {
+      lines.push(`✅ #${pr.number} [${pr.branch}] 可合并 — 已等 ${age.toFixed(0)}h`);
+    }
+  }
+  lines.push("合并后自动销账；未合并会按退避提醒。");
+  return lines.join("\n");
+}
+
+export function mergeAtParams(env = process.env) {
+  const mobiles = String(env.FEISHU_AT_MOBILES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const atAll = ["1", "true", "yes", "on"].includes(String(env.FEISHU_AT_ALL ?? "").trim().toLowerCase());
+  const openIds = String(env.FEISHU_AT_OPEN_ID ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const name = String(env.FEISHU_AT_NAME ?? "").trim() || "你";
+  return { mobiles, atAll, openIds, name };
+}
+
 export function buildReport({ root = ".", day = null, fastScorecard = true } = {}) {
   const now = new Date();
   const p = (n) => String(n).padStart(2, "0");
