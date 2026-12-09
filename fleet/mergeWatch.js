@@ -121,17 +121,18 @@ export async function runMergeWatch({
   fetchFn = fetch,
   dryRun = false,
   nowSec = Math.floor(Date.now() / 1000),
+  collectImpl = collectMergeNeeded,
 } = {}) {
   const ledger = loadMergeAck(mergeAckPath(root));
   const sticky = {};
   for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
     if (entry?.last_mergeable) sticky[num] = String(entry.last_mergeable);
   }
-  const { prs: needed, ok } = collectMergeNeeded({ repo: root, sticky });
+  const { prs: needed, ok } = collectImpl({ repo: root, sticky });
   const { prs, pushed } = planMergePush(needed, ledger, nowSec, ok);
-  saveMergeAck(mergeAckPath(root), { prs });
 
   if (!needed.length) {
+    saveMergeAck(mergeAckPath(root), { prs });
     return { status: "OK", detail: "all clear", outstanding: 0, pushed: [], push_ok: null };
   }
   let detail = `${needed.length} outstanding`;
@@ -147,11 +148,20 @@ export async function runMergeWatch({
     });
     pushOk = Boolean(result.ok);
     reason = String(result.reason ?? "");
-    if (dryRun) detail += `; dry-run would push ${pushed.length}`;
-    else if (pushOk === false) detail += `; pushed ${pushed.length} (push failed: ${reason})`;
-    else detail += `; pushed ${pushed.length}`;
+    if (dryRun) {
+      detail += `; dry-run would push ${pushed.length}`;
+      saveMergeAck(mergeAckPath(root), { prs });
+    } else if (pushOk === false) {
+      // 推送失败：**不推进台账**（保留旧 last_notified），下一 tick 立即重试，不干等一个退避周期。
+      detail += `; pushed ${pushed.length} (push failed: ${reason}; will retry next tick)`;
+      saveMergeAck(mergeAckPath(root), { prs: ledger.prs ?? {} });
+    } else {
+      detail += `; pushed ${pushed.length}`;
+      saveMergeAck(mergeAckPath(root), { prs });
+    }
   } else {
     detail += " (next reminder after backoff)";
+    saveMergeAck(mergeAckPath(root), { prs });
   }
   return { status: "ALERT", detail, outstanding: needed.length, pushed, push_ok: pushOk };
 }

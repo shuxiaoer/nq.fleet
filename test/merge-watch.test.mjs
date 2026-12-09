@@ -188,3 +188,43 @@ test("runMergeWatch all-clear when collect returns []", async () => {
   assert.equal(r.outstanding, 0);
   assert.deepEqual(r.pushed, []);
 });
+
+// ── runMergeWatch: 推送失败不推进台账（下一 tick 重试，不干等退避）──────────
+
+test("runMergeWatch does NOT advance ledger when feishu push fails", async () => {
+  const dir = fleetDir();
+  const path = mergeAckPath(dir);
+  // 预置一条很早通知的台账；本轮它会被判为可重推（last_notified=1，远超退避）。
+  saveMergeAck(path, { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
+  // 注入 collect 返回非空 needed（隔离 gh），并注入失败 fetch（模拟飞书宕机）。
+  const collectStub = () => ({ prs: [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
+  const failingFetch = async () => ({ json: async () => ({ code: 1 }) });
+  const r = await runMergeWatch({
+    root: dir,
+    env: { FEISHU_WEBHOOK_URL: "http://hook" },
+    fetchFn: failingFetch,
+    collectImpl: collectStub,
+    nowSec: 5_000_000,
+  });
+  assert.equal(r.push_ok, false, "push should report failure");
+  assert.ok(r.pushed.includes("192"), "192 was due for re-push");
+  const after = loadMergeAck(path).prs["192"].last_notified;
+  assert.equal(after, 1, "failed push must NOT advance last_notified (retries next tick, not after a full backoff)");
+});
+
+test("runMergeWatch advances ledger on successful push", async () => {
+  const dir = fleetDir();
+  const path = mergeAckPath(dir);
+  saveMergeAck(path, { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
+  const collectStub = () => ({ prs: [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
+  const okFetch = async () => ({ json: async () => ({ code: 0 }) });
+  const r = await runMergeWatch({
+    root: dir,
+    env: { FEISHU_WEBHOOK_URL: "http://hook" },
+    fetchFn: okFetch,
+    collectImpl: collectStub,
+    nowSec: 5_000_000,
+  });
+  assert.equal(r.push_ok, true);
+  assert.equal(loadMergeAck(path).prs["192"].last_notified, 5_000_000, "success advances last_notified");
+});
