@@ -21,7 +21,7 @@ function outDir() {
   return join(process.env.HOME ?? ".", ".ontonexus-auto");
 }
 
-export async function runSentinel({ root = process.env.ONX_FLEET_ROOT ?? ".", env = process.env, nowSec } = {}) {
+export async function runSentinel({ root = process.env.ONX_FLEET_ROOT ?? ".", env = process.env, nowSec, ackPath, collectImpl, fetchFn } = {}) {
   const checks = [];
 
   const backlog = ghAutoPrCount(root);
@@ -31,7 +31,7 @@ export async function runSentinel({ root = process.env.ONX_FLEET_ROOT ?? ".", en
     detail: backlog == null ? "gh unavailable" : `${backlog} open auto/* PRs (max ${MAX_BACKLOG})`,
   });
 
-  const merge = await runMergeWatch({ root, env, nowSec });
+  const merge = await runMergeWatch({ root, env, nowSec, ackPath, collectImpl, fetchFn });
   checks.push({ name: "merge_watch", status: merge.status, detail: merge.detail });
 
   const alerts = checks.filter((c) => c.status === "ALERT" || c.status === "UNKNOWN");

@@ -132,7 +132,7 @@ export async function runMergeWatch({
   for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
     if (entry?.last_mergeable) sticky[num] = String(entry.last_mergeable);
   }
-  const { prs: needed, ok } = collectImpl({ repo: root, sticky });
+  const { prs: needed, ok } = await collectImpl({ repo: root, sticky });
   const { prs, pushed } = planMergePush(needed, ledger, nowSec, ok);
 
   if (!needed.length) {
