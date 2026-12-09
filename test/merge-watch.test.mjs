@@ -64,8 +64,17 @@ test("planMergePush: READY→BLOCKED escalation bypasses backoff", () => {
 
 test("planMergePush: closed PR auto-acked (pruned from ledger)", () => {
   const now = 1_000_000;
+  // trustworthy=true（默认）：needed=[] 表示真的没有待合并 → 剪除销账
   const { prs } = planMergePush([], { prs: { "192": { last_notified: now, priority: "READY" } } }, now);
   assert.deepEqual(prs, {});
+});
+
+test("planMergePush: gh outage (trustworthy=false) does NOT drop tracked PRs", () => {
+  const now = 1_000_000;
+  // gh 抖动 → needed=[] 但不可信 → 台账必须保留，避免静默丢跟踪
+  const { prs } = planMergePush([], { prs: { "192": { last_notified: now - 999999, priority: "READY" } } }, now, false);
+  assert.ok(prs["192"], "ledger entry must survive a gh outage");
+  assert.equal(prs["192"].priority, "READY");
 });
 
 // ── toEpoch: epoch 数值与 ISO 字符串双兼容 ────────────────────────────────

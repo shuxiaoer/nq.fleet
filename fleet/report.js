@@ -178,16 +178,17 @@ export function collectMergeNeeded({ repo = ".", sticky = {} } = {}) {
     ],
     { cwd: repo, encoding: "utf8", timeout: 30000 },
   );
-  if (proc.error || proc.status !== 0) return [];
-  let prs;
+  // ok=false 表示 gh 不可用/失败（调用方据此**不剪除台账**，避免 gh 抖动丢跟踪）。
+  if (proc.error || proc.status !== 0) return { prs: [], ok: false };
+  let raw;
   try {
-    prs = JSON.parse(proc.stdout ?? "[]");
+    raw = JSON.parse(proc.stdout ?? "[]");
   } catch {
-    return [];
+    return { prs: [], ok: false };
   }
   const now = Date.now();
   const needed = [];
-  for (const pr of Array.isArray(prs) ? prs : []) {
+  for (const pr of Array.isArray(raw) ? raw : []) {
     if (!pr || typeof pr !== "object") continue;
     const branch = String(pr.headRefName ?? "");
     if (MERGE_SKIP_BRANCH_PREFIXES.some((p) => branch.startsWith(p))) continue;
@@ -216,7 +217,7 @@ export function collectMergeNeeded({ repo = ".", sticky = {} } = {}) {
     const pb = b.priority === "BLOCKED" ? 0 : 1;
     return pa - pb || b.age_hours - a.age_hours;
   });
-  return needed;
+  return { prs: needed, ok: true };
 }
 
 // 自定义机器人 @ 只能用 text 内 at 标签：@指定人用 open_id（ou_xxx），
@@ -261,7 +262,7 @@ export function buildReport({ root = ".", day = null, fastScorecard = true } = {
     hitl: collectHitl(root),
     spend: collectSpend(root, day),
     demand: collectDemand(),
-    merge_needed: collectMergeNeeded({ repo: root }),
+    merge_needed: collectMergeNeeded({ repo: root }).prs ?? [],
   };
 }
 

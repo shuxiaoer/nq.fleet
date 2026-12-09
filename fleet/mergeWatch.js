@@ -54,12 +54,19 @@ export function toEpoch(value) {
 }
 
 // 决定本轮要推哪些 PR（纯函数，便于测试）。
-export function planMergePush(needed, ledger, nowSec) {
+// trustworthy=false（gh 不可用）时**不剪除台账**——避免 gh 抖动把待合并 PR 静默丢跟踪。
+export function planMergePush(needed, ledger, nowSec, trustworthy = true) {
   const prs = {};
   const live = new Set(needed.map((p) => String(p.number)));
-  // 剪除已合并/关闭/不再是 needed 的条目（自动销账）。
-  for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
-    if (live.has(num)) prs[num] = entry;
+  // 仅当本轮 gh 结果可信时才剪除已合并/关闭的条目（自动销账）；gh 抖动则保留。
+  if (trustworthy) {
+    for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
+      if (live.has(num)) prs[num] = entry;
+    }
+  } else {
+    for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
+      prs[num] = entry;
+    }
   }
   const pushed = [];
   for (const pr of needed) {
@@ -120,8 +127,8 @@ export async function runMergeWatch({
   for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
     if (entry?.last_mergeable) sticky[num] = String(entry.last_mergeable);
   }
-  const needed = collectMergeNeeded({ repo: root, sticky });
-  const { prs, pushed } = planMergePush(needed, ledger, nowSec);
+  const { prs: needed, ok } = collectMergeNeeded({ repo: root, sticky });
+  const { prs, pushed } = planMergePush(needed, ledger, nowSec, ok);
   saveMergeAck(mergeAckPath(root), { prs });
 
   if (!needed.length) {
