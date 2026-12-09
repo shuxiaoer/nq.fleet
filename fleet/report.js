@@ -222,11 +222,16 @@ export function collectMergeNeeded({ repo = ".", sticky = {} } = {}) {
 
 // 自定义机器人 @ 只能用 text 内 at 标签：@指定人用 open_id（ou_xxx），
 // @所有人用 user_id="all"；手机号 atMobiles / isAtAll 字段对自定义机器人无效。
+function xmlEscape(s) {
+  return String(s).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
+}
+
 export function mergeAtText(openIds, name, atAll = false) {
   let tags = "";
   if (atAll) tags += '<at user_id="all">所有人</at>';
   if (Array.isArray(openIds) && openIds.length) {
-    for (const oid of openIds) tags += `<at user_id="${oid}">${name}</at>`;
+    const safe = xmlEscape(name);
+    for (const oid of openIds) tags += `<at user_id="${xmlEscape(oid)}">${safe}</at>`;
   }
   return tags ? tags + "\n" : "";
 }
