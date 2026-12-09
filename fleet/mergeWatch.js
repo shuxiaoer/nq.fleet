@@ -11,7 +11,7 @@
 // 手机号 atMobiles / isAtAll 字段对自定义机器人无效，仅遗留 best-effort。
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { collectMergeNeeded, buildMergeDigest, mergeAtText, mergeAtParams } from "./report.js";
 import { fleetDataDir } from "./paths.js";
@@ -37,7 +37,7 @@ export function loadMergeAck(path) {
 
 export function saveMergeAck(path, data) {
   try {
-    mkdirSync(join(path, ".."), { recursive: true });
+    mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, JSON.stringify(data, null, 2) + "\n", "utf8");
   } catch {
     // 台账写失败非致命（下一轮重推，保守不丢提醒）
