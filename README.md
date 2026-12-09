@@ -185,6 +185,10 @@ The names come from `fleet/scope.js`. Whether a role may open a PR is a separate
 
 `fleet/metadata.js` holds each role's category, cost class, triggers, `useWhen`, and `avoidWhen`. The plugin renders those into the `<fleet-delegation-table>` block and pushes it into the system prompt on every turn, so the orchestrator can route "review this design" to `fleet-maotouying` and "write the spec" to `fleet-moke` without a keyword table. `/fleet-report` closes the loop with the human queue, the spend and verification split, and the demand gate.
 
+### Feature tree
+
+The L1/L2/L3 feature tree (capability domain → feature → requirement) lives in GitHub Project [nq.fleet PI](https://github.com/orgs/shuxiaoer/projects/5), not the wiki. `fleet/docs/feature-tree.md` is the human-readable snapshot; regenerate the tree with `npm run feature-tree` (idempotent).
+
 ## Use Cases
 
 ### A long task, dispatched overnight
