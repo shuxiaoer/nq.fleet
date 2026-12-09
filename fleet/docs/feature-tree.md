@@ -2,6 +2,10 @@
 
 > A hierarchical inventory of every feature in nq.fleet, grouped by the layer that owns it.
 > Each entry names the file that implements it and says, in one line, what it does.
+>
+> **Live tree**: GitHub Project「nq.fleet PI」(#5) — L1/L2/L3 as issues + sub-issues,
+> with `Layer` / `Area` fields. Regenerate with `node scripts/create-feature-tree.mjs`
+> (idempotent; `--dry-run` previews). This page is the human-readable snapshot.
 
 nq.fleet is three systems in one opencode plugin. The **pstack** layer (vendored under
 `vendor/pstack/`, generated into `skills/`, `agents/`, `commands/`) is the capability layer:
