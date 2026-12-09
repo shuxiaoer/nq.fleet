@@ -5,3 +5,4 @@ node_modules/
 .vendor-tmp/
 .run/
 .fleet/
+.omo/
