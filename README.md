@@ -124,7 +124,7 @@ Loading the plugin gives you, with no other setup:
 
 - **97 commands**: 60 skills (24 of them `/principle-*` skills you can name mid-task), 22 playbooks under `/pstack-*`, and 15 plugin commands (9 `/pstack-*` and 6 `/fleet-*`).
 - **12 agents out of the box**: the 10 Fleet roles plus `poteto-agent` for code work and `comment-sicko` for comment review. Each pstack model role you configure adds one more agent; a list role adds one per entry.
-- **10 tools**: `pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`, and `fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`.
+- **15 tools**: 5 pstack tools (`pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`) and 10 Fleet tools (`fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`, `fleet_judge`, `fleet_queue`, `fleet_waves`, `fleet_precheck`, `fleet_checkpoint`).
 - **Sticky poteto mode** and a **bounded loop** (`/pstack-loop`, `/pstack-loop-cancel`, `/pstack-off`).
 
 Every command, what it attaches, and whether it is a skill, playbook, or plugin command is indexed in [`commands/README.md`](./commands/README.md).
@@ -184,6 +184,10 @@ The names come from `fleet/scope.js`. Whether a role may open a PR is a separate
 ### Delegation table injection
 
 `fleet/metadata.js` holds each role's category, cost class, triggers, `useWhen`, and `avoidWhen`. The plugin renders those into the `<fleet-delegation-table>` block and pushes it into the system prompt on every turn, so the orchestrator can route "review this design" to `fleet-maotouying` and "write the spec" to `fleet-moke` without a keyword table. `/fleet-report` closes the loop with the human queue, the spend and verification split, and the demand gate.
+
+### Feature tree
+
+The L1/L2/L3 feature tree (capability domain → feature → requirement) lives in GitHub Project [nq.fleet PI](https://github.com/orgs/shuxiaoer/projects/5), not the wiki. `fleet/docs/feature-tree.md` is the human-readable snapshot; regenerate the tree with `npm run feature-tree` (idempotent).
 
 ## Use Cases
 
@@ -255,7 +259,7 @@ Three trees, three rules. `vendor/pstack/` is a verbatim upstream snapshot: neve
 
 This port pins pstack in [`UPSTREAM.json`](./UPSTREAM.json): upstream `cursor/plugins`, path `pstack`, commit `bcb1b6a7e2ff21ce0adcc5810bf5fbfb5879805a`, plugin version `0.15.51`. `scripts/vendor.mjs` re-pulls the pinned upstream, and `scripts/check.mjs` fails when generated output drifts from the build or an unadapted Cursor construct survives.
 
-The Fleet layer is nq.fleet's own addition: `fleet.yaml` as the role registry, `registry.js` for loading and permission checks, `agents.js` for the persona prompt builder, `metadata.js` for the delegation table, `tools.js` for the five governance tools, and `budget.js`, `ledger.js`, `judge.js`, `demand.js`, `report.js`, `queue.js` for the engine. The engine's semantics are ported from the ontonexus Python fleet modules.
+The Fleet layer is nq.fleet's own addition: `fleet.yaml` as the role registry, `registry.js` for loading and permission checks, `agents.js` for the persona prompt builder, `metadata.js` for the delegation table, `tools.js` for the ten governance tools, and `budget.js`, `ledger.js`, `judge.js`, `demand.js`, `report.js`, `queue.js` for the engine. The engine's semantics are ported from the ontonexus Python fleet modules.
 
 ## License
 

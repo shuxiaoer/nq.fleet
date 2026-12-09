@@ -84,7 +84,7 @@ export class Fleet {
 
 const ACTIVATIONS = ["standing", "rotating", "on-demand", "judge"];
 
-const HUMAN_ONLY_ACTIONS = [
+export const HUMAN_ONLY_ACTIONS = [
   "merge_main",
   "publish_external",
   "deploy_prod",

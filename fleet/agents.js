@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadFleet } from "./registry.js";
+import { loadFleet, HUMAN_ONLY_ACTIONS, Role, RolePermissions } from "./registry.js";
 import { defaultFleetYaml } from "./paths.js";
+import { AUTONOMY_RANK, AUTONOMY_NAMES } from "./scope.js";
 
 // Read the pstack worker.md body (shared rules for all Fleet role agents).
 function readWorkerBody(root) {
@@ -124,6 +125,73 @@ function buildFleetPersonaSection(role) {
   return lines.join("\n");
 }
 
+// Glosses for the fleet-wide HUMAN_ONLY action list (registry.js).
+const HUMAN_ONLY_LABELS = {
+  merge_main: "merge_main（合并到 main）",
+  publish_external: "publish_external（对外发布）",
+  deploy_prod: "deploy_prod（部署到生产）",
+  delete_data: "delete_data（删除数据）",
+  migrate_data: "migrate_data（迁移数据）",
+  rotate_secret: "rotate_secret（轮换密钥）",
+  raise_budget: "raise_budget（提高预算）",
+  edit_guardlist: "edit_guardlist（编辑保护清单）",
+  release: "release（发布版本）",
+};
+
+// Decision-rights block, derived from fleet.yaml (autonomy_max + permissions), never per-role.
+export function buildDecisionRightsSection(role) {
+  const perms = role.permissions;
+  const level = role.autonomyMax;
+  const levelName = AUTONOMY_NAMES[level] || level;
+  const rank = AUTONOMY_RANK[level] ?? 0;
+
+  const mayDecide = ["读取代码与文档", "审计与报告"];
+  if (rank >= 1) mayDecide.push("提出变更方案");
+  if (perms.canOpenPr) mayDecide.push("开 PR");
+  if (rank >= 2) mayDecide.push("在边界内端到端执行任务（需人类批准）");
+
+  const escalate = [];
+  if (!perms.canMerge) escalate.push("merge（合并到 main）");
+  if (!perms.canPublish) escalate.push("publish（对外发布）");
+  if (!perms.canWriteProdData) escalate.push("write_prod_data（写生产数据）");
+  if (!perms.canEditConstraintPlane) escalate.push("edit_constraint_plane（编辑约束平面）");
+
+  const lines = [
+    "## 决策权（Decision Rights）",
+    "",
+    "### 自治上限（autonomy_max）",
+    `- 等级：**${level}**（${levelName}）`,
+    "",
+    "### 权限标志（permissions）",
+    `- can_open_pr: ${perms.canOpenPr ? "✅" : "❌"}`,
+    `- can_merge: ${perms.canMerge ? "✅" : "❌"}`,
+    `- can_publish: ${perms.canPublish ? "✅" : "❌"}`,
+    `- can_write_prod_data: ${perms.canWriteProdData ? "✅" : "❌"}`,
+    `- can_edit_constraint_plane: ${perms.canEditConstraintPlane ? "✅" : "❌"}`,
+    "",
+    "### 可自主决定（may decide autonomously）",
+    ...mayDecide.map((c) => `- ${c}`),
+    "",
+    "### 必须升级到人类（escalate to human）",
+    ...escalate.map((c) => `- ${c}`),
+    "- HUMAN_ONLY 动作（永远需人类）：",
+    ...HUMAN_ONLY_ACTIONS.map((a) => `  - ${HUMAN_ONLY_LABELS[a] || a}`),
+  ];
+
+  return lines.join("\n");
+}
+
+// pstack delegates (poteto-agent, pstack-* agents) have no fleet.yaml entry.
+// Their standing is the fleet-wide baseline: L1 + open PR, the worker.md
+// boundary (workers open PRs; merge/publish/prod-data/constraint-plane stay
+// human-only). The hook appends this block to their task prompts.
+export const PSTACK_DELEGATE_ROLE = new Role({
+  id: "pstack-delegate",
+  name: "pstack delegate",
+  autonomyMax: "L1",
+  permissions: new RolePermissions({ canOpenPr: true }),
+});
+
 // Build role-specific skill guidance.
 function buildRoleSkillSection(roleId) {
   const rec = ROLE_SKILLS[roleId];
@@ -145,12 +213,15 @@ function buildRoleSkillSection(roleId) {
 export function buildFleetRolePrompt(role, root) {
   const workerBody = readWorkerBody(root);
   const personaSection = buildFleetPersonaSection(role);
+  const decisionRightsSection = buildDecisionRightsSection(role);
   const roleSkillSection = buildRoleSkillSection(role.id);
 
   const sections = [
     `你是 Fleet 角色 **${role.name}**（${role.id}）。`,
     "",
     personaSection,
+    "",
+    decisionRightsSection,
     "",
     workerBody ? `## pstack worker 规则\n\n${workerBody}` : "",
     "",

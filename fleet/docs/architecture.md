@@ -174,7 +174,7 @@ Three hooks run at three different times.
 
 ```
 plugin load     config hook
-                  -> skills path, 97 commands, pstack agents, 10 fleet agents, 10 tools
+                  -> skills path, 97 commands, pstack agents, 10 fleet agents, 15 tools
 every turn      experimental.chat.system.transform
                   -> push fleetBlock() (always), then stickyBlock() (sticky mode only)
 each task call  tool.execute.before
@@ -233,22 +233,28 @@ ultrawork message, while the nq.fleet hook only pushes its own entry.
 
 `tool.execute.before` runs before every tool call. The handler in `src/index.js`
 returns at once unless the tool is `task`, then checks `args.subagent_type`
-against `potetoAgentNames`, a set built from `poteto-agent` and every pstack
-agent name that starts with `pstack-`.
+against `potetoAgentNames`, a set built from `poteto-agent`, every pstack agent
+name that starts with `pstack-`, and every Fleet agent name that starts with
+`fleet-`.
 
 For a name in that set it changes the prompt in two places. It prepends
 `Read <package root>/skills/poteto-mode/worker.md before anything else.` unless
 the prompt already starts with that line, and it appends
 `Read <package root>/skills/poteto-mode/SKILL.md in full before doing any work.`
-unless the skill path is already present.
+unless the skill path is already present. A pstack delegate gets one more edit:
+the handler appends the decision-rights block built from `PSTACK_DELEGATE_ROLE`,
+unless the prompt already contains its heading (section 6).
 
-Fleet roles are not in that set, so the hook leaves a `fleet-*` prompt untouched;
-running it with `subagent_type: "fleet-luban"` in this checkout returned the
-prompt unchanged. They get the same rules another way: `buildFleetRolePrompt()`
-calls `readWorkerBody()`, which reads `worker.md`, strips its frontmatter, and
-pastes the body into the agent prompt under `## pstack worker rules`. A Fleet
-role cannot skip the rules, but an edit to `worker.md` reaches Fleet roles only
-after opencode reloads the plugin, while pstack agents read the file on every run.
+Fleet roles are in the set as well, so a `fleet-*` prompt gets the same two
+edits and not the third; running it with `subagent_type: "fleet-luban"` in this
+checkout returned the prompt with the worker line first and the skill path last.
+The Fleet role prompt already carries a decision-rights block of its own, from
+`buildDecisionRightsSection()`. Fleet roles get the worker rules a second way:
+`buildFleetRolePrompt()` calls `readWorkerBody()`, which reads `worker.md`,
+strips its frontmatter, and pastes the body into the agent prompt under
+`## pstack worker rules`. A Fleet role cannot skip the rules, but an edit to
+`worker.md` reaches Fleet roles only after opencode reloads the plugin, while
+pstack agents read the file on every run.
 
 ### 3.4 Semantic Intent Matching
 
@@ -371,6 +377,165 @@ clause on that role's row. Only `triggers` is rendered, so showing `category`,
 `buildFleetPersonaSection()` decides which `fleet.yaml` fields the prompt prints,
 and `buildFleetRolePrompt()` holds the common skill list, the closing
 constraints, and the call to `readWorkerBody()` for the worker rules.
+
+**Change what a role may decide.** `buildDecisionRightsSection(role)` in
+`fleet/agents.js` renders the decision-rights block of a prompt, the one headed
+`## 决策权（Decision Rights）`: the autonomy ceiling with its name from
+`AUTONOMY_NAMES`, the five permission flags, what the role may decide on its
+own, and what it must escalate to a human. Both lists are derived from
+`fleet.yaml` and never written per role. The may-decide list starts with reading
+and auditing, adds proposing a change at L1, adds opening a PR when
+`can_open_pr` is true, and adds carrying a task end to end inside the boundary
+at L2. The escalate list holds one entry for each of `merge`, `publish`,
+`write_prod_data`, and `edit_constraint_plane` whose permission flag is false,
+followed by the `HUMAN_ONLY_ACTIONS` from `fleet/registry.js`, one per line.
+
+`buildFleetRolePrompt()` places the block after the persona section of every
+Fleet role, so a change to `autonomy_max` or `permissions` in `fleet.yaml`
+reaches the prompt with no code edit, once opencode reloads the plugin. A pstack
+delegate has no `fleet.yaml` entry. It gets the block from
+`PSTACK_DELEGATE_ROLE`, a fixed role at L1 that may open a PR, which the
+`tool.execute.before` handler appends to its task prompt unless the heading is
+already there. Changing what a pstack delegate may decide therefore means
+editing `PSTACK_DELEGATE_ROLE`, and the labels for the human-only actions are in
+`HUMAN_ONLY_LABELS`. The tests are the decision-rights cases in
+`test/plugin.test.mjs`.
+
+**Add a wave.** A wave groups queue task ids into one stage. Waves are stored
+as a `waves:` list in `.fleet/queue/waves.yaml` under the project directory, and
+each entry has an `id`, a `title`, `tasks`, `depends_on` (ids of other waves),
+and `deps` (npm module names). `addWave()` in `fleet/waves.js` appends the
+entry with `atomic_write()` and refuses an empty or duplicate `id`. It does not
+validate `depends_on`: an id that names no wave, or a cycle of waves, is
+accepted, and only `waveReady()` and `detectCycle()` report them later. The
+tools pass the path of the waves file explicitly. Called with no path,
+`loadWaves()` and `addWave()` fall back to `fleet/queue/waves.yaml` inside the
+package, the same default `queue.js` uses for the overnight queue, and that file
+does not exist in this checkout.
+
+No wave has a status of its own. `waveState(wave, tasks)` derives it from the
+queue: `done` when every task in the wave is `done`, `running` when any is
+`running` or `in_progress`, and `todo` otherwise. A wave with no tasks counts
+as `done` and blocks nothing. `waveReady(wave, waves, tasks)` is the gate and
+returns `{ ready, reason }`: a wave is ready only when every wave in
+`depends_on` exists and is `done`. `checkWaveGates()` returns one
+`{ id, state, ready, reason }` row per wave, `nextReadyWave()` returns the first
+`todo` wave that is ready, and `detectCycle()` returns `{ cycle, path }` from a
+depth-first walk. The gate is a report. Nothing in the plugin holds a task
+back; the continuation prompt asks the model to call `fleet_waves` first. The
+tests are in `test/waves.test.mjs`.
+
+**Pre-check a wave's module dependencies.** Put the npm modules a wave needs in
+its `deps` field, then call `precheckWave(wave, { resolver, runner, cwd })` in
+`fleet/deps.js`. It runs three steps: `probeDeps()` resolves each name and
+returns `{ ok, missing, present }`, `installDeps()` installs the missing names
+and returns `{ ok, installed, failed }`, and the probe runs again. The result is
+`{ ok, missing, installed, reason }`. A wave with no `deps` passes without a
+probe. A failed install gives `ok: false` with the reason `install failed: ...`,
+and names the second probe still cannot resolve give the reason
+`still missing after install: ...`. The function writes nothing to the queue or
+the waves file. The `ok: false` result is the block, and the caller acts on it.
+
+`resolver` and `runner` are injection points for tests. Without them the
+defaults run for real: a `require.resolve()` probe anchored at `cwd`, and
+`npm install --no-audit --no-fund <names>` with a 120 second timeout. Nothing
+installs at import time. An install happens only when a caller invokes
+`installDeps()` or `precheckWave()`, and through `fleet_precheck` that caller is
+the model. The tests are in `test/deps.test.mjs`.
+
+**Recover a stalled queue task.** A task left `running` by a run that died is
+settled by `recoverQueue(queuePath, { root, exists, runner })` in
+`fleet/recover.js`. For each `running` task it calls `recoverTask()`, which
+checks the disk and returns one of three decisions. A task is marked `done`
+only when both checks pass:
+
+- `done`: every path in the task's `paths` exists and acceptance passes.
+  `recoverQueue()` then calls `setStatus()` in `fleet/queue.js`.
+- `rerun`: a deliverable is missing. The task goes back to `todo`.
+- `wait`: the deliverable exists but acceptance is not confirmed. The status is
+  left for the next cycle or for a human.
+
+The default acceptance check only asks that each deliverable is present and not
+empty: a file with a size above zero, or a directory with at least one entry.
+It runs no tests. A stricter check goes in through the `runner` option, which
+returns a list of `{ ok }` results, and `exists` replaces the file probe. A task
+with no `paths` stays `wait` under the default runner, because an empty result
+list does not pass. `setStatus()` accepts `todo`, `running`, `done`, and
+`failed`; `updateTask()` patches any other field.
+
+`createPlugin()` calls `recoverQueue()` in the `event` hook on each
+`session.idle`, on `.fleet/queue/overnight-queue.yaml` under the project
+directory and with the default probes. An error is caught there, and the next
+idle retries. The tests are in `test/recover.test.mjs`.
+
+**Checkpoint and resume a run.** `writeCheckpoint()` in `fleet/ledger.js` takes
+`{ wave, status, artifacts }` and writes `checkpoint.json` into the run
+directory through `atomic_write()`, then appends one `checkpoint` action to
+`actions.jsonl`. `wave` and `status` are required, and `artifacts` defaults to
+an empty list. `loadCheckpoint(runDir)` reads the file back and returns `null`
+when it is absent or unparsable.
+
+`resumeRun(runDir)` decides where a run continues after a power cut. It reads
+the checkpoint and the checkboxes that `writePlan()` wrote to `plan.md`, and
+returns `next`, a 1-based plan-step index or `null` when every step is done:
+
+- With no checkpoint, `next` is the first unchecked step.
+- When the checkpoint status is `done`, `complete`, `completed`, `pass`,
+  `passed`, `ok`, or `success`, letter case ignored, the wave counts as
+  finished and `next` is the first unchecked step after it.
+- With any other status the wave is retried, and `next` is the first unchecked
+  step from that wave on.
+
+A numeric `wave` is a 1-based step index. For a string, `wave` must equal the
+step text as it stands after the checkbox in `plan.md`, which includes the step
+id when the plan has one (`s2 Wire the tools`, not `Wire the tools`). Waves that
+match no step have no index, and the search for `next` starts at step 1.
+`checkpoint.json` is not one of the `REQUIRED_FILES`, so `checkComplete()`
+ignores it and a run without a checkpoint can still be complete. The tests are
+in `test/checkpoint.test.mjs`.
+
+**Change the loop heartbeat.** The heartbeat keeps an armed loop ticking when
+the session never emits `session.idle`, which is what happens when a turn ends
+in a stop. `createLoop()` in `src/loop.js` takes three options for it:
+`heartbeatMs` (default `60_000`, overridden by the `PSTACK_LOOP_HEARTBEAT_MS`
+environment variable) and the `setIntervalFn` and `clearIntervalFn` functions,
+which a test can replace to fire the timer by hand.
+
+`startHeartbeat({ directory })` opens one timer for the plugin. Each fire calls
+the same `tick()` for every armed session, so the iteration cap, the cooldown,
+the in-flight guard, a busy session, and the completion phrase all still apply.
+A failed tick is caught and tried again on the next fire, and the timer stops
+itself once no loops remain armed. `stopHeartbeat()` clears the timer and is
+safe to call again. Three calls in `src/index.js` control it: the
+`command.execute.before` handler starts it for `/pstack-loop` and stops it for
+`/pstack-loop-cancel` when no loops remain, and `createPlugin()` starts it when
+loops are armed in the persisted state at plugin load, so a plugin restart does
+not silence a loop.
+
+The continuation prompt from `continuation()` tells the model to check the wave
+gates with `fleet_waves` before the next wave and to checkpoint with
+`fleet_checkpoint` at each wave end. Tests for the heartbeat are in
+`test/loop.test.mjs` and `test/plugin.test.mjs`.
+
+**Call the overnight-run engine from a tool.** Four of the ten Fleet tools are
+the model-facing surface of the entries above. They are tools only: none has a
+template in `EXTRAS` or an entry in `manifest.commands`, so the command count
+stays at 97. Every path in the table is under the project directory that
+`createPlugin()` passes to `createFleetTools()` as `directory`.
+
+| Tool | Arguments | Engine call | File it reads or writes |
+|---|---|---|---|
+| `fleet_queue` | `action` (`list`, the default, or `set_status`), `task_id`, `status` | `summaryRows()`, `setStatus()` in `fleet/queue.js` | `.fleet/queue/overnight-queue.yaml` |
+| `fleet_waves` | none | `checkWaveGates()`, `nextReadyWave()`, `detectCycle()` in `fleet/waves.js` | `.fleet/queue/waves.yaml` and the queue file |
+| `fleet_precheck` | `wave_id` | `precheckWave()` in `fleet/deps.js` | `.fleet/queue/waves.yaml`, then `npm install` in the project directory |
+| `fleet_checkpoint` | `action` (`write`, `read`, or `resume`), `run_id`, `wave`, `status`, `artifacts` | `writeCheckpoint()`, `loadCheckpoint()`, `resumeRun()` in `fleet/ledger.js` | `checkpoint.json` and `actions.jsonl` in `.fleet/runs/<run_id>/` |
+
+Each argument is declared as `{ type, describe }`, with `optional: true` where
+it may be omitted. `createFleetTools()` takes a second option, `deps`, shaped as
+`{ resolver, runner }`, and `fleet_precheck` passes it to `precheckWave()`. The
+plugin passes none, so through the tool the real probe and the real npm install
+run. For a write, `artifacts` holds one path per line. The tests are in
+`test/fleet-tools.test.mjs`.
 
 ## 7. Known Limitations
 

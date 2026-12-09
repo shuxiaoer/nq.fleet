@@ -63,9 +63,11 @@ committing. Never loosen the gate to pass a new upstream file.
 default function. opencode treats every named export as a second plugin, so a
 helper exported from the entry would be instantiated twice.
 
-- `src/index.js` wires hooks: `config` registers the skills path, the 91
+- `src/index.js` wires hooks: `config` registers the skills path, the 97
   commands, and the agents; sticky mode is injected per turn; the loop runs on
-  `session.idle`; a `task` to a pstack agent gets the worker rule prepended.
+  `session.idle` and a heartbeat timer keeps armed loops ticking when the
+  session never goes idle; a `task` to a pstack agent gets the worker rule
+  prepended.
 - `src/models.js` reads `~/.config/opencode/pstack-models.json` and turns each
   role into an agent. opencode's `task` tool has no per-call model, so a role is
   an agent, not a parameter.

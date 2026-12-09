@@ -10,8 +10,9 @@ import { SessionRegistry } from "../fleet/sessions.js";
 import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
 import { createFleetTools } from "../fleet/tools.js";
-import { buildFleetAgents } from "../fleet/agents.js";
+import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE } from "../fleet/agents.js";
 import { FLEET_ROLE_METADATA } from "../fleet/metadata.js";
+import { recoverQueue } from "../fleet/recover.js";
 
 function skillBody(root, relPath) {
   return splitFrontmatter(readFileSync(join(root, relPath), "utf8")).body.trim();
@@ -74,6 +75,11 @@ export async function createPlugin(input, options = {}) {
   const commands = buildCommands(manifest, root);
   const agents = buildAgents(root, manifest, models, { nestedTasks: options.nestedTasks === true });
   const loop = createLoop({ store, client: input.client, directory: input.directory });
+  // A plugin restart must not lose an armed loop: resume the heartbeat so the
+  // loop keeps ticking even if the session never goes idle again.
+  if (Object.keys(store.get().loops).length > 0) {
+    loop.startHeartbeat({ directory: input.directory });
+  }
   const tools = createTools({
     client: input.client,
     root,
@@ -122,6 +128,8 @@ export async function createPlugin(input, options = {}) {
       } else if (name === "pstack-loop") {
         const parsed = parseLoopArgs(hookInput.arguments ?? "");
         loop.arm(sessionID, parsed);
+        // Keep the loop ticking even if the session never goes idle (turn-end-stop).
+        loop.startHeartbeat({ directory: input.directory });
         // The static template cannot know --until or the goal, so write the
         // real prompt into the parts the model is about to receive.
         const text = [
@@ -140,6 +148,9 @@ export async function createPlugin(input, options = {}) {
         }
       } else if (name === "pstack-loop-cancel") {
         loop.cancel(sessionID);
+        // The heartbeat is one timer for every armed session; stop it only when
+        // no loops remain.
+        if (Object.keys(store.get().loops).length === 0) loop.stopHeartbeat();
       }
     },
 
@@ -181,6 +192,20 @@ export async function createPlugin(input, options = {}) {
       if (hookInput.tool !== "task") return;
       const args = output.args ?? {};
       const name = String(args.subagent_type ?? "");
+      // Fleet-dispatch guard: category-based dispatch falls back to Sisyphus-Junior,
+      // not the user's fleet roles. Inject a corrective note before the early return.
+      if (!name) {
+        const category = String(args.category ?? "");
+        if (category) {
+          let prompt = String(args.prompt ?? "");
+          const warn = `[fleet-dispatch-guard] category="${category}" 派发落到 Sisyphus-Junior 通用执行器，不是 AI 编队角色。Fleet 角色必须用 subagent_type="fleet-<roleId>"（fleet-huashi / fleet-luban / fleet-suanpan / fleet-panguan / fleet-ningque / fleet-moke / fleet-zhuomuniao / fleet-maotouying / fleet-tingtingyuli / fleet-xiaomantou）。请改用 subagent_type 重新派发。`;
+          if (!prompt.includes("[fleet-dispatch-guard]")) {
+            prompt = `${warn}\n\n${prompt}`;
+          }
+          output.args.prompt = prompt;
+        }
+        return;
+      }
       if (!potetoAgentNames.has(name)) return;
       const lead = `Read ${join(root, manifest.paths.worker)} before anything else.`;
       let prompt = String(args.prompt ?? "");
@@ -188,6 +213,14 @@ export async function createPlugin(input, options = {}) {
       const skill = join(root, manifest.paths.potetoMode);
       if (!prompt.includes(skill)) {
         prompt += `\n\nPackage root: ${root}. Read ${skill} in full before doing any work.`;
+      }
+      // pstack delegates carry the fleet-wide decision boundary in their task
+      // prompt; fleet role prompts already carry their role-specific section.
+      if (!name.startsWith("fleet-")) {
+        const block = buildDecisionRightsSection(PSTACK_DELEGATE_ROLE);
+        if (!prompt.includes("决策权（Decision Rights）")) {
+          prompt += `\n\n${block}`;
+        }
       }
       output.args.prompt = prompt;
     },
@@ -201,6 +234,15 @@ export async function createPlugin(input, options = {}) {
           await loop.tick(sessionID);
         } catch {
           // A failed tick must never break the session; the next idle retries.
+        }
+        // Stall recovery: a queue task left "running" whose run died is
+        // recovered by disk-check (deliverable on disk + acceptance pass) and
+        // marked done, or re-queued when the deliverable never landed.
+        try {
+          const dir = input.directory || process.cwd();
+          recoverQueue(join(dir, ".fleet", "queue", "overnight-queue.yaml"), { root: dir });
+        } catch {
+          // Recovery failure must never break the session.
         }
         // Luban PR monitor: when session goes idle, check if there are
         // uncommitted own-files that are ready for a PR. This is the

@@ -2,7 +2,10 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { loadFleet, validateFleet, standingCount, judgeCount, FleetError } from "./registry.js";
-import { loadRun, checkComplete } from "./ledger.js";
+import { loadRun, checkComplete, writeCheckpoint, loadCheckpoint, resumeRun } from "./ledger.js";
+import { listTasks, setStatus, summaryRows } from "./queue.js";
+import { loadWaves, checkWaveGates, nextReadyWave, detectCycle } from "./waves.js";
+import { precheckWave } from "./deps.js";
 import { BudgetLedger } from "./budget.js";
 import { evaluate } from "./demand.js";
 import { buildReport, renderMarkdown } from "./report.js";
@@ -18,7 +21,7 @@ function fmtTokens(value) {
   return String(n);
 }
 
-export function createFleetTools({ directory }) {
+export function createFleetTools({ directory, deps }) {
   return {
     fleet_registry: {
       description:
@@ -195,6 +198,141 @@ export function createFleetTools({ directory }) {
           result.degraded_independence ? "degraded_independence: yes" : "",
           result.findings?.length ? `findings: ${result.findings.join("; ")}` : "",
         ].filter(Boolean).join("\n");
+      },
+    },
+
+    fleet_queue: {
+      description:
+        "List the overnight queue tasks or set a task status (todo/running/done/failed).",
+      args: {
+        action: { type: "string", optional: true, describe: "list (default) or set_status." },
+        task_id: { type: "string", optional: true, describe: "Queue task id to update (set_status)." },
+        status: { type: "string", optional: true, describe: "New status: todo, running, done, or failed (set_status)." },
+      },
+      async execute(args) {
+        const queuePath = join(directory, ".fleet", "queue", "overnight-queue.yaml");
+        const action = String(args.action ?? "list").trim();
+        if (action === "list") {
+          const rows = summaryRows(queuePath);
+          if (!rows.length) return "queue is empty";
+          return [`queue: ${rows.length} task(s)`, ...rows].join("\n");
+        }
+        if (action === "set_status") {
+          if (!args.task_id) return "task_id is required for set_status";
+          if (!args.status) return "status is required for set_status";
+          try {
+            const updated = setStatus(queuePath, args.task_id, args.status);
+            return `task ${updated.id}: status -> ${updated.status}`;
+          } catch (error) {
+            return `queue error: ${error.message}`;
+          }
+        }
+        return `unknown action: ${action} (expected list or set_status)`;
+      },
+    },
+
+    fleet_waves: {
+      description:
+        "Wave readiness gate report: per-wave state, ready/blocked reason, next ready wave, and cycle detection.",
+      args: {},
+      async execute() {
+        const wavesPath = join(directory, ".fleet", "queue", "waves.yaml");
+        const { waves } = loadWaves(wavesPath);
+        if (!waves.length) return "no waves defined";
+        const tasks = listTasks(join(directory, ".fleet", "queue", "overnight-queue.yaml"));
+        const rows = checkWaveGates(waves, tasks);
+        const next = nextReadyWave(waves, tasks);
+        const cycle = detectCycle(waves);
+        return [
+          `waves: ${waves.length}`,
+          ...rows.map((row) => `  ${row.id}: state=${row.state} ready=${row.ready}${row.reason ? ` (${row.reason})` : ""}`),
+          `next ready wave: ${next ? next.id : "none"}`,
+          cycle.cycle ? `cycle detected: ${cycle.path.join(" -> ")}` : "cycle: none",
+        ].join("\n");
+      },
+    },
+
+    fleet_precheck: {
+      description:
+        "Dependency pre-check for a wave: probe its deps, install missing ones through the runner, re-probe; blocks the wave when the install fails.",
+      args: {
+        wave_id: { type: "string", describe: "Wave id to pre-check." },
+      },
+      async execute(args) {
+        const wavesPath = join(directory, ".fleet", "queue", "waves.yaml");
+        const { waves } = loadWaves(wavesPath);
+        const wave = waves.find((w) => String(w?.id ?? "") === String(args.wave_id ?? ""));
+        if (!wave) return `wave not found: ${args.wave_id}`;
+        const { resolver, runner } = deps ?? {};
+        const result = precheckWave(wave, { resolver, runner, cwd: directory });
+        return [
+          `wave: ${wave.id}`,
+          `ok: ${result.ok}`,
+          `installed: ${result.installed.length ? result.installed.join(", ") : "none"}`,
+          `missing: ${result.missing.length ? result.missing.join(", ") : "none"}`,
+          result.reason ? `reason: ${result.reason}` : "",
+        ].filter(Boolean).join("\n");
+      },
+    },
+
+    fleet_checkpoint: {
+      description:
+        "Write, read, or resume a run checkpoint: wave, status, artifacts, and the next plan step after a resume.",
+      args: {
+        action: { type: "string", describe: "write, read, or resume." },
+        run_id: { type: "string", describe: "Run directory name." },
+        wave: { type: "string", optional: true, describe: "Checkpoint wave: 1-based plan step index or step text (write)." },
+        status: { type: "string", optional: true, describe: "Checkpoint status, e.g. done or running (write)." },
+        artifacts: { type: "string", optional: true, describe: "One artifact path per line (write)." },
+      },
+      async execute(args) {
+        const action = String(args.action ?? "").trim();
+        if (!action) return "action is required: write, read, or resume";
+        const runId = String(args.run_id ?? "").trim();
+        if (!runId) return "run_id is required";
+        const runDir = join(directory, ".fleet", "runs", runId);
+        if (!existsSync(runDir)) return `run not found: ${runId}`;
+        if (action === "write") {
+          const waveText = String(args.wave ?? "").trim();
+          if (!waveText) return "wave is required for write";
+          if (!args.status) return "status is required for write";
+          const wave = /^\d+$/.test(waveText) ? Number(waveText) : waveText;
+          const artifacts = args.artifacts
+            ? String(args.artifacts).split("\n").map((line) => line.trim()).filter(Boolean)
+            : [];
+          try {
+            writeCheckpoint(runDir, { wave, status: args.status, artifacts });
+            return [
+              `checkpoint written: ${runId}`,
+              `wave: ${wave}`,
+              `status: ${args.status}`,
+              `artifacts: ${artifacts.length ? artifacts.join(", ") : "none"}`,
+            ].join("\n");
+          } catch (error) {
+            return `checkpoint error: ${error.message}`;
+          }
+        }
+        if (action === "read") {
+          const checkpoint = loadCheckpoint(runDir);
+          if (!checkpoint) return `no checkpoint for run: ${runId}`;
+          return [
+            `run: ${runId}`,
+            `wave: ${checkpoint.wave}`,
+            `status: ${checkpoint.status}`,
+            `artifacts: ${checkpoint.artifacts.length ? checkpoint.artifacts.join(", ") : "none"}`,
+            `ts: ${checkpoint.ts ?? "-"}`,
+          ].join("\n");
+        }
+        if (action === "resume") {
+          const result = resumeRun(runDir);
+          return [
+            `run: ${runId}`,
+            `checkpoint wave: ${result.wave ?? "none"}`,
+            `checkpoint status: ${result.status ?? "none"}`,
+            `next: ${result.next ?? "none"}`,
+          ].join("\n");
+        }
+        return `unknown action: ${action} (expected write, read, or resume)`;
       },
     },
   };

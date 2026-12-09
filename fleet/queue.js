@@ -289,7 +289,7 @@ export function summaryRows(path = defaultQueuePath()) {
   return rows;
 }
 
-function yamlStr(value) {
+export function yamlStr(value) {
   const text = String(value ?? "");
   const needsQuote =
     text === "" ||
@@ -409,4 +409,100 @@ export function addTask({
     writeFileSync(target, normalized + taskBlock(task));
   }
   return { id: finalId, role: resolved.id, name: resolved.name, source: src, block: taskBlock(task), written: true };
+}
+
+// ── status / patch facade ─────────────────────────────────────────────────
+// The queue is generated data, so a whole-document re-serialize is safe: parse
+// the YAML (or JSON), mutate one task, atomic_write the same shape back. The
+// dumper is general (arbitrary keys survive a round-trip), not a task template.
+
+const VALID_STATUS = new Set(["todo", "running", "done", "failed"]);
+
+function yamlValue(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "boolean") return String(value);
+  if (value === null || value === undefined) return "null";
+  return yamlStr(value);
+}
+
+function isContainer(value) {
+  return value !== null && typeof value === "object";
+}
+
+function dumpNode(node, indent) {
+  const pad = " ".repeat(indent);
+  const lines = [];
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      if (!isContainer(item)) {
+        lines.push(`${pad}- ${yamlValue(item)}`);
+      } else if (Array.isArray(item)) {
+        lines.push(`${pad}-`);
+        lines.push(...dumpNode(item, indent + 2));
+      } else {
+        // mapping item: first key on the dash line, the rest at indent + 2
+        const entries = Object.entries(item);
+        const [[firstKey, firstVal], ...rest] = entries;
+        if (Array.isArray(firstVal) && firstVal.length === 0) {
+          lines.push(`${pad}- ${firstKey}: []`);
+        } else if (isContainer(firstVal)) {
+          lines.push(`${pad}- ${firstKey}:`);
+          lines.push(...dumpNode(firstVal, indent + 4));
+        } else {
+          lines.push(`${pad}- ${firstKey}: ${yamlValue(firstVal)}`);
+        }
+        for (const [key, value] of rest) {
+          if (Array.isArray(value) && value.length === 0) {
+            lines.push(`${pad}  ${key}: []`);
+          } else if (isContainer(value)) {
+            lines.push(`${pad}  ${key}:`);
+            lines.push(...dumpNode(value, indent + 4));
+          } else {
+            lines.push(`${pad}  ${key}: ${yamlValue(value)}`);
+          }
+        }
+      }
+    }
+    return lines;
+  }
+  for (const [key, value] of Object.entries(node)) {
+    if (Array.isArray(value) && value.length === 0) {
+      lines.push(`${pad}${key}: []`);
+    } else if (isContainer(value)) {
+      lines.push(`${pad}${key}:`);
+      lines.push(...dumpNode(value, indent + 2));
+    } else {
+      lines.push(`${pad}${key}: ${yamlValue(value)}`);
+    }
+  }
+  return lines;
+}
+
+function dumpQueue(data) {
+  return dumpNode(data, 0).join("\n") + "\n";
+}
+
+function writeQueueData(path, data) {
+  const file = resolveQueueFile(path) ?? path;
+  mkdirSync(dirname(file), { recursive: true });
+  if (file.endsWith(".json")) atomic_write(file, JSON.stringify(data, null, 2) + "\n");
+  else atomic_write(file, dumpQueue(data));
+}
+
+export function updateTask(path, taskId, patch) {
+  const data = loadQueue(path);
+  const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+  const index = tasks.findIndex((task) => String(task?.id ?? "") === String(taskId));
+  if (index < 0) throw new Error(`task not found: ${taskId}`);
+  const updated = { ...tasks[index], ...patch };
+  const next = tasks.slice();
+  next[index] = updated;
+  data.tasks = next;
+  writeQueueData(path, data);
+  return updated;
+}
+
+export function setStatus(path, taskId, status) {
+  if (!VALID_STATUS.has(status)) throw new Error(`invalid status: ${status}`);
+  return updateTask(path, taskId, { status });
 }

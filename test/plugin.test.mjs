@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import plugin from "../src/plugin.js";
 import manifest from "../manifest.json" with { type: "json" };
+import { buildFleetAgents } from "../fleet/agents.js";
+import { addTask, setStatus, listTasks } from "../fleet/queue.js";
+import { packageRoot } from "../src/paths.js";
 
 function tempState() {
   const dir = mkdtempSync(join(tmpdir(), "pstack-test-"));
@@ -151,6 +154,14 @@ test("a task to a pstack agent gets the worker rule and the skill path", async (
   assert.match(output.args.prompt, /^Read .*worker\.md before anything else\./);
   assert.match(output.args.prompt, /skills\/poteto-mode\/SKILL\.md/);
   assert.match(output.args.prompt, /do the thing/);
+  assert.match(output.args.prompt, /## 决策权（Decision Rights）/, "decision-rights block appended");
+  assert.match(output.args.prompt, /### 可自主决定（may decide autonomously）/);
+  assert.match(output.args.prompt, /### 必须升级到人类（escalate to human）/);
+  assert.match(output.args.prompt, /merge_main/, "human-only actions listed");
+  assert.ok(
+    output.args.prompt.indexOf("决策权（Decision Rights）") > output.args.prompt.indexOf("do the thing"),
+    "the block is appended, not prepended",
+  );
 
   const general = { args: { subagent_type: "general", prompt: "do the thing" } };
   await hooks["tool.execute.before"]({ tool: "task", sessionID: "s1", callID: "c2" }, general);
@@ -172,6 +183,8 @@ test("pstack-loop rewrites the prompt with the parsed phrase, cap, and goal", as
   assert.equal(loop.max, 2);
   assert.equal(loop.until, "ALL GREEN");
   assert.equal(loop.goal, "ship it");
+  // Cleanup: the arm command started the heartbeat timer; cancel stops it.
+  await hooks["command.execute.before"]({ command: "pstack-loop-cancel", sessionID: "s1", arguments: "" });
 });
 
 test("pstack-loop survives a missing parts array", async () => {
@@ -185,6 +198,8 @@ test("pstack-loop survives a missing parts array", async () => {
   );
   assert.equal(output.parts.length, 1);
   assert.match(output.parts[0].text, /Goal: finish it/);
+  // Cleanup: the arm command started the heartbeat timer; cancel stops it.
+  await hooks["command.execute.before"]({ command: "pstack-loop-cancel", sessionID: "s1", arguments: "" });
 });
 
 test("a real user message cancels an armed loop, a continuation does not", async () => {
@@ -208,6 +223,70 @@ test("a real user message cancels an armed loop, a continuation does not", async
 
   await hooks["chat.message"]({ sessionID: "s1" }, { message: {}, parts: [{ type: "text", text: "stop, new direction" }] });
   assert.equal(JSON.parse(readFileSync(state.file, "utf8")).loops.s1, undefined);
+  // Cleanup: the armed loop resumed the heartbeat at plugin creation; cancel stops it.
+  await hooks["command.execute.before"]({ command: "pstack-loop-cancel", sessionID: "s1", arguments: "" });
+});
+
+test("arming starts the heartbeat; canceling the last loop stops it", async () => {
+  const previous = process.env.PSTACK_LOOP_HEARTBEAT_MS;
+  process.env.PSTACK_LOOP_HEARTBEAT_MS = "25";
+  const state = tempState();
+  const messagesCalls = [];
+  const { input } = host();
+  input.client.session.messages = async (payload) => {
+    messagesCalls.push(payload);
+    return { data: [] };
+  };
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  try {
+    await hooks["command.execute.before"]({ command: "pstack-loop", sessionID: "s1", arguments: "ship it" }, { parts: [] });
+    const deadline = Date.now() + 2000;
+    while (messagesCalls.length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.ok(messagesCalls.length > 0, "the heartbeat ticked the armed session without an idle event");
+
+    await hooks["command.execute.before"]({ command: "pstack-loop-cancel", sessionID: "s1", arguments: "" });
+    const after = messagesCalls.length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(messagesCalls.length, after, "canceling the last loop stops the heartbeat");
+  } finally {
+    await hooks["command.execute.before"]({ command: "pstack-loop-cancel", sessionID: "s1", arguments: "" });
+    if (previous === undefined) delete process.env.PSTACK_LOOP_HEARTBEAT_MS;
+    else process.env.PSTACK_LOOP_HEARTBEAT_MS = previous;
+  }
+});
+
+test("a restart resumes the heartbeat for armed loops", async () => {
+  const previous = process.env.PSTACK_LOOP_HEARTBEAT_MS;
+  process.env.PSTACK_LOOP_HEARTBEAT_MS = "25";
+  const state = tempState();
+  writeFileSync(
+    state.file,
+    JSON.stringify({
+      version: 1,
+      sessions: {},
+      loops: { s1: { goal: "g", max: 3, until: "DONE", iterations: 0, armedAt: 0, lastAt: 0 } },
+    }),
+  );
+  const messagesCalls = [];
+  const { input } = host();
+  input.client.session.messages = async (payload) => {
+    messagesCalls.push(payload);
+    return { data: [] };
+  };
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  try {
+    const deadline = Date.now() + 2000;
+    while (messagesCalls.length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.ok(messagesCalls.length > 0, "the heartbeat ticked the resumed loop without an idle event");
+  } finally {
+    await hooks["command.execute.before"]({ command: "pstack-loop-cancel", sessionID: "s1", arguments: "" });
+    if (previous === undefined) delete process.env.PSTACK_LOOP_HEARTBEAT_MS;
+    else process.env.PSTACK_LOOP_HEARTBEAT_MS = previous;
+  }
 });
 
 test("session.deleted drops sticky and loop state", async () => {
@@ -218,4 +297,61 @@ test("session.deleted drops sticky and loop state", async () => {
   await hooks.event({ event: { type: "session.deleted", properties: { info: { id: "s1" } } } });
   const after = JSON.parse(readFileSync(state.file, "utf8"));
   assert.equal(after.sessions.s1, undefined);
+});
+
+test("session.idle recovers a stalled queue task whose deliverable landed", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pstack-idle-"));
+  const queuePath = join(dir, ".fleet", "queue", "overnight-queue.yaml");
+  const fleet = { roles: [{ id: "luban", name: "鲁班" }] };
+  const added = addTask({ title: "Fix the thing", role: "luban", paths: ["out/report.md"], accepts: ["tests pass"], path: queuePath, fleet });
+  setStatus(queuePath, added.id, "running");
+  mkdirSync(join(dir, "out"), { recursive: true });
+  writeFileSync(join(dir, "out", "report.md"), "content");
+
+  const state = tempState();
+  const { input } = host();
+  input.directory = dir;
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+
+  const task = listTasks(queuePath).find((t) => t.id === added.id);
+  assert.equal(task.status, "done", "the stalled task is marked done after the disk-check");
+});
+
+test("fleet role prompt carries decision rights, autonomy, and the escalation list", () => {
+  const agents = buildFleetAgents(packageRoot());
+
+  assert.equal(Object.keys(agents).length, 10, "buildFleetAgents registers 10 roles");
+
+  const prompt = agents["fleet-luban"].prompt;
+  assert.match(prompt, /## 决策权（Decision Rights）/, "decision rights section present");
+  assert.match(prompt, /### 自治上限（autonomy_max）/, "autonomy ceiling present");
+  assert.match(prompt, /L2/, "autonomy level rendered");
+  assert.match(prompt, /### 可自主决定（may decide autonomously）/, "may-decide list present");
+  assert.match(prompt, /开 PR/, "can_open_pr grants PR autonomy");
+  assert.match(prompt, /在边界内端到端执行任务/, "L2 grants end-to-end autonomy");
+  assert.match(prompt, /### 必须升级到人类（escalate to human）/, "escalation list present");
+  assert.match(prompt, /merge_main/, "human-only action listed");
+});
+
+test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { category: "visual-engineering", prompt: "do frontend work" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(
+    out.args.prompt.includes("[fleet-dispatch-guard]"),
+    "category-based dispatch must be flagged with the fleet-dispatch guard",
+  );
+  assert.ok(out.args.prompt.includes('subagent_type="fleet-'), "guard names the fix");
+});
+
+test("task dispatch with subagent_type=fleet-* does not get the guard", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "fleet-luban", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
 });

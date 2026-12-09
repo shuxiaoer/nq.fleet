@@ -32,6 +32,7 @@
     "check": "node scripts/check.mjs",
     "inventory": "node scripts/inventory.mjs",
     "vendor": "node scripts/vendor.mjs",
+    "feature-tree": "node scripts/create-feature-tree.mjs",
     "test": "node --test test/*.test.mjs",
     "test:fleet": "node --test test/fleet/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",

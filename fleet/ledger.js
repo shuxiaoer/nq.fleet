@@ -8,6 +8,7 @@
 //       evidence/index.jsonl + evidence files
 //       verdict.json
 //       cost.json
+//       checkpoint.json # wave checkpoint (crash-safe resume)
 //       retro.md        # optional
 //
 // Design: journal.atomic_write for whole-file writes; append-only jsonl for the
@@ -192,6 +193,18 @@ export function writeCost(runDir, cost) {
   return target;
 }
 
+export function writeCheckpoint(runDir, { wave, status, artifacts } = {}) {
+  if (wave === undefined || wave === null || wave === "") throw new Error("checkpoint.wave is required");
+  if (!status) throw new Error("checkpoint.status is required");
+  const list = artifacts === undefined ? [] : artifacts;
+  if (!Array.isArray(list)) throw new Error("checkpoint.artifacts must be a list");
+  const ts = nowStamp();
+  const target = join(runDir, "checkpoint.json");
+  atomic_write(target, JSON.stringify({ wave, status, artifacts: list, ts }, null, 2) + "\n");
+  appendAction(runDir, { action: "checkpoint", wave, status, artifacts: list, ts });
+  return target;
+}
+
 function hasEvidence(runDir) {
   const index = join(runDir, "evidence", "index.jsonl");
   if (!existsSync(index)) return false;
@@ -228,6 +241,91 @@ export function loadRun(runDir) {
   const costPath = join(runDir, "cost.json");
   const cost = existsSync(costPath) ? safeJson(readFileSync(costPath, "utf8")) : {};
   return { meta, verdict, cost, ...checkComplete(runDir) };
+}
+
+// Parse the plan.md written by writePlan: "- [x] <text>" / "- [ ] <text>", with an
+// optional "  skip: <reason>" line under a step. Steps keep their order.
+function parsePlan(text) {
+  const steps = [];
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trimEnd();
+    const match = line.match(/^-\s*\[([ xX])\]\s*(.*)$/);
+    if (match) {
+      steps.push({ text: match[2].trim(), done: match[1].toLowerCase() === "x", skip: "" });
+      continue;
+    }
+    const skip = line.match(/^\s*skip:\s*(.*)$/);
+    if (skip && steps.length) steps[steps.length - 1].skip = skip[1].trim();
+  }
+  return steps;
+}
+
+function loadPlanSteps(runDir) {
+  const path = join(runDir, "plan.md");
+  if (!existsSync(path)) return [];
+  try {
+    return parsePlan(readFileSync(path, "utf8"));
+  } catch {
+    return [];
+  }
+}
+
+// Resolve a checkpoint wave to a 1-based plan-step index. Numeric waves are used
+// directly; string waves are matched against the step text.
+function waveIndex(steps, wave) {
+  if (typeof wave === "number" && Number.isInteger(wave) && wave >= 1 && wave <= steps.length) return wave;
+  const key = String(wave ?? "").trim();
+  if (!key) return null;
+  const byText = steps.findIndex((step) => step.text === key);
+  return byText >= 0 ? byText + 1 : null;
+}
+
+function firstUndone(steps, from) {
+  for (let i = Math.max(1, from); i <= steps.length; i++) {
+    if (!steps[i - 1].done) return i;
+  }
+  return null;
+}
+
+const CHECKPOINT_DONE = new Set(["done", "complete", "completed", "pass", "passed", "ok", "success"]);
+
+export function loadCheckpoint(runDir) {
+  const path = join(runDir, "checkpoint.json");
+  if (!existsSync(path)) return null;
+  try {
+    const data = JSON.parse(readFileSync(path, "utf8"));
+    return {
+      wave: data.wave,
+      status: data.status,
+      artifacts: Array.isArray(data.artifacts) ? data.artifacts : [],
+      ts: data.ts ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// After a power cut, resume from the last checkpoint: a checkpoint whose wave ended
+// successfully advances to the first undone step after it; any other status retries
+// that wave (unless plan.md already marks it done). With no checkpoint, start at the
+// first undone step. `next` is a 1-based plan-step index, or null when the plan is done.
+export function resumeRun(runDir) {
+  const checkpoint = loadCheckpoint(runDir);
+  const steps = loadPlanSteps(runDir);
+  let next = null;
+  if (!checkpoint) {
+    next = firstUndone(steps, 1);
+  } else {
+    const idx = waveIndex(steps, checkpoint.wave);
+    const done = CHECKPOINT_DONE.has(String(checkpoint.status ?? "").toLowerCase());
+    next = done ? firstUndone(steps, (idx ?? 0) + 1) : firstUndone(steps, idx ?? 1);
+  }
+  return {
+    wave: checkpoint?.wave ?? null,
+    status: checkpoint?.status ?? null,
+    artifacts: checkpoint?.artifacts ?? [],
+    next,
+  };
 }
 
 function safeJson(text) {
