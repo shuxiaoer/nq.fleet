@@ -59,15 +59,17 @@ if (existsSync(configPath)) {
   mkdirSync(dirname(configPath), { recursive: true });
 }
 
-// 3. Add the plugin entry idempotently.
-cfg.plugin = Array.isArray(cfg.plugin) ? cfg.plugin : [];
-const already = cfg.plugin.some((entry) => typeof entry === "string" && entry === pluginEntry);
+// 3. Add the plugin entry idempotently. Some opencode builds read a \`plugins\`
+// key instead of \`plugin\`; write to whichever the config already uses.
+const targetKey = Array.isArray(cfg.plugins) && !Array.isArray(cfg.plugin) ? "plugins" : "plugin";
+cfg[targetKey] = Array.isArray(cfg[targetKey]) ? cfg[targetKey] : [];
+const already = cfg[targetKey].some((entry) => typeof entry === "string" && entry === pluginEntry);
 if (already) {
   console.log(`✓ nq.fleet already configured in ${configPath}`);
   console.log(`  restart opencode if it is running.`);
   process.exit(0);
 }
-cfg.plugin.push(pluginEntry);
+cfg[targetKey].push(pluginEntry);
 
 // 4. Backup, then write.
 if (existsSync(configPath)) copyFileSync(configPath, `${configPath}.bak`);

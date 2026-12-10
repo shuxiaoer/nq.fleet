@@ -42,3 +42,15 @@ test("install-plugin: refuses to touch an unparseable config", () => {
   assert.match(`${r.stdout}${r.stderr}`, /could not parse/);
   assert.equal(readFileSync(join(dir, "opencode.json"), "utf8"), "{ bad json", "bad file left untouched");
 });
+
+test("install-plugin: writes to the `plugins` key when the config uses it", () => {
+  const dir = tempDir();
+  writeFileSync(join(dir, "opencode.json"), JSON.stringify({ plugins: ["other-plugin"] }, null, 2));
+  const r = spawnSync(process.execPath, [script], { cwd: dir, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const cfg = JSON.parse(readFileSync(join(dir, "opencode.json"), "utf8"));
+  assert.ok(Array.isArray(cfg.plugins), "plugins array preserved");
+  assert.equal(cfg.plugins.length, 2, "entry added to plugins");
+  assert.ok(cfg.plugins.some((e) => typeof e === "string" && e.startsWith("file://")), "file:// entry present");
+  assert.equal(cfg.plugin, undefined, "did not create a stray plugin key");
+});
