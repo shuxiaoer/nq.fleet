@@ -171,6 +171,27 @@ test("a task to a pstack agent gets the worker rule and the skill path", async (
   assert.equal(general.args.prompt, "do the thing");
 });
 
+test("a task to a Fleet role gets the role prompt injected (oh-my-openagent omits agent)", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const output = { args: { subagent_type: "fleet-moke", prompt: "write the docs" } };
+  await hooks["tool.execute.before"]({ tool: "task", sessionID: "s1", callID: "c3" }, output);
+  // oh-my-openagent's session.create omits `agent`, so the subagent would run as
+  // opencode's default agent and lose the 墨客 persona. The hook must inject the
+  // role's full prompt into the task prompt to restore it.
+  assert.match(output.args.prompt, /你是 Fleet 角色 \*\*墨客\*\*/, "fleet-moke persona injected");
+  assert.match(output.args.prompt, /## 决策权（Decision Rights）/, "decision rights injected");
+  assert.match(output.args.prompt, /## 野心框架（Ambition Framework）/, "ambition framework injected");
+  assert.match(output.args.prompt, /### 本角色推荐 skill/, "role skill section injected");
+  assert.match(output.args.prompt, /去AI化（De-AI-ification）/, "moke de-AI persona injected");
+  assert.match(output.args.prompt, /write the docs/, "original task prompt preserved");
+  assert.ok(
+    output.args.prompt.indexOf("你是 Fleet 角色") < output.args.prompt.indexOf("write the docs"),
+    "the role prompt is prepended, not appended",
+  );
+});
+
 test("pstack-loop rewrites the prompt with the parsed phrase, cap, and goal", async () => {
   const state = tempState();
   const { input } = host();
