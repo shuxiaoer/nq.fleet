@@ -71,9 +71,9 @@ usage hints) that section 3.2 renders into the system prompt.
 |---|---|---|---|---|---|
 | xiaomantou | standing | L1 | 0.80 | pangu/Pangu_505B_ultra | loop |
 | ningque | standing | L2 | 2.50 | pangu/Pangu_505B_ultra | tdd |
-| tingtingyuli | standing | L1 | 0.80 | pangu/Pangu_505B_ultra | multi_party |
+| tingtingyuli | on-demand | L1 | 0.80 | pangu/Pangu_505B_ultra | multi_party |
 | zhuomuniao | standing | L2 | 1.50 | pangu/Pangu_505B_ultra | repo_mgmt |
-| luban | rotating | L2 | 1.00 | pangu/Pangu_505B_ultra | harness |
+| luban | standing | L2 | 1.00 | pangu/Pangu_505B_ultra | harness |
 | moke | rotating | L1 | 0.80 | pangu/glm-5.4 | sdd |
 | huashi | on-demand | L2 | 0.80 | pangu/Pangu_505B_ultra | react |
 | suanpan | on-demand | L1 | 0.80 | pangu/deepseek-v4-pro | none |
@@ -192,7 +192,7 @@ plugin load     config hook
 every turn      experimental.chat.system.transform
                   -> push fleetBlock() (always), then stickyBlock() (sticky mode only)
 each task call  tool.execute.before
-                  -> pstack agent prompts get the worker rule; fleet-* prompts are unchanged
+                  -> pstack agent prompts get the worker rule; fleet-* prompts get the role prompt injected
 ```
 
 ### 3.1 Config Hook: Agent Registration
@@ -259,16 +259,17 @@ unless the skill path is already present. A pstack delegate gets one more edit:
 the handler appends the decision-rights block built from `PSTACK_DELEGATE_ROLE`,
 unless the prompt already contains its heading (section 6).
 
-Fleet roles are in the set as well, so a `fleet-*` prompt gets the same two
-edits and not the third; running it with `subagent_type: "fleet-luban"` in this
-checkout returned the prompt with the worker line first and the skill path last.
-The Fleet role prompt already carries a decision-rights block of its own, from
-`buildDecisionRightsSection()`. Fleet roles get the worker rules a second way:
-`buildFleetRolePrompt()` calls `readWorkerBody()`, which reads `worker.md`,
-strips its frontmatter, and pastes the body into the agent prompt under
-`## pstack worker rules`. A Fleet role cannot skip the rules, but an edit to
-`worker.md` reaches Fleet roles only after opencode reloads the plugin, while
-pstack agents read the file on every run.
+Fleet roles are in the set as well. The hook injects the role's full prompt into
+the task prompt (oh-my-openagent's `session.create` omits `agent`, so the
+registered role prompt would otherwise never reach the spawned subagent), and it
+prepends the worker-rule line and appends the skill path. The Fleet role prompt
+already carries a decision-rights block of its own, from
+`buildDecisionRightsSection()`, so the hook does not append the pstack delegate
+block. Fleet roles get the worker rules a second way: `buildFleetRolePrompt()`
+calls `readWorkerBody()`, which reads `worker.md`, strips its frontmatter, and
+pastes the body into the agent prompt under `## pstack worker rules`. A Fleet
+role cannot skip the rules, but an edit to `worker.md` reaches Fleet roles only
+after opencode reloads the plugin, while pstack agents read the file on every run.
 
 ### 3.4 Semantic Intent Matching
 
