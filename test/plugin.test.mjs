@@ -158,6 +158,9 @@ test("a task to a pstack agent gets the worker rule and the skill path", async (
   assert.match(output.args.prompt, /### 可自主决定（may decide autonomously）/);
   assert.match(output.args.prompt, /### 必须升级到人类（escalate to human）/);
   assert.match(output.args.prompt, /merge_main/, "human-only actions listed");
+  assert.match(output.args.prompt, /前置条件/, "pstack delegate ambition block carries the prerequisite");
+  assert.match(output.args.prompt, /四问/, "pstack delegate ambition block carries the inline four questions");
+  assert.ok(!output.args.prompt.includes("fleet/playbooks/depth.md"), "pstack delegate ambition block has no depth.md pointer");
   assert.ok(
     output.args.prompt.indexOf("决策权（Decision Rights）") > output.args.prompt.indexOf("do the thing"),
     "the block is appended, not prepended",
@@ -339,6 +342,9 @@ test("fleet role prompt carries the ambition framework and per-role ambition", (
   const prompt = agents["fleet-luban"].prompt;
 
   assert.match(prompt, /## 野心框架（Ambition Framework）/, "ambition framework section present");
+  assert.match(prompt, /### 前置条件（Prerequisite）/, "prerequisite section present");
+  assert.match(prompt, /能安装软件/, "prerequisite: install software");
+  assert.match(prompt, /MCP 连接器/, "prerequisite: MCP connectors or other means");
   assert.match(prompt, /### Altitude（高度）/, "altitude present");
   assert.match(prompt, /### Depth（深度）/, "depth present");
   assert.match(prompt, /### Range（范围）/, "range present");
@@ -346,6 +352,8 @@ test("fleet role prompt carries the ambition framework and per-role ambition", (
   assert.match(prompt, /### 本角色野心指引/, "per-role ambition present");
   assert.match(prompt, /Altitude：/, "luban altitude guidance present");
   assert.match(prompt, /Depth：/, "luban depth guidance present");
+  assert.match(prompt, /四问/, "inline four-question depth rewrite present");
+  assert.ok(!prompt.includes("fleet/playbooks/depth.md"), "depth.md pointer removed from the role prompt");
 });
 
 test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {
