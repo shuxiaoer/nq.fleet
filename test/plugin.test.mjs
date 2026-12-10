@@ -158,6 +158,9 @@ test("a task to a pstack agent gets the worker rule and the skill path", async (
   assert.match(output.args.prompt, /### 可自主决定（may decide autonomously）/);
   assert.match(output.args.prompt, /### 必须升级到人类（escalate to human）/);
   assert.match(output.args.prompt, /merge_main/, "human-only actions listed");
+  assert.match(output.args.prompt, /前置条件/, "pstack delegate ambition block carries the prerequisite");
+  assert.match(output.args.prompt, /四问/, "pstack delegate ambition block carries the inline four questions");
+  assert.ok(!output.args.prompt.includes("fleet/playbooks/depth.md"), "pstack delegate ambition block has no depth.md pointer");
   assert.ok(
     output.args.prompt.indexOf("决策权（Decision Rights）") > output.args.prompt.indexOf("do the thing"),
     "the block is appended, not prepended",
@@ -339,13 +342,50 @@ test("fleet role prompt carries the ambition framework and per-role ambition", (
   const prompt = agents["fleet-luban"].prompt;
 
   assert.match(prompt, /## 野心框架（Ambition Framework）/, "ambition framework section present");
-  assert.match(prompt, /### Altitude（高度）/, "altitude present");
-  assert.match(prompt, /### Depth（深度）/, "depth present");
-  assert.match(prompt, /### Range（范围）/, "range present");
-  assert.match(prompt, /fleet-panguan/, "outside judge wired to the fleet judge");
   assert.match(prompt, /### 本角色野心指引/, "per-role ambition present");
   assert.match(prompt, /Altitude：/, "luban altitude guidance present");
   assert.match(prompt, /Depth：/, "luban depth guidance present");
+  assert.ok(!prompt.includes("fleet/playbooks/depth.md"), "depth.md pointer removed from the role prompt");
+
+  // Structural behavioral contract: the framework must not merely be present as substrings,
+  // it must be well-formed so a dispatched role actually receives a usable, ordered framework.
+  // Substring checks above pass even on a degenerate or reordered framework; these do not.
+  const fwStart = prompt.indexOf("## 野心框架（Ambition Framework）");
+  const fwEnd = prompt.indexOf("### 本角色推荐 skill");
+  assert.ok(fwStart >= 0 && fwEnd > fwStart, "framework section bounds are findable and ordered");
+  const fw = prompt.slice(fwStart, fwEnd);
+
+  // The four types must appear in dependency order (Altitude -> Depth -> Range), each with a
+  // real trigger + action, so the role reads them in the intended sequence.
+  const iAlt = fw.indexOf("### Altitude（高度）");
+  const iDepth = fw.indexOf("### Depth（深度）");
+  const iRange = fw.indexOf("### Range（范围）");
+  const iPre = fw.indexOf("### 前置条件（Prerequisite）");
+  assert.ok(0 <= iAlt && iAlt < iDepth && iDepth < iRange && iRange < iPre, "framework types are ordered Altitude -> Depth -> Range -> Prerequisite");
+  assert.match(fw.slice(iAlt, iDepth), /目标之上的目标/, "altitude states its core question");
+  assert.match(fw.slice(iDepth, iRange), /方法对不对/, "depth states its core question");
+  assert.match(fw.slice(iRange, iPre), /组队对不对|调多个领域/, "range states its core question");
+
+  // Altitude ladder: all three steps present, in order (understand -> decide -> redesign).
+  const altBlock = fw.slice(iAlt, iDepth);
+  const s1 = altBlock.indexOf("第 1 级 理解");
+  const s2 = altBlock.indexOf("第 2 级 决策");
+  const s3 = altBlock.indexOf("第 3 级 重设计");
+  assert.ok(0 <= s1 && s1 < s2 && s2 < s3, "altitude escalation ladder has all 3 steps in order");
+
+  // Depth four-question rewrite: numbered 1-4, sequential, each with a real prompt.
+  const depthBlock = fw.slice(iDepth, iRange);
+  const q1 = depthBlock.indexOf("1. **这个领域的第一名会做什么");
+  const q2 = depthBlock.indexOf("2. **最原始的材料是什么");
+  const q3 = depthBlock.indexOf("3. **具体的方法和工具是什么");
+  const q4 = depthBlock.indexOf("4. **除了我，还有什么能证明它是对的");
+  assert.ok(0 <= q1 && q1 < q2 && q2 < q3 && q3 < q4, "depth four-question rewrite is numbered 1-4 in order");
+  assert.match(depthBlock, /fleet-panguan/, "depth wires the outside judge to the fleet judge");
+
+  // Prerequisite must be non-empty and carry the two Felix clauses (software + data access).
+  const preBlock = fw.slice(iPre);
+  assert.match(preBlock, /能安装软件/, "prerequisite: install software");
+  assert.match(preBlock, /MCP 连接器/, "prerequisite: MCP connectors or other means");
 });
 
 test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {
@@ -368,4 +408,35 @@ test("task dispatch with subagent_type=fleet-* does not get the guard", async ()
   const out = { args: { subagent_type: "fleet-luban", prompt: "implement the fix" } };
   await hooks["tool.execute.before"]({ tool: "task" }, out);
   assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
+});
+
+test("a dispatched fleet role keeps its ambition framework in the registered agent", async () => {
+  // The behavioral probe put this in doubt: a dispatched fleet-luban reported
+  // "NO FRAMEWORK PRESENT". Two causes are possible: (1) a subagent cannot
+  // introspect its own system prompt (probe artifact), or (2) the dispatch path
+  // does not inject the registered agent prompt (real wiring gap). This test
+  // locks the contract we CAN enforce in CI: the registered fleet-luban agent
+  // carries the full ambition framework, and tool.execute.before does not strip
+  // it (fleet roles already carry their role-specific section, so the hook
+  // deliberately leaves the prompt intact rather than re-appending).
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const cfg = {};
+  await hooks.config(cfg);
+
+  const registered = cfg.agent["fleet-luban"];
+  assert.ok(registered, "fleet-luban is registered as an agent");
+  assert.equal(registered.mode, "subagent");
+  assert.match(registered.prompt, /## 野心框架（Ambition Framework）/, "registered fleet-luban carries the ambition framework");
+  assert.match(registered.prompt, /### 前置条件（Prerequisite）/, "registered fleet-luban carries the prerequisite");
+  assert.match(registered.prompt, /四问/, "registered fleet-luban carries the inline four questions");
+
+  // The dispatch hook must not strip the framework from a fleet-role prompt:
+  // fleet roles already carry it, so the hook skips re-appending (src/index.js
+  // line 220 branch). The task prompt the hook hands over stays intact.
+  const out = { args: { subagent_type: "fleet-luban", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task", sessionID: "s1", callID: "c1" }, out);
+  assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
+  assert.ok(out.args.prompt.includes("implement the fix"), "the task brief survives the hook");
 });

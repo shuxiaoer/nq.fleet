@@ -143,6 +143,20 @@ receipt metadata. `ReceiptLedger` in `fleet/receipt.js` chains receipts through
 `isStale(receipt, currentSha)` reports a receipt bound to a different commit, and
 `judgeSwarm()` passes only if every engine lane passes and none is degraded.
 
+**Design boundary: Fleet never calls a model itself.** `LLMEngine` in
+`fleet/engine.js` is a fail-closed stub (`LLM_UNAVAILABLE`), not a missing
+feature. Fleet's value proposition is a deterministic, portable, zero-network
+runtime that runs offline in CI and ships without secrets or external
+dependencies; wiring an LLM into the judge engine would break all three. Real
+LLM judging is delegated to the opencode plugin layer's `task` tool, which
+dispatches an independent judge role (`fleet-panguan`, author != judge) with a
+different model family — a stronger independence guarantee than an in-process
+engine lane. The `DeterministicEngine` is the shipped default; it evaluates
+acceptance criteria against evidence by keyword, so its receipts are only as
+strong as the criteria fed to it (short, keyword-style criteria plus matching
+evidence). Do not "fix" the stub by adding a model call — that is the boundary,
+not a gap.
+
 ### 2.3 Capability Layer: pstack
 
 pstack is pinned in `UPSTREAM.json` (upstream `cursor/plugins`, plugin version
