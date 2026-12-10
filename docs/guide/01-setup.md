@@ -4,15 +4,17 @@ In this page you install the plugin, pick which models pstack uses, and run your
 
 ## Install the plugin
 
-pstack ships as an opencode plugin. Add it to `opencode.json`, or to `~/.config/opencode/opencode.json` to enable it for every project:
+pstack ships as an opencode plugin. Point opencode at the entry file. Add it to `opencode.json`, or to `~/.config/opencode/opencode.json` to enable it for every project. The path must be absolute:
 
 ```jsonc
 {
-  "plugin": ["nq.fleet"]
+  "plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]
 }
 ```
 
 Restart opencode. It loads the plugin and registers every pstack skill as a slash command, so `/poteto-mode`, `/how`, `/why`, `/arena`, and the rest are ready to type.
+
+Once the package is on npm, `opencode plugin nq.fleet` does the same install in one command.
 
 The [Claude Code adapter](../harness/claude-code.md) covers the Claude Code differences.
 
