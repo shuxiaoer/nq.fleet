@@ -81,20 +81,16 @@ Each role's prompt is built from its persona and permission boundary in `fleet.y
 
 ## Quick Start
 
-**1. Install.** Two paths. From a checkout, clone the repo and point opencode at the entry file. Add the plugin to `opencode.json` in your project, or to `~/.config/opencode/opencode.json` for every project. The path must be absolute:
+**1. Install.** Two paths. From a checkout, clone the repo, install deps, and run the configurator, which points opencode at the entry file for you:
 
 ```bash
 git clone https://github.com/shuxiaoer/nq.fleet
 cd nq.fleet && npm install
+node scripts/install-plugin.mjs            # this project's opencode.json
+node scripts/install-plugin.mjs --global   # every project (~/.config/opencode/opencode.json)
 ```
 
-```jsonc
-{
-  "plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]
-}
-```
-
-opencode builds that use a `plugins` key take the same entry there. Restart opencode after changing the file.
+The configurator writes an absolute `file://` entry (the form opencode's loader accepts), backs up `opencode.json` to `.bak`, and is safe to re-run. To wire it by hand instead, add `"plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]` to `opencode.json` (or `plugins` for builds that read that key). Restart opencode after changing the file.
 
 Once the package is on npm, one command does it instead:
 

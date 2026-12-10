@@ -76,20 +76,16 @@ nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈�
 
 ## 快速开始
 
-**1. 安装。** 两条路径。从源码安装：clone 仓库并让 opencode 指向入口文件。在项目的 `opencode.json` 或全局 `~/.config/opencode/opencode.json` 中添加（路径必须是绝对路径）：
+**1. 安装。** 两条路径。从源码安装：clone 仓库、安装依赖，然后运行配置器，它会把入口文件写入 opencode：
 
 ```bash
 git clone https://github.com/shuxiaoer/nq.fleet
 cd nq.fleet && npm install
+node scripts/install-plugin.mjs            # 当前项目的 opencode.json
+node scripts/install-plugin.mjs --global   # 所有项目（~/.config/opencode/opencode.json）
 ```
 
-```jsonc
-{
-  "plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]
-}
-```
-
-opencode 使用 `plugins` 键的构建版本也接受同一个入口。修改后重启 opencode。
+配置器写入绝对 `file://` 条目（opencode 加载器接受的格式），先备份 `opencode.json` 为 `.bak`，可重复运行。也可以手动添加：在 `opencode.json` 中加入 `"plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]`（读取 `plugins` 键的构建版本用 `plugins`）。修改后重启 opencode。
 
 包发布到 npm 后，一条命令即可：
 
