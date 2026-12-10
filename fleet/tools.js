@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { loadFleet, validateFleet, standingCount, judgeCount, FleetError } from "./registry.js";
 import { loadRun, checkComplete, writeCheckpoint, loadCheckpoint, resumeRun } from "./ledger.js";
 import { listTasks, setStatus, summaryRows } from "./queue.js";
@@ -186,7 +187,20 @@ export function createFleetTools({ directory, deps }) {
           judgeId: args.judge_id || "",
           judgeFamily: args.judge_family || "",
           commitSha: args.commit_sha || "",
-          evidence: args.evidence ? args.evidence.split("\n").filter(Boolean) : [],
+          evidence: args.evidence
+            ? args.evidence
+                .split("\n")
+                .filter(Boolean)
+                .map((line, index) => {
+                  const text = line.trim();
+                  return {
+                    name: `evidence-${index + 1}`,
+                    kind: "evidence",
+                    summary: text,
+                    hash: createHash("sha256").update(text, "utf8").digest("hex"),
+                  };
+                })
+            : [],
           acceptance: args.acceptance ? args.acceptance.split("\n").filter(Boolean) : [],
           runDir,
         });
