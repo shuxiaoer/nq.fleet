@@ -10,46 +10,47 @@
 
 ### 1.1 「vibe coding 意图理解」——真的做到了吗？
 
-**结论：机制存在，但智能不在 nq.fleet 里，在编排器层。nq.fleet 提供的是「意图描述」，不是「意图理解」。**
+**结论：做到了。意图路由由编排器层（Sisyphus）实现，是 LLM 语义级的，是 nq.fleet 的核心价值之一。需要和「判官引擎」分开讲——后者才是关键词级。**
 
 证据（源码核实）：
 - `fleet/metadata.js` 用自然语言写每个角色的 `triggers / useWhen / avoidWhen`（例如 fleet-ningque 的 domain 是「技术架构/技术选型/编队意图」）。
-- `src/index.js:168` 的 `experimental.chat.system.transform` 钩子**每轮**把 `<fleet-delegation-table>` 注入系统提示——所以意图描述确实到达了模型。
-- 但**真正做路由（决定派发哪个角色）的是 Sisyphus（oh-my-openagent 的编排器），而 nq.fleet 不打包它**。README 第 59 行明确：「nq.fleet does not bundle oh-my-openagent; install it separately if you want Sisyphus to do the routing。」
+- `src/index.js:168` 的 `experimental.chat.system.transform` 钩子**每轮**把 `<fleet-delegation-table>` 注入系统提示——意图描述确实到达了模型。
+- **真正做路由的是 Sisyphus（oh-my-openagent 的编排器，一个 LLM）**：它读 delegation table，按语义把请求的每一部分匹配到对应角色的 domain，再 `task(subagent_type="fleet-<roleId>")` 派发。architecture.md 第 14-18 行明确：Sisyphus 是 framework 层、负责路由；Fleet 是 governance 层、负责治理；pstack 是 capability 层。三层各司其职，意图理解在编排器层成立。
 
-含义：
-- 装了 oh-my-openagent → Sisyphus（一个 LLM）读 delegation table，按语义意图派发 → 这才是「意图理解」。
-- 没装 → 没有自动路由，用户手动 `task(subagent_type="fleet-luban")` → 意图理解退化为「用户自己知道该找谁」。
+所以「Sisyphus 理解长任务、派发合适的编队」**就是意图理解，这是 nq.fleet 的真价值，不是弱项。** 一个模糊的长任务描述，编排器拆成 spec→moke、架构→ningque、实现→luban——按 domain 语义匹配。这正是「vibe coding 意图理解」的实现。
 
-所以「按语义意图自动派发」这个卖点，**依赖外部编排器**。nq.fleet 自己是「意图可被理解的素材 + 可直接点名的角色」，不是「意图理解引擎」。
+唯一的诚实保留（是依赖，不是缺陷）：意图路由依赖 oh-my-openagent 的 Sisyphus（nq.fleet 不打包它，README 第 59 行）。准确说法是「意图理解由编排器层提供，需搭配 oh-my-openagent」——而不是「意图理解弱」。装上 oh-my-openagent，意图路由就是 LLM 语义级的、有效的。
 
 ### 1.2 实现深度：真融合还是松散拼装？
 
 | 层 | 真实深度 | 证据 |
 |---|---|---|
+| **意图路由（Sisyphus 编排器）** | **真价值，LLM 语义级** | delegation table 每轮注入（`src/index.js`）；Sisyphus 读自然语言 domain/trigger 做语义匹配派发。这是 nq.fleet 的核心卖点，成立 |
 | pstack（能力） | **真** | 60 skills / 22 playbooks，vendor/pstack 是 Lauren Tan 上游快照，build 确定性重建，check 校验零 cursor 残留 |
 | Fleet 治理（权限/预算/判官） | **真引擎，非 prompt 装饰** | `fleet/registry.js` 权限检查、`budget.js` preflight、`judge.js` 三道闸 + SHA 绑定回执，全部有测试（118 pass） |
-| 判官「语义理解」 | **弱** | `engine.js` 是关键词匹配（STOPWORDS+tokens），LLMEngine 是 fail-closed 桩，真实 LLM 判官明确「out of scope」，委托给 plugin 层 |
-| 三层融合 | **接口清晰，但 Sisyphus 缺席时路由断链** | delegation table 注入是真的，但消费它的编排器不打包 |
+| 判官引擎（验证代码） | **关键词级（唯一真弱项）** | `engine.js` 是关键词匹配（STOPWORDS+tokens），LLMEngine 是 fail-closed 桩，真实 LLM 判官明确「out of scope」，委托给 plugin 层。**注意：这是判官的边界，不是意图路由的** |
+| 三层融合 | **接口清晰，Sisyphus 在 framework 层** | delegation table 注入是真的，消费它的编排器是 oh-my-openagent（需单独安装），三层各司其职 |
 
-**判断**：治理引擎（权限/预算/判官/ledger）是有真深度的实现——它们是函数+测试，不是 prompt 里的空话。但「意图理解」这个最性感的卖点，深度最浅（关键词匹配 + 外部编排器依赖）。这是一个**价值与宣传错位**的风险点：最吸引人的部分，恰恰是最不成熟的部分。
+**判断（修正后）**：意图路由（Sisyphus）+ 治理引擎（权限/预算/判官/ledger）都是有真深度的实现——它们是函数+测试+LLM 语义路由，不是 prompt 里的空话。**唯一的真弱项是判官引擎的关键词匹配**（不是意图理解）。推广时：意图路由是卖点，判官要诚实讲边界。两者不能混为一谈。
 
 ### 1.3 价值点（对开发者真正有用的，每个带「没有它会怎样」）
 
-1. **角色化治理边界（权限/自治/预算）**——没有它：一个 AI agent 可以无限烧钱、merge 到 main、写生产数据。nq.fleet 把「谁能做什么」变成可注册的规则（L0-L3，9 类 human-only 动作）。**这是最硬的价值，竞品（AutoGen/CrewAI）没有的内建治理。**
+1. **意图路由（Sisyphus 按语义派发编队）**——没有它：你得自己判断「这个任务该找哪个 AI」，长任务要手动拆。nq.fleet 让编排器读 delegation table，把模糊请求按 domain 语义拆派给对应角色。**这是「vibe coding 意图理解」的核心实现，搭配 oh-my-openagent 生效。**
 
-2. **独立判官 + SHA 回执（作者≠判官）**——没有它：AI 自己写代码自己验，「我测过了」不可信。nq.fleet 的判官三道闸（JUDGE_IS_AUTHOR / EVIDENCE_EMPTY / fail-closed）+ 回执绑定 commit SHA，PASS 在旧 commit 上会读成 stale。**这是「验证不可伪造」的真机制。**
+2. **角色化治理边界（权限/自治/预算）**——没有它：一个 AI agent 可以无限烧钱、merge 到 main、写生产数据。nq.fleet 把「谁能做什么」变成可注册的规则（L0-L3，9 类 human-only 动作）。**这是最硬的价值，竞品（AutoGen/CrewAI）没有的内建治理。**
 
-3. **工程严谨栈（pstack 60 skills + 24 principle 技能）**——没有它：AI 写代码靠临时发挥。`/principle-prove-it-works`、`/principle-fix-root-causes` 等方法论可中途点名。**这是 Lauren Tan 工程哲学的资产化。**
+3. **独立判官 + SHA 回执（作者≠判官）**——没有它：AI 自己写代码自己验，「我测过了」不可信。nq.fleet 的判官三道闸（JUDGE_IS_AUTHOR / EVIDENCE_EMPTY / fail-closed）+ 回执绑定 commit SHA，PASS 在旧 commit 上会读成 stale。**这是「验证不可伪造」的真机制（判官是关键词级，语义判官委托 plugin 层）。**
 
-4. **10 个中文拟人角色 IP**——没有它：冷冰冰的 agent 列表。鲁班/墨客/画师/判官/猫头鹰… 每个有 persona、人设、autonomy、预算。**这是传播价值（差异化、易记、易讲故事），不是技术价值。**
+4. **工程严谨栈（pstack 60 skills + 24 principle 技能）**——没有它：AI 写代码靠临时发挥。`/principle-prove-it-works`、`/principle-fix-root-causes` 等方法论可中途点名。**这是 Lauren Tan 工程哲学的资产化。**
 
-5. **预算 preflight + 日账本**——没有它：AI 烧钱无底洞。`BUDGET_EXCEEDED` 在调用 provider 前返回，verification 花销单独追踪（20% 下限）。**这是「AI 编队可运营」的基础。**
+5. **10 个中文拟人角色 IP**——没有它：冷冰冰的 agent 列表。鲁班/墨客/画师/判官/猫头鹰… 每个有 persona、人设、autonomy、预算。**这是传播价值（差异化、易记、易讲故事），不是技术价值。**
+
+6. **预算 preflight + 日账本**——没有它：AI 烧钱无底洞。`BUDGET_EXCEEDED` 在调用 provider 前返回，verification 花销单独追踪（20% 下限）。**这是「AI 编队可运营」的基础。**
 
 ### 1.4 离「非常有价值的实现深度」还差什么（诚实局限）
 
-1. **判官是关键词匹配，可被措辞绕过**——真实语义判官需要接 plugin 层 LLM，nq.fleet 故意不做（保持确定性）。推广时若说「智能判官」会被打假。
-2. **意图路由依赖外部编排器**——不装 oh-my-openagent 就没有自动派发。README 徽章 CI=pending、npm pending_publish，项目未正式发布。
+1. **判官引擎是关键词匹配，可被措辞绕过**——真实语义判官需要接 plugin 层 LLM，nq.fleet 故意不做（保持确定性）。推广时若说「智能判官」会被打假。**这是判官的局限，不是意图路由的。**
+2. **意图路由依赖外部编排器**——不装 oh-my-openagent 就没有自动派发（这是依赖不是缺陷，但要在推广里讲清）。README 徽章 CI=pending、npm pending_publish，项目未正式发布。
 3. **「三系统融合」中 Sisyphus 不在包内**——融合是接口层面的，不是开箱即用的完整体。
 4. **野心框架是 prompt 注入，非行为强制**——框架到达角色 prompt（CI 锁定），但角色是否真按野心工作取决于模型，不是硬保证。
 
@@ -83,7 +84,7 @@
 | 意图路由 | 编程式编排 | **依赖 LLM 编排器**（不是优势，是依赖） |
 | 成熟度 | 高 | **早期**（npm 未发，CI pending） |
 
-**结论**：nq.fleet 真正的、经得起推敲的价值是**治理引擎（权限/预算/判官）**，不是「意图理解」。推广的信任锚点应该放在治理深度上，意图理解作为「配合编排器可实现」的次要叙事。
+**结论**：nq.fleet 真正的、经得起推敲的价值有**两个**：① 意图路由（Sisyphus 按语义派发编队，LLM 语义级，是核心卖点）② 治理引擎（权限/预算/判官，内建且竞品没有）。两者都是真价值。推广时意图路由可以正面讲（但要说清依赖 oh-my-openagent），治理引擎是最硬的信任锚点。判官引擎的关键词边界要诚实讲，但不能因此否定意图路由。
 
 ### 2.4 信任红线（绝对不能出现的夸大）
 
@@ -237,6 +238,6 @@
 
 ## 六、结论
 
-- **价值深度**：治理引擎（权限/预算/判官）是真有价值的实现深度；「意图理解」是弱项（关键词判官 + 外部编排器依赖）。推广的信任锚点应放在治理，不是意图。
+- **价值深度**：意图路由（Sisyphus，LLM 语义级）+ 治理引擎（权限/预算/判官）都是有真价值的实现深度；唯一真弱项是判官引擎的关键词匹配（不是意图理解）。推广时意图路由是卖点（说清依赖 oh-my-openagent），治理引擎是硬锚点，判官诚实讲边界。
 - **同源体系**：wiki 是母体，公众号讲故事，知乎讲机制，三端同一事实源。
 - **下一步**：先补推广前必修清单（npm 发布、徽章、真案例），再按 5 篇优先级写 wiki 母体。
