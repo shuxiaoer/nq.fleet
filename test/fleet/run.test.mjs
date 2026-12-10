@@ -493,3 +493,30 @@ test("optimize: loadAxes reads YAML and JSON", () => {
   assert.equal(axes.axes[0].seed.title, "audit");
   assert.deepEqual(axes.axes[0].seed.acceptance, ["gap list"]);
 });
+
+// ── fleet_judge tool wrapper (regression: evidence must be hashed objects) ──
+
+test("fleet_judge tool: text evidence lines become hashed objects and can PASS", async () => {
+  const { createFleetTools } = await import("../../fleet/tools.js");
+  const dir = tempDir();
+  const tools = createFleetTools({ directory: dir });
+  const criteria = [
+    "npm pack dry run ships assets and 689 files",
+    "npm test passes 113",
+    "npm run check is ok and deterministic",
+    "load test packageRoot resolves and registers commands agents tools",
+    "commit only three files and leaves gitignore untouched",
+  ];
+  const out = await tools.fleet_judge.execute({
+    run_id: "install-chain-coherence-pr79",
+    author_id: "luban",
+    author_family: "pangu",
+    judge_id: "panguan",
+    judge_family: "pangu",
+    commit_sha: "4908dea649953ec8fd9ef4f6ee4810138a422542",
+    evidence: criteria.join("\n"),
+    acceptance: criteria.join("\n"),
+  });
+  assert.match(out, /^verdict: PASS/m, `expected PASS, got: ${out}`);
+  assert.doesNotMatch(out, /EVIDENCE_EMPTY/);
+});
