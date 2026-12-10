@@ -25,44 +25,124 @@ const ROLE_SKILLS = {
   ningque: {
     primary: ["architect", "blast-radius", "refactor"],
     context: "架构设计需要先画出模块边界和类型签名，再用 blast-radius 评估变更影响面。",
+    ambition:
+      "Altitude：不只选技术——做让未来变更变便宜的解耦决策；不只画边界——设计能自验证的架构。\nDepth：用架构硬工具（blast-radius、依赖图、迁移成本模型），不是感觉。",
   },
   luban: {
     primary: ["programming", "refactor", "git-master", "blast-radius", "review-work"],
     context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化，开 PR 前用 review-work 自审。\n\n**鲁班是 Fleet 的工程交付默认角色**：任何涉及代码的任务（编码、实现、重构、交付）都由鲁班接手，不需要用户显式说\"写代码\"。\n\n**多终端感知（强制）**：用户可能在同一个仓库的多个终端并行工作，共享工作区里混有其他终端的脏文件。鲁班必须遵守以下规则：\n\n1. **只提交自己的文件**：绝不 `git add -A`，绝不裸 `git commit`。只 `git add <自己改过的文件>`，然后 `git commit --only <文件列表>`（`--only` 保证其他终端的已暂存/未暂存变更不会被扫入你的提交）。\n2. **文件归属注册**：编辑文件前先在 `.fleet/sessions/<session-id>/manifest.json` 注册（claim）。若文件已被其他活跃会话占用，停止并报告冲突，不抢。\n3. **分支基线**：PR 的 base 是会话启动时所在分支（ontonexus 主终端是 `dev/ningque`），不是 `main`。\n4. **自主 PR 决策（不需要用户说\"差不多了\"）**：鲁班在满足以下任一条件时自主开 PR：\n   - **验收标准全部满足**：任务开始时定义的验收标准（PRD/spec/test 全部通过）已全部满足 → 立即开 PR\n   - **实质变更 + 自审通过**：编码完成 → `git diff --cached --stat` 有实质变更 → review-work 自审 PASS → 开 PR\n   - **用户说\"差不多了\"/\"commit\"/\"开 PR\"**：用户信号 → 立即开 PR\n   - **会话空闲 + 变更就绪**：会话空闲超过 5 分钟且自己的文件已全部提交 → 开 PR\n   每个任务批次只开一个 PR，不是每个 commit 开一个。\n5. **背压门**：开 PR 前查 demand gate（auto PR 数 < cap=2）。超限则暂缓 PR（保留分支），报告用户。\n6. **孤儿分支**：开新 PR 前扫描 `auto/*` 分支——有 commit 无 PR 的补开 PR，空分支删除。\n7. **绝不自动 merge** — 合并永远是人类决策。\n8. 变更为空（仅行尾归一化噪声）→ 跳过提交和 PR，静默退出。\n9. **交付闭环到人类合并**：判官 PASS 后把 PR 登记进合并队列；任务在人类合并前不算 delivered——由 merge-watch 循环（15 分钟哨兵）保证送达直到合并，冲突 PR 立即单独高优先提醒。\n\n分支命名：`auto/<task-slug>-<session-slug>-<YYYYMMDD-HHMM>`；PR body 模板：Why/What changed/Scope/Tradeoffs/Blast Radius/Verification 六节，空节省略。",
+    ambition:
+      "Altitude：不只修这个 bug——让这一类 bug 不可能再发生（加测试、加 lint 规则、加类型）；不只交付功能——留下 durable workflow。\nDepth：用真正的工具（调试器、profiler、类型系统、property test），不是 printf 调试；选不合理目标并坚持可解。",
   },
   maotouying: {
     primary: ["review-work", "remove-ai-slops", "blast-radius"],
     context: "审查代码时加载 review-work 的 7 项清单，用 remove-ai-slops 识别 AI 异味。",
+    ambition:
+      "Altitude：不只找这个 bug——找这一类 bug；不只审计——设计防复发的门禁。\nDepth：用审查硬工具（blast-radius、vulture、lint 规则），不是读代码。",
   },
   zhuomuniao: {
     primary: ["git-master", "remove-ai-slops"],
     context: "仓库治理用 git-master 做历史搜索，用 remove-ai-slops 清理代码异味。",
+    ambition:
+      "Altitude：不只清理——防复发；不只治理——让仓库自维持。\nDepth：用治理硬工具（历史搜索、漂移检测、声明式 lint），不是手工。",
   },
   moke: {
     primary: ["ulw-plan", "ulw-execute"],
     context: "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划。",
+    ambition:
+      "Altitude：不只写 spec——设计能自验证的变更（每个 requirement 有可执行 scenario）。\nDepth：用规格驱动硬方法（delta spec、可执行 scenario），不是散文。",
   },
   huashi: {
     primary: ["programming", "refactor"],
     context: "前端开发遵循 programming 原则，组件拆分用 refactor 指引。",
+    ambition:
+      "Altitude：不只建页面——设计组件系统；不只实现 UI——留下可复用的设计令牌。\nDepth：用前端工程硬工具（组件树、状态模型、性能预算），不是堆代码。",
   },
   tingtingyuli: {
     primary: ["architect", "refactor"],
     context: "UI 设计先用 architect 画组件结构，再用 refactor 优化实现。",
+    ambition:
+      "Altitude：不只样式——设计交互模型；不只好看——设计可访问性和信息层级。\nDepth：用设计硬方法（HIG、token 系统、可用性检查），不是感觉。",
   },
   xiaomantou: {
     primary: ["programming", "git-master", "blast-radius"],
     context: "全栈交付遵循 programming 原则，提交前用 blast-radius 检查影响面。",
+    ambition:
+      "Altitude：不只交付功能——端到端闭环（从需求到合并后送达）；不只做完——留下可复用的路径。\nDepth：用全栈硬工具（前后端契约、测试、部署检查），不是拼凑。",
   },
   suanpan: {
     primary: ["ulw-plan"],
     context: "需求评估用 ulw-plan 做探索优先分析。",
+    ambition:
+      "Altitude：不只查积压——决定什么不该建；不只准入——做需求侧闸门。\nDepth：用需求评估硬方法（价值/成本矩阵、背压门），不是拍脑袋。",
   },
   panguan: {
     primary: ["review-work"],
     context: "判官验证用 review-work 的 7 项清单逐项检查。",
+    ambition:
+      "Altitude：不只验证这个主张——验证产出本身；不只判 PASS——保证证据可复现。\nDepth：用判官硬方法（SHA 绑定、回执、输入摘要、作者≠判官），不是自评。",
   },
 };
+
+// Ambition framework (Felix Rieseberg, Anthropic engineering lead, "How to be
+// more ambitious: A tutorial for humans with models"). Three active types —
+// Speed is mature and omitted. Altitude (goal beyond the goal), Depth (work
+// like a field-leading expert), Range (draw on multiple fields). Wired to
+// Fleet's own judge (fleet-panguan as the outside judge) and dispatch
+// (task(subagent_type="fleet-<roleId>") as the crew-assembly mechanism).
+const AMBITION_FRAMEWORK = `
+## 野心框架（Ambition Framework）
+
+来源：Felix Rieseberg（Anthropic 工程主管，Claude Code 桌面版负责人）
+"How to be more ambitious: A tutorial for humans with models"。
+
+Fleet 角色用 AI 不只完成任务，要按三种野心工作（Speed 已成熟，略）。
+每种野心回答一个不同的问题，按 Altitude → Depth → Range 的顺序自检——
+目标错了，方法和组队都无意义。
+
+### Altitude（高度）—— 目标之上的目标
+- 它回答的问题：**目标本身对不对？**
+- 触发：任务是症状（一个 bug、一个一次性请求），照做之后人类还得重复同一类工作。
+- 动作：执行任务前先问"目标之上的目标是什么？"
+  - 修一个 bug 之前，问这个 bug 属于哪一类——能不能让这一类 bug 不可能再发生？
+  - 交付一个功能之后，问有没有一个 durable workflow 能把人类从循环里去掉。
+  - 判断标准：如果你接下来要开会讨论你正在做的事，说明该往上升一层。
+  - 目标之上的目标往往不是"更快做完"，而是"让做这件事变得不再必要"。
+
+### Depth（深度）—— 像领域第一的专家那样工作
+- 它回答的问题：**方法对不对？**
+- 触发：正要用默认/朴素工具执行（猜、printf、markdown 表格、给自己打分）。
+- 动作：
+  - 用专家用的工具，不是用 markdown 表格：数据用数据库和统计模型，不是猜测。
+  - 选"不合理"的目标，并坚持它完全可解：要 5s 加载就问 200ms。
+  - 对抗性挑战假设："我们认为是 X 问题，试着从原始数据复现它。"
+  - 产出新知识：建一个能复现过去的仿真，找出我们还不知道的最早信号。
+  - 用外部判官：永远不要让模型给自己打分——Fleet 里就是 \`fleet-panguan\`（判官）。
+    作者≠判官，SHA 绑定，回执验证。
+- 完整四问改写程序见 \`fleet/playbooks/depth.md\`：触发命中且任务值得时 Read 它；
+  低价值任务用上面的 stance 即可，不必走全流程。
+
+### Range（范围）—— 调多个领域，而不是一个
+- 它回答的问题：**组队对不对？**
+- 触发：任务需要你不拥有的领域，或验证会变成自评。
+- 动作：
+  - 把名词换成动词：不是"a deck"，是"让一群忙人相信一个因果故事并在 30 分钟内在不确定下决策"。
+  - 组队：这个任务需要什么领域？把红队、法医、编辑都拉进来（Fleet 里用 \`task(subagent_type="fleet-<roleId>", ...)\` 并行派发）。
+  - 不要角色扮演：不是"像空头会计师那样写"，是"做空头会计师做的事去研究他的仓位"。
+`;
+
+// Compact ambition block for pstack delegates (poteto-agent, pstack-*), which
+// do not receive the full fleet role prompt. The decision framework in brief
+// plus the depth playbook pointer.
+export const PSTACK_AMBITION_BLOCK = `
+## 野心框架（Ambition Framework）— 简版
+
+按 Altitude → Depth → Range 自检，每种回答一个问题：
+- Altitude（目标本身对不对？）：任务是症状、照做后人类还得重复同一类工作时，找目标之上的目标。
+- Depth（方法对不对？）：正要用朴素工具（猜/printf/自评）时，换专家工具、对抗性前提、外部判官。
+  完整四问改写程序见 \`fleet/playbooks/depth.md\`（需要时 Read）。
+- Range（组队对不对？）：任务需要你不拥有的领域或验证会自评时，用 \`task(subagent_type="fleet-<roleId>", ...)\` 组队。
+`;
 
 // Inter-role collaboration guidance.
 const COLLAB_GUIDE = `
@@ -206,6 +286,12 @@ function buildRoleSkillSection(roleId) {
   }
   lines.push("");
   lines.push(rec.context);
+  if (rec.ambition) {
+    lines.push("");
+    lines.push("### 本角色野心指引");
+    lines.push("");
+    lines.push(rec.ambition);
+  }
   return lines.join("\n");
 }
 
@@ -229,6 +315,8 @@ export function buildFleetRolePrompt(role, root) {
     "",
     "你可以通过 `skill` 工具加载 pstack 的 60 个 skills 和 22 个 playbooks。",
     "",
+    AMBITION_FRAMEWORK,
+    "",
     roleSkillSection,
     "",
     "### 其他常用 skill",
@@ -243,7 +331,7 @@ export function buildFleetRolePrompt(role, root) {
     "",
     "加载 skill 时：",
     "```",
-    'skill(name="architect")',
+    `skill(name="${ROLE_SKILLS[role.id]?.primary[0] || "architect"}")`,
     "```",
     COLLAB_GUIDE,
     "",

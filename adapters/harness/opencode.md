@@ -11,9 +11,11 @@ field has no row, drop it.
 ```jsonc
 // opencode.json (or ~/.config/opencode/opencode.json)
 {
-  "plugin": ["nq.fleet"]
+  "plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]
 }
 ```
+
+Once the package is on npm, `opencode plugin nq.fleet` does the same install in one command.
 
 The plugin registers, with no other setup:
 

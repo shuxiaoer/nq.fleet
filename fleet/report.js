@@ -47,7 +47,10 @@ export function collectHitl(root = ".") {
   }
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    const data = safeJson(readFileSync(join(runsDir, entry.name, "verdict.json"), "utf8"));
+    const verdictPath = join(runsDir, entry.name, "verdict.json");
+    // Skip runs with no verdict yet: readFileSync throws ENOENT before safeJson can catch it.
+    if (!existsSync(verdictPath)) continue;
+    const data = safeJson(readFileSync(verdictPath, "utf8"));
     if (!data) continue;
     const reason = String(data.reason_code ?? "");
     const blockers = (data.findings ?? []).filter((f) => String(f?.severity ?? "") === "blocker");

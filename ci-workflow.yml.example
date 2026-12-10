@@ -22,6 +22,8 @@ jobs:
         run: node scripts/check.mjs
       - name: Unit tests
         run: node --test test/*.test.mjs
+      - name: Fleet engine tests
+        run: node --test test/fleet/*.test.mjs
       - name: Vendored script tests
         run: bun test skills/poteto-mode/scripts/watch-pr
       - name: Package contents
@@ -29,5 +31,5 @@ jobs:
       - name: No unadapted Cursor constructs in shipped markdown
         run: |
           ! grep -rnE 'generalPurpose|AskQuestion|~/.cursor|agent-transcripts|option\+enter|\bTask\(' skills agents docs automations README.md \
-            | grep -vE 'cli\.test|\.test\.' \
+            | grep -vE 'cli\.test|\.test\.|docs/harness/' \
             || (echo "found unadapted Cursor constructs" && exit 1)

@@ -80,7 +80,7 @@ const CARD = {
         tag: "lark_md",
         content:
           "**⚡ 开箱即用**：97 命令 · 12 个 agent · 10 个治理工具\n" +
-          "**一行安装**：`opencode plugin nq.fleet`",
+          "**一行安装**：`opencode plugin nq.fleet`（npm 上线后）",
       },
     },
     {

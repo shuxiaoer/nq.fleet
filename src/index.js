@@ -10,7 +10,7 @@ import { SessionRegistry } from "../fleet/sessions.js";
 import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
 import { createFleetTools } from "../fleet/tools.js";
-import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE } from "../fleet/agents.js";
+import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE, PSTACK_AMBITION_BLOCK } from "../fleet/agents.js";
 import { FLEET_ROLE_METADATA } from "../fleet/metadata.js";
 import { recoverQueue } from "../fleet/recover.js";
 
@@ -50,6 +50,7 @@ function fleetBlock() {
     "② 架构/技术选型 → fleet-ningque；③ UI/前端 → fleet-tingtingyuli 或 fleet-huashi；④ 代码审查/洞察 → fleet-maotouying 或 fleet-zhuomuniao",
     "⑤ 文档/SDD → fleet-moke；⑥ 需求闸 → fleet-suanpan；⑦ 验证裁决 → fleet-panguan",
     "鲁班（fleet-luban）拥有 git commit + 开 PR 的自主权，编码完成后自动 commit+PR，无需用户提醒。",
+    "野心框架（Felix Rieseberg）：Fleet 角色按 Altitude（目标之上的目标）/ Depth（像领域专家那样用硬工具）/ Range（调多个领域组队）工作，不只完成任务。",
     "",
     roles.join("\n"),
     "",
@@ -220,6 +221,9 @@ export async function createPlugin(input, options = {}) {
         const block = buildDecisionRightsSection(PSTACK_DELEGATE_ROLE);
         if (!prompt.includes("决策权（Decision Rights）")) {
           prompt += `\n\n${block}`;
+        }
+        if (!prompt.includes("野心框架（Ambition Framework）")) {
+          prompt += `\n\n${PSTACK_AMBITION_BLOCK}`;
         }
       }
       output.args.prompt = prompt;
