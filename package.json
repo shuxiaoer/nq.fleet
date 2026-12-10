@@ -58,7 +58,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shuxiaoer/nq.fleet.git"
+    "url": "git+https://github.com/shuxiaoer/nq.fleet.git"
   },
   "bugs": {
     "url": "https://github.com/shuxiaoer/nq.fleet/issues"
@@ -66,5 +66,8 @@
   "homepage": "https://github.com/shuxiaoer/nq.fleet#readme",
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
