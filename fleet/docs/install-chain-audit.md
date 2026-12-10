@@ -17,7 +17,7 @@ list of human-only steps (merge, publish, release, credential) at the end.
 
 | PR | What it fixes |
 | --- | --- |
-| #79 | README install paths (git-clone leads, npm gated), ship `assets` posters, zh tool inventory 10→15 |
+| #79 | README install paths (git-clone leads, configurator wired, npm gated), ship `assets` posters, zh tools 15, dead npm/CI badges replaced with pending static |
 | #80 | `fleet_judge` tool hashed evidence (was always EVIDENCE_EMPTY) + regression test |
 | #81 | ship `AGENTS.md`/`CONTRIBUTING.md`/`UPSTREAM.json` so npm README links resolve |
 | #82 | `fleet_report` skips incomplete runs (was ENOENT crash) + regression test |
