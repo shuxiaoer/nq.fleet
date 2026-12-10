@@ -4,5 +4,3 @@ node_modules/
 *.tgz
 .vendor-tmp/
 .run/
-.fleet/
-.omo/

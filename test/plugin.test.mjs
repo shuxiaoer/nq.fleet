@@ -334,6 +334,20 @@ test("fleet role prompt carries decision rights, autonomy, and the escalation li
   assert.match(prompt, /merge_main/, "human-only action listed");
 });
 
+test("fleet role prompt carries the ambition framework and per-role ambition", () => {
+  const agents = buildFleetAgents(packageRoot());
+  const prompt = agents["fleet-luban"].prompt;
+
+  assert.match(prompt, /## 野心框架（Ambition Framework）/, "ambition framework section present");
+  assert.match(prompt, /### Altitude（高度）/, "altitude present");
+  assert.match(prompt, /### Depth（深度）/, "depth present");
+  assert.match(prompt, /### Range（范围）/, "range present");
+  assert.match(prompt, /fleet-panguan/, "outside judge wired to the fleet judge");
+  assert.match(prompt, /### 本角色野心指引/, "per-role ambition present");
+  assert.match(prompt, /Altitude：/, "luban altitude guidance present");
+  assert.match(prompt, /Depth：/, "luban depth guidance present");
+});
+
 test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {
   const state = tempState();
   const { input } = host();
