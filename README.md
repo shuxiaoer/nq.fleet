@@ -1,7 +1,7 @@
 # nq.fleet
 
-[![CI](https://github.com/shuxiaoer/nq.fleet/actions/workflows/ci.yml/badge.svg)](https://github.com/shuxiaoer/nq.fleet/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/nq.fleet)](https://www.npmjs.com/package/nq.fleet)
+[![CI](https://img.shields.io/badge/CI-pending-lightgrey)](https://github.com/shuxiaoer/nq.fleet/actions)
+[![npm v0.1.0 (pending publish)](https://img.shields.io/badge/npm-v0.1.0%20pending_publish-orange)](https://github.com/shuxiaoer/nq.fleet/releases/tag/v0.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/shuxiaoer/nq.fleet?style=social)](https://github.com/shuxiaoer/nq.fleet/stargazers)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
