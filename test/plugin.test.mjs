@@ -377,3 +377,34 @@ test("task dispatch with subagent_type=fleet-* does not get the guard", async ()
   await hooks["tool.execute.before"]({ tool: "task" }, out);
   assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
 });
+
+test("a dispatched fleet role keeps its ambition framework in the registered agent", async () => {
+  // The behavioral probe put this in doubt: a dispatched fleet-luban reported
+  // "NO FRAMEWORK PRESENT". Two causes are possible: (1) a subagent cannot
+  // introspect its own system prompt (probe artifact), or (2) the dispatch path
+  // does not inject the registered agent prompt (real wiring gap). This test
+  // locks the contract we CAN enforce in CI: the registered fleet-luban agent
+  // carries the full ambition framework, and tool.execute.before does not strip
+  // it (fleet roles already carry their role-specific section, so the hook
+  // deliberately leaves the prompt intact rather than re-appending).
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const cfg = {};
+  await hooks.config(cfg);
+
+  const registered = cfg.agent["fleet-luban"];
+  assert.ok(registered, "fleet-luban is registered as an agent");
+  assert.equal(registered.mode, "subagent");
+  assert.match(registered.prompt, /## 野心框架（Ambition Framework）/, "registered fleet-luban carries the ambition framework");
+  assert.match(registered.prompt, /### 前置条件（Prerequisite）/, "registered fleet-luban carries the prerequisite");
+  assert.match(registered.prompt, /四问/, "registered fleet-luban carries the inline four questions");
+
+  // The dispatch hook must not strip the framework from a fleet-role prompt:
+  // fleet roles already carry it, so the hook skips re-appending (src/index.js
+  // line 220 branch). The task prompt the hook hands over stays intact.
+  const out = { args: { subagent_type: "fleet-luban", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task", sessionID: "s1", callID: "c1" }, out);
+  assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
+  assert.ok(out.args.prompt.includes("implement the fix"), "the task brief survives the hook");
+});
