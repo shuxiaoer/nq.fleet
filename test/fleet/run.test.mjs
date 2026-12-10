@@ -408,6 +408,23 @@ test("report: collectHitl finds HITL verdicts", () => {
   assert.equal(items[0].reason_code, "JUDGE_IS_AUTHOR");
 });
 
+test("report: collectHitl skips incomplete runs without verdict.json", () => {
+  const root = tempDir();
+  const runsDir = join(root, ".fleet", "runs");
+  mkdirSync(join(runsDir, "run-incomplete"), { recursive: true }); // no verdict.json yet
+  mkdirSync(join(runsDir, "run-hitl"), { recursive: true });
+  writeFileSync(
+    join(runsDir, "run-hitl", "verdict.json"),
+    JSON.stringify({ verdict: "FAIL", reason_code: "EVIDENCE_EMPTY", findings: [{ severity: "blocker", finding: "x" }], author_id: "a", judge_id: "b", commit_sha: "abc" }),
+  );
+  let items;
+  assert.doesNotThrow(() => {
+    items = collectHitl(root);
+  });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].run, "run-hitl");
+});
+
 test("report: collectSpend reads the budget ledger", () => {
   const root = tempDir();
   const ledger = new BudgetLedger(join(root, ".fleet", "budget"), 10, 2, {}, 3);
