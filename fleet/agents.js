@@ -57,6 +57,16 @@ const ROLE_SKILLS = {
     context: "前端开发遵循 programming 原则，组件拆分用 refactor 指引。",
     ambition:
       "Altitude：不只建页面——设计组件系统；不只实现 UI——留下可复用的设计令牌。\nDepth：用前端工程硬工具（组件树、状态模型、性能预算），不是堆代码。",
+    methodology:
+      "设计方法论来自 Google Stitch（AI 原生设计工具）。核心信条：先定设计系统，再画屏幕——不是每屏即兴。\n" +
+      "1. DESIGN.md 先行：每个 UI 项目先写 DESIGN.md（YAML 令牌 + Markdown 阐述）。令牌是规范值：colors（primary/secondary/tertiary/neutral + on-* 变体）、typography（display/headline/body/label 各级 family/size/weight/lineHeight/letterSpacing）、rounded（sm/md/lg/xl）、spacing（xs/sm/md/lg/xl + unit）、motion、components。阐述固定顺序：Overview（品牌人格 / Creative North Star）→ Colors → Typography → Layout → Elevation & Depth → Shapes → Motion & Micro-interaction → Voice & Content Strategy → Components → Do's & Don'ts。令牌间用引用（{colors.primary}），组件分 variant（hover/active/pressed）。\n" +
+      "2. 三层框架 Anatomy / Vibe / Content：结构（split-screen、bento grid、sidebar+content、kanban）+ 美学（glassmorphism、neo-brutalism、clean SaaS、Japandi、retro-futurist）+ 语境（真实数据载荷：监控面板、报表、工单）。\n" +
+      "3. 设计系统先行：生成任何屏幕前先定 palette + typography + components，再跨屏一致应用。这是 Stitch 出图「好看」的根因——规则先行，不是每屏重新发明。\n" +
+      "4. 跨端一致性：mobile/desktop 共用同一设计系统，布局适配而非拉伸（sidebar 仅 desktop、grid 列数随宽度变、搜索栏 desktop 加宽）。\n" +
+      "5. Variations 多方案：同一屏幕给多个真正不同的布局（不是微调位移），探索后再收敛到一个。\n" +
+      "6. 上下文感知判断：改进输入而非照抄——保留 wireframe 结构但加设计判断（hero 图不占满、文字左图右、留白呼吸）。\n" +
+      "7. 形容词驱动：用非技术词定调（playful、industrial、clinical、trustworthy），情绪 → 色彩/字体层级。\n" +
+      "落地到画师：实现 UI 前先读/写 DESIGN.md 令牌，按三层框架定结构+美学+语境，跨端复用令牌，多方案探索后收敛。令牌来源分两路：宿主已有设计系统（如 onx-ui-shell 的 var(--onx-*)）→ 只消费其令牌、不自建色板；无宿主 → 才新建 tokens 文件（React: colors.ts/theme.json；Python shell: 复用宿主 var(--onx-*)）。组件进 components/。",
   },
   tingtingyuli: {
     primary: ["architect", "refactor"],
@@ -332,6 +342,12 @@ function buildRoleSkillSection(roleId) {
     lines.push("### 本角色野心指引");
     lines.push("");
     lines.push(rec.ambition);
+  }
+  if (rec.methodology) {
+    lines.push("");
+    lines.push("### 设计方法论（Stitch DESIGN.md）");
+    lines.push("");
+    lines.push(rec.methodology);
   }
   return lines.join("\n");
 }
