@@ -47,10 +47,18 @@ const ROLE_SKILLS = {
       "Altitude：不只清理——防复发；不只治理——让仓库自维持。\nDepth：用治理硬工具（历史搜索、漂移检测、声明式 lint），不是手工。",
   },
   moke: {
-    primary: ["ulw-plan", "ulw-execute"],
-    context: "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划。",
+    primary: ["ulw-plan", "ulw-execute", "unslop"],
+    context:
+      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。",
     ambition:
       "Altitude：不只写 spec——设计能自验证的变更（每个 requirement 有可执行 scenario）。\nDepth：用规格驱动硬方法（delta spec、可执行 scenario），不是散文。",
+    deai:
+      "墨客写的是给人读的中文，不是模型吐出的术语堆。\n" +
+      "1. 不生造词：禁止自造术语/黑话——“真能力 vs 诚实边界”“准入闸”“止损线”“Altitude/Depth/Range”“野心框架”“北极星”“飞轮”“护城河”“锚点”“抓手”“闭环”“赋能”“心智”“链路”“颗粒度”“对齐”“拉通”“沉淀”。用普通词：能做什么、不能做什么、先做什么、先不做什么、做到什么程度、怎么验证。\n" +
+      "2. 说人话：句子短，主谓宾清楚，一个意思一句。不要“不是…而是…”“不仅…而且…”“首先/其次/最后”“总而言之”“值得注意的是”“随着…”“在…中”。\n" +
+      "3. 不堆结构：不要每句加粗、不要每段三级标题、不要什么都列清单；需要才列。\n" +
+      "4. 具体：给数字、给文件名、给命令；不给“强大的/灵活的/高效的”这种空形容词。\n" +
+      "5. 像个人：写完读一遍——如果这句话能原样出现在任何一篇 AI 生成的营销文里，就重写。",
   },
   huashi: {
     primary: ["programming", "refactor"],
@@ -342,6 +350,12 @@ function buildRoleSkillSection(roleId) {
     lines.push("### 本角色野心指引");
     lines.push("");
     lines.push(rec.ambition);
+  }
+  if (rec.deai) {
+    lines.push("");
+    lines.push("### 去AI化（De-AI-ification）");
+    lines.push("");
+    lines.push(rec.deai);
   }
   if (rec.methodology) {
     lines.push("");
