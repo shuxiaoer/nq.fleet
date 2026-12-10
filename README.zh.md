@@ -1,7 +1,7 @@
 # nq.fleet
 
-[![CI](https://github.com/shuxiaoer/nq.fleet/actions/workflows/ci.yml/badge.svg)](https://github.com/shuxiaoer/nq.fleet/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/nq.fleet)](https://www.npmjs.com/package/nq.fleet)
+[![CI](https://img.shields.io/badge/CI-pending-lightgrey)](https://github.com/shuxiaoer/nq.fleet/actions)
+[![npm v0.1.0（待发布）](https://img.shields.io/badge/npm-v0.1.0%20pending_publish-orange)](https://github.com/shuxiaoer/nq.fleet/releases/tag/v0.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/shuxiaoer/nq.fleet?style=social)](https://github.com/shuxiaoer/nq.fleet/stargazers)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
@@ -76,26 +76,22 @@ nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈�
 
 ## 快速开始
 
-**1. 安装。** 如果包已发布到 npm，一条命令：
-
-```bash
-opencode plugin nq.fleet
-```
-
-或者从源码安装，clone 仓库并让 opencode 指向入口文件。在项目的 `opencode.json` 或全局 `~/.config/opencode/opencode.json` 中添加（路径必须是绝对路径）：
+**1. 安装。** 两条路径。从源码安装：clone 仓库、安装依赖，然后运行配置器，它会把入口文件写入 opencode：
 
 ```bash
 git clone https://github.com/shuxiaoer/nq.fleet
 cd nq.fleet && npm install
+node scripts/install-plugin.mjs            # 当前项目的 opencode.json
+node scripts/install-plugin.mjs --global   # 所有项目（~/.config/opencode/opencode.json）
 ```
 
-```jsonc
-{
-  "plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]
-}
-```
+配置器写入绝对 `file://` 条目（opencode 加载器接受的格式），先备份 `opencode.json` 为 `.bak`，可重复运行。也可以手动添加：在 `opencode.json` 中加入 `"plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]`（读取 `plugins` 键的构建版本用 `plugins`）。修改后重启 opencode。
 
-opencode 使用 `plugins` 键的构建版本也接受同一个入口。修改后重启 opencode。
+包发布到 npm 后，一条命令即可：
+
+```bash
+opencode plugin nq.fleet
+```
 
 **2. 映射模型到角色（一次）。** 在 opencode TUI 中运行 `/setup-pstack`。它列出 `opencode models` 输出的模型，让你选预算，写入 `~/.config/opencode/pstack-models.json`。未配置的角色运行在父会话的模型上。
 
@@ -119,7 +115,7 @@ opencode 使用 `plugins` 键的构建版本也接受同一个入口。修改后
 
 - **97 个命令**：60 个 skill（其中 24 个 `/principle-*` 可在任务中点名）、22 本 `/pstack-*` playbook、15 个插件命令（9 个 `/pstack-*` + 6 个 `/fleet-*`）。
 - **12 个内置 agent**：10 个 Fleet 角色 + `poteto-agent`（代码）+ `comment-sicko`（评论审查）。每个配置的 pstack 模型角色再加一个 agent；列表角色按条目数加。
-- **10 个工具**：`pstack_history`、`pstack_models`、`pstack_doctor`、`pstack_decision_log`、`pstack_worktree_audit`、`fleet_registry`、`fleet_ledger`、`fleet_budget`、`fleet_demand`、`fleet_report`。
+- **15 个工具**：5 个 pstack 工具（`pstack_history`、`pstack_models`、`pstack_doctor`、`pstack_decision_log`、`pstack_worktree_audit`）和 10 个 Fleet 工具（`fleet_registry`、`fleet_ledger`、`fleet_budget`、`fleet_demand`、`fleet_report`、`fleet_judge`、`fleet_queue`、`fleet_waves`、`fleet_precheck`、`fleet_checkpoint`）。
 - **Sticky poteto mode** 和 **有界 loop**（`/pstack-loop`、`/pstack-loop-cancel`、`/pstack-off`）。
 
 每个命令的附件和类型（skill/playbook/plugin）索引在 [`commands/README.md`](./commands/README.md)。
