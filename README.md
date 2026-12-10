@@ -81,13 +81,7 @@ Each role's prompt is built from its persona and permission boundary in `fleet.y
 
 ## Quick Start
 
-**1. Install.** If the package is on npm, one command does it:
-
-```bash
-opencode plugin nq.fleet
-```
-
-From a checkout instead, clone the repo and point opencode at the entry file. Add the plugin to `opencode.json` in your project, or to `~/.config/opencode/opencode.json` for every project. The path must be absolute:
+**1. Install.** Two paths. From a checkout, clone the repo and point opencode at the entry file. Add the plugin to `opencode.json` in your project, or to `~/.config/opencode/opencode.json` for every project. The path must be absolute:
 
 ```bash
 git clone https://github.com/shuxiaoer/nq.fleet
@@ -101,6 +95,12 @@ cd nq.fleet && npm install
 ```
 
 opencode builds that use a `plugins` key take the same entry there. Restart opencode after changing the file.
+
+Once the package is on npm, one command does it instead:
+
+```bash
+opencode plugin nq.fleet
+```
 
 **2. Map models to roles (once).** Run `/setup-pstack` in the opencode TUI. It lists the models `opencode models` prints, asks for a budget, and writes `~/.config/opencode/pstack-models.json`. Any role you leave out runs on the parent chat's model.
 
