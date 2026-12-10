@@ -331,7 +331,7 @@ export function buildFleetRolePrompt(role, root) {
     "",
     "加载 skill 时：",
     "```",
-    'skill(name="architect")',
+    `skill(name="${ROLE_SKILLS[role.id]?.primary[0] || "architect"}")`,
     "```",
     COLLAB_GUIDE,
     "",

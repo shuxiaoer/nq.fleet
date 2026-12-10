@@ -14,6 +14,8 @@
 
 普通 coding agent 是一个没有固定职责、没有花费上限的通才。Fleet 的做法是给它一张**组织架构图**：每个角色是一个有名字、有人类所有者、有预算、有不可逾越红线的人。人设不是写在 prompt 里的一段形容词，而是**从注册表派生**——`fleet.yaml` 是唯一真源，代码只读它、不硬编码它。
 
+> 作用域：`fleet.yaml` 是**身份**（id、激活、自主度、权限、预算、节奏、模型、playbook）的唯一真源；`ROLE_SKILLS`（`fleet/agents.js`）是**能力与野心**（推荐 skill、本角色野心指引）的真源。两者分工，不互相硬编码。多行野心若要进 yaml，须先给 `registry.js` 的 `parseYaml` 加 block-scalar（`|`/`>`）支持。
+
 ```
 fleet/fleet.yaml（唯一真源：10 角色、人设、自主度、权限、预算）
         │
