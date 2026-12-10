@@ -208,16 +208,25 @@ export async function createPlugin(input, options = {}) {
         return;
       }
       if (!potetoAgentNames.has(name)) return;
-      const lead = `Read ${join(root, manifest.paths.worker)} before anything else.`;
       let prompt = String(args.prompt ?? "");
-      if (!prompt.startsWith(lead)) prompt = `${lead}\n\n${prompt}`;
-      const skill = join(root, manifest.paths.potetoMode);
-      if (!prompt.includes(skill)) {
-        prompt += `\n\nPackage root: ${root}. Read ${skill} in full before doing any work.`;
-      }
-      // pstack delegates carry the fleet-wide decision boundary in their task
-      // prompt; fleet role prompts already carry their role-specific section.
-      if (!name.startsWith("fleet-")) {
+      if (name.startsWith("fleet-")) {
+        // oh-my-openagent's session.create omits `agent`, so the Fleet role prompt
+        // is never applied to the spawned subagent (it runs as opencode's default
+        // agent). Inject the role's full prompt here to restore persona, decision
+        // rights, ambition, and skills; without it the role's specialty is lost.
+        const rolePrompt = fleetAgents[name]?.prompt;
+        if (rolePrompt && !prompt.includes(rolePrompt)) {
+          prompt = `${rolePrompt}\n\n${prompt}`;
+        }
+      } else {
+        const lead = `Read ${join(root, manifest.paths.worker)} before anything else.`;
+        if (!prompt.startsWith(lead)) prompt = `${lead}\n\n${prompt}`;
+        const skill = join(root, manifest.paths.potetoMode);
+        if (!prompt.includes(skill)) {
+          prompt += `\n\nPackage root: ${root}. Read ${skill} in full before doing any work.`;
+        }
+        // pstack delegates carry the fleet-wide decision boundary in their task
+        // prompt; fleet role prompts already carry their role-specific section.
         const block = buildDecisionRightsSection(PSTACK_DELEGATE_ROLE);
         if (!prompt.includes("决策权（Decision Rights）")) {
           prompt += `\n\n${block}`;

@@ -176,6 +176,14 @@ if (!indexSrc.includes("fleet-dispatch-guard")) {
 if (!/potetoAgentNames[\s\S]{0,400}fleetAgents/.test(indexSrc)) {
   fail("fleet-dispatch", "src/index.js potetoAgentNames must include fleetAgents (regression guard for issue #1)");
 }
+// The Fleet role prompt must be injected into the task prompt, because
+// oh-my-openagent's session.create omits `agent` from the body, so the subagent
+// would otherwise run as opencode's default agent and lose the role persona
+// (fleet-moke's SDD / de-AI craft included). Without this guard, fleet roles
+// degrade or stall on large tasks and the regression returns unnoticed.
+if (!/name\.startsWith\("fleet-"\)/.test(indexSrc) || !/fleetAgents\[name\]\?\.prompt/.test(indexSrc)) {
+  fail("fleet-dispatch", "src/index.js must inject the Fleet role prompt into the task prompt (oh-my-openagent omits agent from session.create)");
+}
 
 // ----------------------------------------------------------------- report
 if (failures.length) {

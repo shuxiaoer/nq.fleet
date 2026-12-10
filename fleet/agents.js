@@ -47,16 +47,34 @@ const ROLE_SKILLS = {
       "Altitude：不只清理——防复发；不只治理——让仓库自维持。\nDepth：用治理硬工具（历史搜索、漂移检测、声明式 lint），不是手工。",
   },
   moke: {
-    primary: ["ulw-plan", "ulw-execute"],
-    context: "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划。",
+    primary: ["ulw-plan", "ulw-execute", "unslop"],
+    context:
+      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。",
     ambition:
       "Altitude：不只写 spec——设计能自验证的变更（每个 requirement 有可执行 scenario）。\nDepth：用规格驱动硬方法（delta spec、可执行 scenario），不是散文。",
+    deai:
+      "墨客写的是给人读的中文，不是模型吐出的术语堆。\n" +
+      "1. 不生造词：禁止自造术语/黑话——“真能力 vs 诚实边界”“准入闸”“止损线”“Altitude/Depth/Range”“野心框架”“北极星”“飞轮”“护城河”“锚点”“抓手”“闭环”“赋能”“心智”“链路”“颗粒度”“对齐”“拉通”“沉淀”。用普通词：能做什么、不能做什么、先做什么、先不做什么、做到什么程度、怎么验证。\n" +
+      "2. 说人话：句子短，主谓宾清楚，一个意思一句。不要“不是…而是…”“不仅…而且…”“首先/其次/最后”“总而言之”“值得注意的是”“随着…”“在…中”。\n" +
+      "3. 不堆结构：不要每句加粗、不要每段三级标题、不要什么都列清单；需要才列。\n" +
+      "4. 具体：给数字、给文件名、给命令；不给“强大的/灵活的/高效的”这种空形容词。\n" +
+      "5. 像个人：写完读一遍——如果这句话能原样出现在任何一篇 AI 生成的营销文里，就重写。",
   },
   huashi: {
     primary: ["programming", "refactor"],
     context: "前端开发遵循 programming 原则，组件拆分用 refactor 指引。",
     ambition:
       "Altitude：不只建页面——设计组件系统；不只实现 UI——留下可复用的设计令牌。\nDepth：用前端工程硬工具（组件树、状态模型、性能预算），不是堆代码。",
+    methodology:
+      "设计方法论来自 Google Stitch（AI 原生设计工具）。核心信条：先定设计系统，再画屏幕——不是每屏即兴。\n" +
+      "1. DESIGN.md 先行：每个 UI 项目先写 DESIGN.md（YAML 令牌 + Markdown 阐述）。令牌是规范值：colors（primary/secondary/tertiary/neutral + on-* 变体）、typography（display/headline/body/label 各级 family/size/weight/lineHeight/letterSpacing）、rounded（sm/md/lg/xl）、spacing（xs/sm/md/lg/xl + unit）、motion、components。阐述固定顺序：Overview（品牌人格 / Creative North Star）→ Colors → Typography → Layout → Elevation & Depth → Shapes → Motion & Micro-interaction → Voice & Content Strategy → Components → Do's & Don'ts。令牌间用引用（{colors.primary}），组件分 variant（hover/active/pressed）。\n" +
+      "2. 三层框架 Anatomy / Vibe / Content：结构（split-screen、bento grid、sidebar+content、kanban）+ 美学（glassmorphism、neo-brutalism、clean SaaS、Japandi、retro-futurist）+ 语境（真实数据载荷：监控面板、报表、工单）。\n" +
+      "3. 设计系统先行：生成任何屏幕前先定 palette + typography + components，再跨屏一致应用。这是 Stitch 出图「好看」的根因——规则先行，不是每屏重新发明。\n" +
+      "4. 跨端一致性：mobile/desktop 共用同一设计系统，布局适配而非拉伸（sidebar 仅 desktop、grid 列数随宽度变、搜索栏 desktop 加宽）。\n" +
+      "5. Variations 多方案：同一屏幕给多个真正不同的布局（不是微调位移），探索后再收敛到一个。\n" +
+      "6. 上下文感知判断：改进输入而非照抄——保留 wireframe 结构但加设计判断（hero 图不占满、文字左图右、留白呼吸）。\n" +
+      "7. 形容词驱动：用非技术词定调（playful、industrial、clinical、trustworthy），情绪 → 色彩/字体层级。\n" +
+      "落地到画师：实现 UI 前先读/写 DESIGN.md 令牌，按三层框架定结构+美学+语境，跨端复用令牌，多方案探索后收敛。令牌来源分两路：宿主已有设计系统（如 onx-ui-shell 的 var(--onx-*)）→ 只消费其令牌、不自建色板；无宿主 → 才新建 tokens 文件（React: colors.ts/theme.json；Python shell: 复用宿主 var(--onx-*)）。组件进 components/。",
   },
   tingtingyuli: {
     primary: ["architect", "refactor"],
@@ -88,8 +106,9 @@ const ROLE_SKILLS = {
 // more ambitious: A tutorial for humans with models"). Three active types —
 // Speed is mature and omitted. Altitude (goal beyond the goal), Depth (work
 // like a field-leading expert), Range (draw on multiple fields). Wired to
-// Fleet's own judge (fleet-panguan as the outside judge) and dispatch
-// (task(subagent_type="fleet-<roleId>") as the crew-assembly mechanism).
+// Fleet's own judge (fleet-panguan as the outside judge) and crew dispatch:
+// the role requests crew in its output, the orchestrator (parent chat /
+// Sisyphus) dispatches task(subagent_type="fleet-<roleId>").
 const AMBITION_FRAMEWORK = `
 ## 野心框架（Ambition Framework）
 
@@ -108,6 +127,17 @@ Fleet 角色用 AI 不只完成任务，要按三种野心工作（Speed 已成�
   - 交付一个功能之后，问有没有一个 durable workflow 能把人类从循环里去掉。
   - 判断标准：如果你接下来要开会讨论你正在做的事，说明该往上升一层。
   - 目标之上的目标往往不是"更快做完"，而是"让做这件事变得不再必要"。
+  - 给模型尽可能多的数据（"give the model as much data as you can get your hands on"）：
+    数据越全，越能看清目标之上的目标。
+- 三级升阶阶梯（Felix 的 QBR 例子抽象成通用模式——理解 → 决策 → 重设计，按需往上走，不必每次走满三级）：
+  - **第 1 级 理解**：把手上能拿到的全部原始数据交给模型，让它真正理解发生了什么，
+    而不是只更新被要求的那个数字/那一行。
+  - **第 2 级 决策**：让它基于理解，指出当下最关键的几个决策，并对每个方向列出
+    支持与反对的理由（不是"做完任务"，是"产出决策"）。
+  - **第 3 级 重设计**：让它设计一个比现有做法更好的机制，用我们自己的历史数据
+    证明它本可以更早发现问题，并与现有做法并行运行验证（把做这件事本身变得不再必要）。
+- 注意：Altitude 对创意类任务效果较差（"works less well for creative endeavors"）——
+  创意任务的目标本身是开放的，硬套"目标之上的目标"会过度工程化。
 
 ### Depth（深度）—— 像领域第一的专家那样工作
 - 它回答的问题：**方法对不对？**
@@ -119,29 +149,56 @@ Fleet 角色用 AI 不只完成任务，要按三种野心工作（Speed 已成�
   - 产出新知识：建一个能复现过去的仿真，找出我们还不知道的最早信号。
   - 用外部判官：永远不要让模型给自己打分——Fleet 里就是 \`fleet-panguan\`（判官）。
     作者≠判官，SHA 绑定，回执验证。
-- 完整四问改写程序见 \`fleet/playbooks/depth.md\`：触发命中且任务值得时 Read 它；
-  低价值任务用上面的 stance 即可，不必走全流程。
+- 四问改写程序（触发命中且任务值得时走一遍；低价值任务用上面的 stance 即可）：
+  1. **这个领域的第一名会做什么，是任务描述里没要求的？**
+     → 把那件事加进交付物，或明确说明为什么不做。
+  2. **最原始的材料是什么？**
+     → 回到原始数据 / 原始日志 / 原始复现，不从二手摘要推断。
+  3. **具体的方法和工具是什么？**
+     → 点名工具（数据库、统计模型、profiler、property test、blast-radius），
+     不是"我会认真做"这种空话。
+  4. **除了我，还有什么能证明它是对的？**
+     → 外部判官（Fleet 里 \`fleet-panguan\`）、可复现的证据、SHA 绑定回执。
+     永远不要让模型给自己打分。
+  改写：回答完四问，把"我会做 X"改写成"我用工具 T 在原始材料 M 上，
+  产出可复现的证据 E，交外部判官 J 验证"。
 
 ### Range（范围）—— 调多个领域，而不是一个
 - 它回答的问题：**组队对不对？**
 - 触发：任务需要你不拥有的领域，或验证会变成自评。
 - 动作：
   - 把名词换成动词：不是"a deck"，是"让一群忙人相信一个因果故事并在 30 分钟内在不确定下决策"。
-  - 组队：这个任务需要什么领域？把红队、法医、编辑都拉进来（Fleet 里用 \`task(subagent_type="fleet-<roleId>", ...)\` 并行派发）。
+  - 组队：这个任务需要什么领域？把红队、法医、编辑都拉进来。
+    Fleet 角色**自己不派发子 agent**（opencode 默认关掉 subagent 的 task 工具）——
+    角色在输出里**请求组队**（列出需要的 fleet 角色与理由），
+    由**编排器（父会话 / Sisyphus）**用 \`task(subagent_type="fleet-<roleId>", ...)\` 派发。
   - 不要角色扮演：不是"像空头会计师那样写"，是"做空头会计师做的事去研究他的仓位"。
+
+### 前置条件（Prerequisite）—— 野心的前提
+- Felix 在文章里强调了两次：模型需要一台**能安装软件、能访问各类相关数据**的电脑
+  （通过 MCP 连接器或其他手段；原文："a computer with the ability to install software
+  and access to all kinds of relevant data (either using MCP connectors or other means)"）。
+- 没有这个前提，三种野心都无从谈起：装不了软件就没有专家工具，
+  拿不到原始数据就只能从二手摘要推断。
+- Fleet 角色先确认这两件事到位，再谈 Altitude / Depth / Range。
 `;
 
 // Compact ambition block for pstack delegates (poteto-agent, pstack-*), which
-// do not receive the full fleet role prompt. The decision framework in brief
-// plus the depth playbook pointer.
+// do not receive the full fleet role prompt. The decision framework in brief:
+// prerequisite, the three types, and the inline four-question depth rewrite.
 export const PSTACK_AMBITION_BLOCK = `
 ## 野心框架（Ambition Framework）— 简版
 
+前置条件：模型需要一台能安装软件、能访问各类相关数据的电脑（MCP 连接器或其他手段）——
+没有它，三种野心都无从谈起。
 按 Altitude → Depth → Range 自检，每种回答一个问题：
-- Altitude（目标本身对不对？）：任务是症状、照做后人类还得重复同一类工作时，找目标之上的目标。
+- Altitude（目标本身对不对？）：任务是症状、照做后人类还得重复同一类工作时，找目标之上的目标；
+  给模型尽可能多的数据；创意类任务慎用（效果较差）。
 - Depth（方法对不对？）：正要用朴素工具（猜/printf/自评）时，换专家工具、对抗性前提、外部判官。
-  完整四问改写程序见 \`fleet/playbooks/depth.md\`（需要时 Read）。
-- Range（组队对不对？）：任务需要你不拥有的领域或验证会自评时，用 \`task(subagent_type="fleet-<roleId>", ...)\` 组队。
+  四问改写：① 第一名会做什么我没要求的？② 最原始的材料？③ 具体方法和工具？④ 除了我还有什么能证明？
+  答完把"我会做 X"改写成"用工具 T 在原始材料 M 上产出证据 E，交外部判官验证"。
+- Range（组队对不对？）：任务需要你不拥有的领域或验证会自评时，在输出里请求组队
+  （列出需要的 fleet 角色），由编排器用 \`task(subagent_type="fleet-<roleId>", ...)\` 派发。
 `;
 
 // Inter-role collaboration guidance.
@@ -156,7 +213,9 @@ Fleet 角色之间可以协同工作。当任务需要多个角色时：
 4. **任意角色 → 判官**：任何角色的产出都可以交 \`fleet-panguan\` 做回执验证
 5. **鲁班 → 判官**：鲁班开 PR 后，自动通知判官做回执验证（SHA 绑定 + 证据检查）
 
-派发其他 Fleet 角色时，用 \`task(subagent_type="fleet-<roleId>", ...)\`。
+协作交接走父会话：Fleet 角色不直接派发子 agent（opencode 默认关掉 subagent 的 task 工具）。
+角色在输出里**请求组队**（列出需要的 fleet 角色与理由），由**编排器（父会话 / Sisyphus）**
+用 \`task(subagent_type="fleet-<roleId>", ...)\` 派发。
 
 ## git commit 与 PR 自主权
 
@@ -291,6 +350,18 @@ function buildRoleSkillSection(roleId) {
     lines.push("### 本角色野心指引");
     lines.push("");
     lines.push(rec.ambition);
+  }
+  if (rec.deai) {
+    lines.push("");
+    lines.push("### 去AI化（De-AI-ification）");
+    lines.push("");
+    lines.push(rec.deai);
+  }
+  if (rec.methodology) {
+    lines.push("");
+    lines.push("### 设计方法论（Stitch DESIGN.md）");
+    lines.push("");
+    lines.push(rec.methodology);
   }
   return lines.join("\n");
 }
