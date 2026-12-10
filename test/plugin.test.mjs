@@ -346,6 +346,9 @@ test("fleet role prompt carries the ambition framework and per-role ambition", (
   assert.match(prompt, /能安装软件/, "prerequisite: install software");
   assert.match(prompt, /MCP 连接器/, "prerequisite: MCP connectors or other means");
   assert.match(prompt, /### Altitude（高度）/, "altitude present");
+  assert.match(prompt, /三级升阶阶梯/, "altitude escalation ladder present (understand -> decide -> redesign)");
+  assert.match(prompt, /第 1 级 理解/, "altitude ladder step 1 (understand)");
+  assert.match(prompt, /第 3 级 重设计/, "altitude ladder step 3 (redesign)");
   assert.match(prompt, /### Depth（深度）/, "depth present");
   assert.match(prompt, /### Range（范围）/, "range present");
   assert.match(prompt, /fleet-panguan/, "outside judge wired to the fleet judge");
