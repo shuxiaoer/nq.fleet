@@ -23,7 +23,10 @@
     "adapters/frontmatter.mjs",
     "LICENSE",
     "NOTICE",
-    "README.md"
+    "README.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "UPSTREAM.json"
   ],
   "engines": {
     "node": ">=20"
