@@ -66,5 +66,8 @@
   "homepage": "https://github.com/shuxiaoer/nq.fleet#readme",
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
