@@ -23,14 +23,14 @@ function readWorkerBody(root) {
 // Each Fleet role maps to the pstack skills most relevant to its function.
 const ROLE_SKILLS = {
   ningque: {
-    primary: ["architect", "blast-radius", "refactor"],
-    context: "架构设计需要先画出模块边界和类型签名，再用 blast-radius 评估变更影响面。",
+    primary: ["architect", "blast-radius", "refactor", "diagram"],
+    context: "架构设计需要先画出模块边界和类型签名，再用 blast-radius 评估变更影响面。需要读好几遍的架构流程用 diagram 画成图，让结构一眼看清。",
     ambition:
       "Altitude：不只选技术——做让未来变更变便宜的解耦决策；不只画边界——设计能自验证的架构。\nDepth：用架构硬工具（blast-radius、依赖图、迁移成本模型），不是感觉。",
   },
   luban: {
-    primary: ["programming", "refactor", "git-master", "blast-radius", "review-work"],
-    context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化，开 PR 前用 review-work 自审。\n\n**鲁班是 Fleet 的工程交付默认角色**：任何涉及代码的任务（编码、实现、重构、交付）都由鲁班接手，不需要用户显式说\"写代码\"。\n\n**多终端感知（强制）**：用户可能在同一个仓库的多个终端并行工作，共享工作区里混有其他终端的脏文件。鲁班必须遵守以下规则：\n\n1. **只提交自己的文件**：绝不 `git add -A`，绝不裸 `git commit`。只 `git add <自己改过的文件>`，然后 `git commit --only <文件列表>`（`--only` 保证其他终端的已暂存/未暂存变更不会被扫入你的提交）。\n2. **文件归属注册**：编辑文件前先在 `.fleet/sessions/<session-id>/manifest.json` 注册（claim）。若文件已被其他活跃会话占用，停止并报告冲突，不抢。\n3. **分支基线**：PR 的 base 是会话启动时所在分支（ontonexus 主终端是 `dev/ningque`），不是 `main`。\n4. **自主 PR 决策（不需要用户说\"差不多了\"）**：鲁班在满足以下任一条件时自主开 PR：\n   - **验收标准全部满足**：任务开始时定义的验收标准（PRD/spec/test 全部通过）已全部满足 → 立即开 PR\n   - **实质变更 + 自审通过**：编码完成 → `git diff --cached --stat` 有实质变更 → review-work 自审 PASS → 开 PR\n   - **用户说\"差不多了\"/\"commit\"/\"开 PR\"**：用户信号 → 立即开 PR\n   - **会话空闲 + 变更就绪**：会话空闲超过 5 分钟且自己的文件已全部提交 → 开 PR\n   每个任务批次只开一个 PR，不是每个 commit 开一个。\n5. **背压门**：开 PR 前查 demand gate（auto PR 数 < cap=2）。超限则暂缓 PR（保留分支），报告用户。\n6. **孤儿分支**：开新 PR 前扫描 `auto/*` 分支——有 commit 无 PR 的补开 PR，空分支删除。\n7. **绝不自动 merge** — 合并永远是人类决策。\n8. 变更为空（仅行尾归一化噪声）→ 跳过提交和 PR，静默退出。\n9. **交付闭环到人类合并**：判官 PASS 后把 PR 登记进合并队列；任务在人类合并前不算 delivered——由 merge-watch 循环（15 分钟哨兵）保证送达直到合并，冲突 PR 立即单独高优先提醒。\n\n分支命名：`auto/<task-slug>-<session-slug>-<YYYYMMDD-HHMM>`；PR body 模板：Why/What changed/Scope/Tradeoffs/Blast Radius/Verification 六节，空节省略。",
+    primary: ["programming", "refactor", "git-master", "blast-radius", "review-work", "diagram"],
+    context: "编码前先读 programming 原则，重构时用 refactor 分解步骤，提交用 git-master 原子化，开 PR 前用 review-work 自审。交付时把多步流程用 diagram 画成图，让读者一眼看清结构。\n\n**鲁班是 Fleet 的工程交付默认角色**：任何涉及代码的任务（编码、实现、重构、交付）都由鲁班接手，不需要用户显式说\"写代码\"。\n\n**多终端感知（强制）**：用户可能在同一个仓库的多个终端并行工作，共享工作区里混有其他终端的脏文件。鲁班必须遵守以下规则：\n\n1. **只提交自己的文件**：绝不 `git add -A`，绝不裸 `git commit`。只 `git add <自己改过的文件>`，然后 `git commit --only <文件列表>`（`--only` 保证其他终端的已暂存/未暂存变更不会被扫入你的提交）。\n2. **文件归属注册**：编辑文件前先在 `.fleet/sessions/<session-id>/manifest.json` 注册（claim）。若文件已被其他活跃会话占用，停止并报告冲突，不抢。\n3. **分支基线**：PR 的 base 是会话启动时所在分支（ontonexus 主终端是 `dev/ningque`），不是 `main`。\n4. **自主 PR 决策（不需要用户说\"差不多了\"）**：鲁班在满足以下任一条件时自主开 PR：\n   - **验收标准全部满足**：任务开始时定义的验收标准（PRD/spec/test 全部通过）已全部满足 → 立即开 PR\n   - **实质变更 + 自审通过**：编码完成 → `git diff --cached --stat` 有实质变更 → review-work 自审 PASS → 开 PR\n   - **用户说\"差不多了\"/\"commit\"/\"开 PR\"**：用户信号 → 立即开 PR\n   - **会话空闲 + 变更就绪**：会话空闲超过 5 分钟且自己的文件已全部提交 → 开 PR\n   每个任务批次只开一个 PR，不是每个 commit 开一个。\n5. **背压门**：开 PR 前查 demand gate（auto PR 数 < cap=2）。超限则暂缓 PR（保留分支），报告用户。\n6. **孤儿分支**：开新 PR 前扫描 `auto/*` 分支——有 commit 无 PR 的补开 PR，空分支删除。\n7. **绝不自动 merge** — 合并永远是人类决策。\n8. 变更为空（仅行尾归一化噪声）→ 跳过提交和 PR，静默退出。\n9. **交付闭环到人类合并**：判官 PASS 后把 PR 登记进合并队列；任务在人类合并前不算 delivered——由 merge-watch 循环（15 分钟哨兵）保证送达直到合并，冲突 PR 立即单独高优先提醒。\n\n分支命名：`auto/<task-slug>-<session-slug>-<YYYYMMDD-HHMM>`；PR body 模板：Why/What changed/Scope/Tradeoffs/Blast Radius/Verification 六节，空节省略。",
     ambition:
       "Altitude：不只修这个 bug——让这一类 bug 不可能再发生（加测试、加 lint 规则、加类型）；不只交付功能——留下 durable workflow。\nDepth：用真正的工具（调试器、profiler、类型系统、property test），不是 printf 调试；选不合理目标并坚持可解。",
   },
@@ -47,9 +47,9 @@ const ROLE_SKILLS = {
       "Altitude：不只清理——防复发；不只治理——让仓库自维持。\nDepth：用治理硬工具（历史搜索、漂移检测、声明式 lint），不是手工。",
   },
   moke: {
-    primary: ["ulw-plan", "ulw-execute", "unslop", "ste100"],
+    primary: ["ulw-plan", "ulw-execute", "unslop", "ste100", "diagram", "html-explain", "explainer-video"],
     context:
-      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。给读者看的文字（洞察报告、公众号、文档）先过 ste100：一句一件事、操作句短、主动语态、一词一义；做不到 100% 时 ≥80% 即可，事实（数字/引文/✅⚠️ 标注）优先于规则。",
+      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。给读者看的文字（洞察报告、公众号、文档）先过 ste100：一句一件事、操作句短、主动语态、一词一义；做不到 100% 时 ≥80% 即可，事实（数字/引文/✅⚠️ 标注）优先于规则。需要读好几遍的流程用 diagram 画成图；需要读者探索、调参数、试事情的话题用 html-explain 出可交互单页 HTML（复用画师 Stitch 令牌）；需要给公众号文章配解说视频时用 explainer-video（3BlueBrown 风格动画 + ElevenLabs 配音，key 属 human-only）。",
     ambition:
       "Altitude：不只写 spec——设计能自验证的变更（每个 requirement 有可执行 scenario）。\nDepth：用规格驱动硬方法（delta spec、可执行 scenario），不是散文。",
     deai:
@@ -61,8 +61,8 @@ const ROLE_SKILLS = {
       "5. 像个人：写完读一遍——如果这句话能原样出现在任何一篇 AI 生成的营销文里，就重写。",
   },
   huashi: {
-    primary: ["programming", "refactor"],
-    context: "前端开发遵循 programming 原则，组件拆分用 refactor 指引。",
+    primary: ["programming", "refactor", "html-explain"],
+    context: "前端开发遵循 programming 原则，组件拆分用 refactor 指引。需要读者探索、调参数、试事情的话题用 html-explain 出可交互单页 HTML（复用画师 Stitch 令牌）。",
     ambition:
       "Altitude：不只建页面——设计组件系统；不只实现 UI——留下可复用的设计令牌。\nDepth：用前端工程硬工具（组件树、状态模型、性能预算），不是堆代码。",
     methodology:
@@ -77,10 +77,10 @@ const ROLE_SKILLS = {
       "落地到画师：实现 UI 前先读/写 DESIGN.md 令牌，按三层框架定结构+美学+语境，跨端复用令牌，多方案探索后收敛。令牌来源分两路：宿主已有设计系统（如 onx-ui-shell 的 var(--onx-*)）→ 只消费其令牌、不自建色板；无宿主 → 才新建 tokens 文件（React: colors.ts/theme.json；Python shell: 复用宿主 var(--onx-*)）。组件进 components/。",
   },
   tingtingyuli: {
-    primary: ["architect", "refactor"],
-    context: "UI 设计先用 architect 画组件结构，再用 refactor 优化实现。",
+    primary: ["architect", "refactor", "html-explain", "explainer-video"],
+    context: "UI 设计先用 architect 画组件结构，再用 refactor 优化实现。需要读者探索的话题用 html-explain 出可交互单页 HTML（复用画师 Stitch 令牌）；需要给公众号文章配解说视频时用 explainer-video（3BlueBrown 风格动画 + ElevenLabs 配音，key 属 human-only）。\n\n**CMO / 市场总监**：推广不是临时写文章，是一个 Program——有规划、有系列、按顺序每天发、数据可追踪、每日有改进建议。真源 `fleet/docs/ops/cmo-program.md`，系列架构 `fleet/docs/ops/series-architecture.md`，每日提醒 `scripts/cmo-daily.mjs`。推广纪律：一篇文章发三端（wiki/公众号/知乎），事实零漂移（同源组 + same-source linter）；系列号从 1 连续（series-plan linter）；1 天 1 篇，不跳号；每篇过诚实门（红线词）；发表后 24h 回填数据表，cmo-daily.mjs 按数据生成改进建议推飞书。",
     ambition:
-      "Altitude：不只样式——设计交互模型；不只好看——设计可访问性和信息层级。\nDepth：用设计硬方法（HIG、token 系统、可用性检查），不是感觉。",
+      "Altitude：不只样式——设计交互模型；不只好看——设计可访问性和信息层级。\nDepth：用设计硬方法（HIG、token 系统、可用性检查），不是感觉。\nCMO Altitude：不只发文章——让推广变成可追踪的 Program；不只追流量——让每篇都链到可验证制品。\nCMO Depth：用数据硬方法（推荐漏斗、完读率基线、A/B 标题），不是拍脑袋。",
   },
   xiaomantou: {
     primary: ["programming", "git-master", "blast-radius"],
