@@ -185,6 +185,22 @@ if (!/name\.startsWith\("fleet-"\)/.test(indexSrc) || !/fleetAgents\[name\]\?\.p
   fail("fleet-dispatch", "src/index.js must inject the Fleet role prompt into the task prompt (oh-my-openagent omits agent from session.create)");
 }
 
+// ------------------------------------------------------------- fleet-pr
+// 鲁班开 PR 前必须解决冲突。merge-watch 只负责提醒 CONFLICTING PR，真正
+// "不留冲突 PR" 的约束在鲁班 prompt 里（fleet/agents.js 的 ROLE_SKILLS.luban
+// .context）。删掉这条指令，冲突 PR 会静默留在合并队列里等人；用 lint 守住，
+// 回归即红。三个标记共同构成这条规则：指令本身 + mergeable 检查 + MERGEABLE 门。
+const agentsSrc = readFileSync(join(ROOT, "fleet", "agents.js"), "utf8");
+const LUBAN_PR_CONFLICT_MARKERS = [
+  [/开 PR 前必须解决冲突/, "conflict-resolution instruction"],
+  [/mergeable/, "mergeable check"],
+  [/MERGEABLE/, "MERGEABLE gate"],
+];
+for (const [re, label] of LUBAN_PR_CONFLICT_MARKERS) {
+  if (!re.test(agentsSrc))
+    fail("fleet-pr", `fleet/agents.js missing ${label} (鲁班 must resolve conflicts before opening PR)`);
+}
+
 // ----------------------------------------------------------------- report
 if (failures.length) {
   const byGroup = new Map();
