@@ -13,6 +13,7 @@ import { createFleetTools } from "../fleet/tools.js";
 import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE, PSTACK_AMBITION_BLOCK } from "../fleet/agents.js";
 import { FLEET_ROLE_METADATA } from "../fleet/metadata.js";
 import { recoverQueue } from "../fleet/recover.js";
+import { buildFleetSkillsCommands, fleetSkillsPath } from "./fleetSkills.js";
 
 function skillBody(root, relPath) {
   return splitFrontmatter(readFileSync(join(root, relPath), "utf8")).body.trim();
@@ -74,6 +75,7 @@ export async function createPlugin(input, options = {}) {
   const store = createStore(options.stateFile);
   const models = readModels(options.modelsFile);
   const commands = buildCommands(manifest, root);
+  const fleetSkillCommands = buildFleetSkillsCommands(root);
   const agents = buildAgents(root, manifest, models, { nestedTasks: options.nestedTasks === true });
   const loop = createLoop({ store, client: input.client, directory: input.directory });
   // A plugin restart must not lose an armed loop: resume the heartbeat so the
@@ -100,10 +102,15 @@ export async function createPlugin(input, options = {}) {
       cfg.skills = cfg.skills ?? {};
       const paths = new Set(cfg.skills.paths ?? []);
       paths.add(join(root, manifest.paths.skillsAuto));
+      paths.add(fleetSkillsPath(root));
       cfg.skills.paths = [...paths];
 
       cfg.command = cfg.command ?? {};
       for (const [name, def] of Object.entries(commands)) {
+        if (name in cfg.command) continue; // the user's own command wins
+        cfg.command[name] = def;
+      }
+      for (const [name, def] of Object.entries(fleetSkillCommands)) {
         if (name in cfg.command) continue; // the user's own command wins
         cfg.command[name] = def;
       }

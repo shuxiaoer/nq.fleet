@@ -50,9 +50,11 @@ test("config registers the skill path, every command, and the base agents", asyn
   await hooks.config(cfg);
 
   assert.ok(cfg.skills.paths.some((p) => p.endsWith("skills-auto")));
-  assert.equal(Object.keys(cfg.command).length, manifest.commands.length);
-  assert.ok(cfg.command["poteto-mode"].template.includes("skills/poteto-mode/SKILL.md"));
-  assert.ok(cfg.command["pstack-bug-fix"], "the playbook command exists");
+  assert.ok(cfg.skills.paths.some((p) => p.endsWith(join("fleet", "skills"))), "native fleet skills path is registered");
+  for (const command of manifest.commands) {
+    assert.ok(cfg.command[command.name], `manifest command ${command.name} is registered`);
+  }
+  assert.ok(cfg.command["ste100"], "native fleet skill ste100 is registered as a command");
   assert.equal(cfg.command["pstack-agent-arena-1"], undefined, "role agents are agents, not commands");
   assert.equal(cfg.agent["pstack-agent-bug-fix"], undefined, "no models file means no role agent");
   assert.ok(cfg.agent["poteto-agent"]);

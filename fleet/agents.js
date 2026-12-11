@@ -47,9 +47,9 @@ const ROLE_SKILLS = {
       "Altitude：不只清理——防复发；不只治理——让仓库自维持。\nDepth：用治理硬工具（历史搜索、漂移检测、声明式 lint），不是手工。",
   },
   moke: {
-    primary: ["ulw-plan", "ulw-execute", "unslop"],
+    primary: ["ulw-plan", "ulw-execute", "unslop", "ste100"],
     context:
-      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。",
+      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。给读者看的文字（洞察报告、公众号、文档）先过 ste100：一句一件事、操作句短、主动语态、一词一义；做不到 100% 时 ≥80% 即可，事实（数字/引文/✅⚠️ 标注）优先于规则。",
     ambition:
       "Altitude：不只写 spec——设计能自验证的变更（每个 requirement 有可执行 scenario）。\nDepth：用规格驱动硬方法（delta spec、可执行 scenario），不是散文。",
     deai:
