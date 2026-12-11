@@ -81,12 +81,13 @@
 PR 流程：
 1. 确认所有 commit 已落地（git log 检查）
 2. 推分支：git push -u origin auto/<task-slug>-<session-slug>-<YYYYMMDD-HHMM>
-3. 执行 gh pr create --base <session-base-branch> --head <branch>
+3. 开 PR 前解决冲突：git fetch origin <base> → git rebase origin/<base>（或 merge）→ gh pr view --json mergeable 确认 MERGEABLE；CONFLICTING 则当场解决再开/更新 PR
+4. 执行 gh pr create --base <session-base-branch> --head <branch>
    a. title: type(scope): subject
    b. body: Why/What changed/Scope/Tradeoffs/Blast Radius/Verification（空节省略）
    c. draft: false（ready for review）
-4. PR 开好后，自动通知 fleet-panguan（判官）做回执验证
-5. 等待判官 PASS → 报告给人类 → 人类决定合并
+5. PR 开好后，自动通知 fleet-panguan（判官）做回执验证
+6. 等待判官 PASS → 报告给人类 → 人类决定合并
 ```
 
 ### 2.5 自动监测机制：session.idle → 鲁班 PR 评估
