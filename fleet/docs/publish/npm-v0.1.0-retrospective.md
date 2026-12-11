@@ -50,7 +50,9 @@ integrity: sha512-JgbjICEBwbk88/2isXROK3gBdzjnt4VbBEP9JpPkZ9h12gyXcrZAQhMghxHf+J
 
 ## 后续版本：两条自动化路径
 
-### 路径 A：Trusted publishing（OIDC，推荐）
+**决策：采用路径 A（OIDC trusted publishing）作为后续版本的发布方式。** 路径 B 每版都要人工 approve，路径 A 一次配置、永久免人工；且 bypass token 正在被 npm 废弃，OIDC 是 npm 官方推荐的替代。
+
+### 路径 A：Trusted publishing（OIDC，采用）
 
 前置条件全部满足：node v26.7.0（≥22.14）、npm 11.19.0（≥11.5.1）、仓库 `shuxiaoer/nq.fleet`、
 包已在 npm 存在。
@@ -81,7 +83,9 @@ integrity: sha512-JgbjICEBwbk88/2isXROK3gBdzjnt4VbBEP9JpPkZ9h12gyXcrZAQhMghxHf+J
    注意：publisher 创建后必须在 **2 天内**完成第一次成功发布，否则过期。
 3. `git tag v0.2.0 && git push origin v0.2.0` → GitHub Actions 用 OIDC 自动发布，**不需要 token、不需要 2FA**。
 
-### 路径 B：Staged publishing + 浏览器 approve
+> 决策：**采用路径 A（OIDC trusted publishing）作为后续版本的发布方式**。理由：路径 B 每版都要人工 approve，而路径 A 一次配置、永久免人工；且 bypass token 正在被 npm 废弃，OIDC 是 npm 官方推荐的替代。前置条件全部满足（node v26.7、npm 11.19、仓库 `shuxiaoer/nq.fleet`、包已存在）。下一步是配置 publisher + 加 workflow 文件（见下）。
+
+### 路径 B：Staged publishing + 浏览器 approve（备选，不采用）
 
 如果暂时不想配 OIDC，后续版本继续走：
 
@@ -89,9 +93,11 @@ integrity: sha512-JgbjICEBwbk88/2isXROK3gBdzjnt4VbBEP9JpPkZ9h12gyXcrZAQhMghxHf+J
 2. 浏览器登录 npmjs.com → Staged Packages → Approve（security key）
 3. 缺点：每版都要人工点一次。
 
+> 已决定不采用此路径，保留作参考。
+
 ## 待清理
 
-- [ ] `npm deprecate nq.fleet@0.0.0-stage "placeholder superseded by 0.1.0"`（需浏览器 security key 认证，或 CLI `--otp` 用 TOTP——但本账号是 security key，只能浏览器点）。deprecate 后 versions 只剩 `0.1.0`。
+- [ ] `nq.fleet@0.0.0-stage` 占位版本待 deprecate。**手动步骤**：浏览器打开 https://www.npmjs.com/package/nq.fleet → 右侧 **Versions** 列表 → 找到 `0.0.0-stage` → 鼠标悬停 → 点出现的 **⋯** 菜单 → 选 **Deprecate** → 输入确认信息（如 "placeholder superseded by 0.1.0"）→ 提交。deprecate 后 versions 只剩 `0.1.0`，安装时不会再看到 0.0.0-stage 的警告。
 
 ## 来源
 
