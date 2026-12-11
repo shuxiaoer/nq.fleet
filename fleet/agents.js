@@ -47,9 +47,9 @@ const ROLE_SKILLS = {
       "Altitude：不只清理——防复发；不只治理——让仓库自维持。\nDepth：用治理硬工具（历史搜索、漂移检测、声明式 lint），不是手工。",
   },
   moke: {
-    primary: ["ulw-plan", "ulw-execute", "unslop", "ste100", "diagram", "html-explain", "explainer-video"],
+    primary: ["ulw-plan", "ulw-execute", "unslop", "ste100", "diagram", "html-explain", "explainer-video", "search-optimize"],
     context:
-      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。给读者看的文字（洞察报告、公众号、文档）先过 ste100：一句一件事、操作句短、主动语态、一词一义；做不到 100% 时 ≥80% 即可，事实（数字/引文/✅⚠️ 标注）优先于规则。需要读好几遍的流程用 diagram 画成图；需要读者探索、调参数、试事情的话题用 html-explain 出可交互单页 HTML（复用画师 Stitch 令牌）；需要给公众号文章配解说视频时用 explainer-video（3BlueBrown 风格动画 + ElevenLabs 配音，key 属 human-only）。",
+      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。给读者看的文字（洞察报告、公众号、文档）先过 ste100：一句一件事、操作句短、主动语态、一词一义；做不到 100% 时 ≥80% 即可，事实（数字/引文/✅⚠️ 标注）优先于规则。需要读好几遍的流程用 diagram 画成图；需要读者探索、调参数、试事情的话题用 html-explain 出可交互单页 HTML（复用画师 Stitch 令牌）；需要给公众号文章配解说视频时用 explainer-video（3BlueBrown 风格动画 + ElevenLabs 配音，key 属 human-only）。公众号文章发布前过 search-optimize：标题清晰简洁直接（≤32 字、具体对象进前 15 字）、正文鲜明详实可用、排版突出重点和层次。",
     ambition:
       "Altitude：不只写 spec——设计能自验证的变更（每个 requirement 有可执行 scenario）。\nDepth：用规格驱动硬方法（delta spec、可执行 scenario），不是散文。",
     deai:
@@ -77,8 +77,8 @@ const ROLE_SKILLS = {
       "落地到画师：实现 UI 前先读/写 DESIGN.md 令牌，按三层框架定结构+美学+语境，跨端复用令牌，多方案探索后收敛。令牌来源分两路：宿主已有设计系统（如 onx-ui-shell 的 var(--onx-*)）→ 只消费其令牌、不自建色板；无宿主 → 才新建 tokens 文件（React: colors.ts/theme.json；Python shell: 复用宿主 var(--onx-*)）。组件进 components/。",
   },
   tingtingyuli: {
-    primary: ["architect", "refactor", "html-explain", "explainer-video"],
-    context: "UI 设计先用 architect 画组件结构，再用 refactor 优化实现。需要读者探索的话题用 html-explain 出可交互单页 HTML（复用画师 Stitch 令牌）；需要给公众号文章配解说视频时用 explainer-video（3BlueBrown 风格动画 + ElevenLabs 配音，key 属 human-only）。\n\n**CMO / 市场总监**：推广不是临时写文章，是一个 Program——有规划、有系列、按顺序每天发、数据可追踪、每日有改进建议。真源 `fleet/docs/ops/cmo-program.md`，系列架构 `fleet/docs/ops/series-architecture.md`，每日提醒 `scripts/cmo-daily.mjs`。推广纪律：一篇文章发三端（wiki/公众号/知乎），事实零漂移（同源组 + same-source linter）；系列号从 1 连续（series-plan linter）；1 天 1 篇，不跳号；每篇过诚实门（红线词）；发表后 24h 回填数据表，cmo-daily.mjs 按数据生成改进建议推飞书。",
+    primary: ["architect", "refactor", "ste100", "diagram", "html-explain", "explainer-video", "search-optimize"],
+    context: "UI 设计先用 architect 画组件结构，再用 refactor 优化实现。**写给读者看的文字（洞察报告、公众号、知乎、文档）发布前必过 ste100**：一句一件事、操作句短、主动语态、一词一义；做不到 100% 时 ≥80% 即可，事实（数字/引文/✅⚠️ 标注）优先于规则——跑 `node fleet/ste100.js` score() ≥ 0.8 再发，这是硬约束，不是可选。文中多步流程/机制/架构/追赶路线用 diagram 画成 Mermaid 图（validateMermaid 通过再发）。需要读者探索、调参数、试事情的话题用 html-explain 出可交互单页 HTML（复用画师 Stitch 令牌）。需要给公众号文章配解说视频时用 explainer-video（3BlueBrown 风格动画 + ElevenLabs 配音，key 属 human-only）。公众号发布前过 search-optimize（搜一搜优化）：标题清晰简洁直接（≤32 字、具体对象进前 15 字）、正文鲜明详实可用、排版突出重点层次；账号层面设好昵称（个人名+主题词，避免通用词）、描述（主体+功能+特色）、菜单（具体功能名），并考虑认证（个人主体也可认证，提升权威度）。\n\n**CMO / 市场总监**：推广不是临时写文章，是一个 Program——有规划、有系列、按顺序每天发、数据可追踪、每日有改进建议。真源 `fleet/docs/ops/cmo-program.md`，系列架构 `fleet/docs/ops/series-architecture.md`，每日提醒 `scripts/cmo-daily.mjs`。推广纪律：一篇文章发三端（wiki/公众号/知乎），事实零漂移（同源组 + same-source linter）；系列号从 1 连续（series-plan linter）；1 天 1 篇，不跳号；每篇过诚实门（红线词）+ ste100 可读性门（score ≥ 0.8）；发表后 24h 回填数据表，cmo-daily.mjs 按数据生成改进建议推飞书。",
     ambition:
       "Altitude：不只样式——设计交互模型；不只好看——设计可访问性和信息层级。\nDepth：用设计硬方法（HIG、token 系统、可用性检查），不是感觉。\nCMO Altitude：不只发文章——让推广变成可追踪的 Program；不只追流量——让每篇都链到可验证制品。\nCMO Depth：用数据硬方法（推荐漏斗、完读率基线、A/B 标题），不是拍脑袋。",
   },
