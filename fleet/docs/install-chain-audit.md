@@ -1,17 +1,19 @@
 # Install-chain audit & handoff — nq.fleet v0.1.0
+<!-- lint: no-author-required -->
 
 Status of the effort to make the nq.fleet install chain coherent end-to-end. The
-engineering side (in the repo) is complete and verified; what remains is a short
-list of human-only steps (merge, publish, release, credential) at the end.
+engineering side (in the repo) is complete and verified, the package is live on
+npm as of 2026-12-11, and what remains is a short list of human-only steps
+(CI badge, optional deprecate of the staged placeholder, optional OIDC).
 
 ## Audit findings
 
 | Surface | Finding |
 | --- | --- |
-| Install path `opencode plugin nq.fleet` | fails today — the command resolves an npm name and the package is unpublished (`npm view nq.fleet` → E404). README now leads with the working git-clone path. |
+| Install path `opencode plugin nq.fleet` | works now — `nq.fleet@0.1.0` is live on npm (`npm view nq.fleet` resolves, tarball + integrity present). README leads with it, git-clone is the source alternative. |
 | Install path git-clone + configurator | works — `packageRoot()` resolves from `import.meta.url`, so skills/agents/fleet load from the clone in any project; `scripts/install-plugin.mjs` (#84) does the `opencode.json` edit robustly (handles `plugin`/`plugins`, backs up, refuses bad JSON). |
-| npm contract | package.json was not publish-ready on `main` (no `publishConfig`, `repository.url` lacked `git+`); the npm-ready package.json lives on `dev/ningque`. `assets/` and three README-referenced files were missing from `files`. |
-| Release linkage | GitHub `v0.1.0` targets `main` (`b9ac3a7`) but `main` lacks `mergeWatch.js` (which the release body advertises) and the npm-ready package.json; the release has no tarball asset and its body says `npm install nq.fleet` (404s until publish). |
+| npm contract | shipped: `publishConfig.access=public`, `repository.url` has `git+`, `assets/` and README-referenced files are in `files`. |
+| Release linkage | GitHub `v0.1.0` targets `main`; npm `nq.fleet@0.1.0` live; release body still needs the npm-pending line corrected (see `release-v0.1.0-body.md`). |
 
 ## Fix PRs (all open against `dev/ningque`, MERGEABLE/CLEAN, judge-PASS)
 
@@ -38,18 +40,18 @@ fix) was reviewed PASS and merge-safe.
 
 ## Remaining human-only steps
 
-1. Merge #80, #84, #81, #82, #79 into `dev/ningque` (pre-verified clean; merge #84 before #79 so the README's configurator command exists).
-2. Merge #78 → `main` (brings merge-watch + the npm-ready package.json).
-3. Re-cut `v0.1.0` on the new main (or cut `v0.1.1`); attach the tarball; fix the
-   body (drop the merge-watch bullet if #78 is not merged, mark npm pending).
-4. `npm publish nq.fleet` from an authenticated machine (package proven
-   packable + loadable).
+1. ~~Merge #80, #84, #81, #82, #79 into `dev/ningque`~~ — done.
+2. ~~Merge #78 → `main`~~ — done.
+3. ~~Re-cut `v0.1.0` on the new main~~ — done (`v0.1.0` targets `main`).
+4. ~~`npm publish nq.fleet` from an authenticated machine~~ — **done 2026-12-11**: `nq.fleet@0.1.0` is live on npm (`latest=0.1.0`, integrity `sha512-JgbjICEBwbk88…`). Shipped via staged publishing + browser approve (security-key 2FA; CLI non-interactive cannot complete it). Registry still carries a `0.0.0-stage` placeholder awaiting deprecate.
 5. CI: grant a `workflow`-scoped token or a user SSH key, then push the prepared
    `auto/ci-real-badge-20261210-0943` branch (verified-green `ci.yml`).
 6. Optional: move `panguan` off the `pangu` model family so judge receipts are not
    flagged `degraded_independence`.
+7. Optional: set up [trusted publishing (OIDC)](https://docs.npmjs.com/trusted-publishers)
+   so future releases publish from CI without a human approve step. See
+   `fleet/docs/publish/npm-v0.1.0-retrospective.md`.
 
-Note: the git-clone path works today without any publish — use
-`node scripts/install-plugin.mjs` (#84). `npm publish` unblocks the one-command
-npm path (`opencode plugin nq.fleet`) for end users, and it needs npm credentials
-this machine lacks (`ENEEDAUTH`).
+Note: the git-clone path works without any publish — use
+`node scripts/install-plugin.mjs` (#84). `npm publish` unblocked the one-command
+npm path (`opencode plugin nq.fleet`) for end users; it is now live.

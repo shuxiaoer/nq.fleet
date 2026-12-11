@@ -10,6 +10,7 @@
 //
 // 环境: FEISHU_WEBHOOK_URL / FEISHU_AT_OPEN_ID / FEISHU_AT_NAME / FEISHU_AT_ALL
 //       ONX_FLEET_ROOT (默认 cwd，指向要扫描的 gh 仓库目录)
+//       ONX_FLEET_ROOTS (逗号分隔，多仓扫描；缺省回退 ONX_FLEET_ROOT)
 
 import { mkdirSync, writeFileSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -21,17 +22,26 @@ function outDir() {
   return join(process.env.HOME ?? ".", ".ontonexus-auto");
 }
 
-export async function runSentinel({ root = process.env.ONX_FLEET_ROOT ?? ".", env = process.env, nowSec, ackPath, collectImpl, fetchFn } = {}) {
+function sentinelRoots() {
+  const list = String(process.env.ONX_FLEET_ROOTS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return list.length ? list : [process.env.ONX_FLEET_ROOT ?? "."];
+}
+
+export async function runSentinel({ root = process.env.ONX_FLEET_ROOT ?? ".", roots = null, env = process.env, nowSec, ackPath, collectImpl, fetchFn } = {}) {
+  const targets = Array.isArray(roots) && roots.length ? roots : [root];
   const checks = [];
 
-  const backlog = ghAutoPrCount(root);
+  const backlog = ghAutoPrCount(targets[0]);
   checks.push({
     name: "auto_backlog",
     status: backlog == null ? "UNKNOWN" : backlog > MAX_BACKLOG ? "ALERT" : "OK",
     detail: backlog == null ? "gh unavailable" : `${backlog} open auto/* PRs (max ${MAX_BACKLOG})`,
   });
 
-  const merge = await runMergeWatch({ root, env, nowSec, ackPath, collectImpl, fetchFn });
+  const merge = await runMergeWatch({ roots: targets, env, nowSec, ackPath, collectImpl, fetchFn });
   checks.push({ name: "merge_watch", status: merge.status, detail: merge.detail });
 
   const alerts = checks.filter((c) => c.status === "ALERT" || c.status === "UNKNOWN");
@@ -53,7 +63,7 @@ function main() {
     // log 不存在则跳过
   }
   const dry = ["1", "true", "yes", "on"].includes(String(process.env.MERGE_WATCH_DRY_RUN ?? "").trim().toLowerCase());
-  runSentinel({ env: { ...process.env, FEISHU_WEBHOOK_URL: dry ? "" : process.env.FEISHU_WEBHOOK_URL } })
+  runSentinel({ roots: sentinelRoots(), env: { ...process.env, FEISHU_WEBHOOK_URL: dry ? "" : process.env.FEISHU_WEBHOOK_URL } })
     .then((payload) => {
       // dry-run 时仍走推送构造但不发（runMergeWatch 内 webhook 空 -> 记 reason）。
       const at = new Date().toISOString();

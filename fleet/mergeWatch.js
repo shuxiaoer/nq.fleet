@@ -120,6 +120,7 @@ export async function pushMergeNeeded(text, { webhook, fetchFn = fetch, dryRun =
 // 一轮 merge-watch：收集 → 计划 → 推送 → 落台账。返回可打印摘要。
 export async function runMergeWatch({
   root = ".",
+  roots = null,
   env = process.env,
   fetchFn = fetch,
   dryRun = false,
@@ -132,7 +133,8 @@ export async function runMergeWatch({
   for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
     if (entry?.last_mergeable) sticky[num] = String(entry.last_mergeable);
   }
-  const { prs: needed, ok } = await collectImpl({ repo: root, sticky });
+  const targets = Array.isArray(roots) && roots.length ? roots : [root];
+  const { prs: needed, ok } = await collectImpl({ repos: targets, sticky });
   const { prs, pushed } = planMergePush(needed, ledger, nowSec, ok);
 
   if (!needed.length) {
@@ -172,16 +174,23 @@ export async function runMergeWatch({
 
 // 供 sentinel 复用的 gh 计数（与 ontonexus _gh_auto_prs 同口径：只数 auto/*）。
 export function ghAutoPrCount(repo = ".") {
-  const proc = spawnSync("gh", ["pr", "list", "--state", "open", "--limit", "100", "--json", "headRefName"], {
-    cwd: repo,
-    encoding: "utf8",
-    timeout: 30000,
-  });
-  if (proc.error || proc.status !== 0) return null;
-  try {
-    const prs = JSON.parse(proc.stdout ?? "[]");
-    return prs.filter((p) => String(p?.headRefName ?? "").startsWith("auto/")).length;
-  } catch {
-    return null;
+  const targets = Array.isArray(repo) ? repo : [repo];
+  let total = 0;
+  let anyOk = false;
+  for (const target of targets) {
+    const proc = spawnSync("gh", ["pr", "list", "--state", "open", "--limit", "100", "--json", "headRefName"], {
+      cwd: target,
+      encoding: "utf8",
+      timeout: 30000,
+    });
+    if (proc.error || proc.status !== 0) continue;
+    anyOk = true;
+    try {
+      const prs = JSON.parse(proc.stdout ?? "[]");
+      total += prs.filter((p) => String(p?.headRefName ?? "").startsWith("auto/")).length;
+    } catch {
+      // 0 from a repo whose stdout failed to parse
+    }
   }
+  return anyOk ? total : null;
 }

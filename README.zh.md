@@ -1,7 +1,7 @@
 # nq.fleet
 
 [![CI](https://img.shields.io/badge/CI-pending-lightgrey)](https://github.com/shuxiaoer/nq.fleet/actions)
-[![npm v0.1.0（待发布）](https://img.shields.io/badge/npm-v0.1.0%20pending_publish-orange)](https://github.com/shuxiaoer/nq.fleet/releases/tag/v0.1.0)
+[![npm v0.1.0](https://img.shields.io/badge/npm-v0.1.0-blue)](https://www.npmjs.com/package/nq.fleet)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/shuxiaoer/nq.fleet?style=social)](https://github.com/shuxiaoer/nq.fleet/stargazers)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
@@ -76,22 +76,22 @@ nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈�
 
 ## 快速开始
 
-**1. 安装。** 两条路径。从源码安装：clone 仓库、安装依赖，然后运行配置器，它会把入口文件写入 opencode：
+**1. 安装。** 两条路径。包已发布到 npm，一条命令即可：
+
+```bash
+opencode plugin nq.fleet
+```
+
+从源码安装（想跑 checkout，或包发布前）则：clone 仓库、安装依赖，然后运行配置器，它会把入口文件写入 opencode：
 
 ```bash
 git clone https://github.com/shuxiaoer/nq.fleet
 cd nq.fleet && npm install
 node scripts/install-plugin.mjs            # 当前项目的 opencode.json
-node scripts/install-plugin.mjs --global   # 所有项目（~/.config/opencode/opencode.json）
+node scripts/install-plugin.mjs --global   # 所有项目 (~/.config/opencode/opencode.json)
 ```
 
 配置器写入绝对 `file://` 条目（opencode 加载器接受的格式），先备份 `opencode.json` 为 `.bak`，可重复运行。也可以手动添加：在 `opencode.json` 中加入 `"plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]`（读取 `plugins` 键的构建版本用 `plugins`）。修改后重启 opencode。
-
-包发布到 npm 后，一条命令即可：
-
-```bash
-opencode plugin nq.fleet
-```
 
 **2. 映射模型到角色（一次）。** 在 opencode TUI 中运行 `/setup-pstack`。它列出 `opencode models` 输出的模型，让你选预算，写入 `~/.config/opencode/pstack-models.json`。未配置的角色运行在父会话的模型上。
 
