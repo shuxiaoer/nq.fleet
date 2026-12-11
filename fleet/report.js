@@ -172,48 +172,53 @@ function ghPrMergeable(number, tries = 3) {
   return "UNKNOWN";
 }
 
-export function collectMergeNeeded({ repo = ".", sticky = {} } = {}) {
-  const proc = spawnSync(
-    "gh",
-    [
-      "pr", "list", "--state", "open", "--limit", "100",
-      "--json", "number,title,headRefName,baseRefName,mergeable,createdAt,updatedAt,isDraft",
-    ],
-    { cwd: repo, encoding: "utf8", timeout: 30000 },
-  );
-  // ok=false 表示 gh 不可用/失败（调用方据此**不剪除台账**，避免 gh 抖动丢跟踪）。
-  if (proc.error || proc.status !== 0) return { prs: [], ok: false };
-  let raw;
-  try {
-    raw = JSON.parse(proc.stdout ?? "[]");
-  } catch {
-    return { prs: [], ok: false };
-  }
+export function collectMergeNeeded({ repo = ".", repos = null, sticky = {} } = {}) {
+  const targets = Array.isArray(repos) && repos.length ? repos : [repo];
   const now = Date.now();
   const needed = [];
-  for (const pr of Array.isArray(raw) ? raw : []) {
-    if (!pr || typeof pr !== "object") continue;
-    const branch = String(pr.headRefName ?? "");
-    if (MERGE_SKIP_BRANCH_PREFIXES.some((p) => branch.startsWith(p))) continue;
-    if (pr.isDraft) continue;
-    let mergeable = String(pr.mergeable ?? "").toUpperCase();
-    if (mergeable === "UNKNOWN") mergeable = ghPrMergeable(pr.number);
-    if (mergeable === "UNKNOWN") {
-      mergeable = String(sticky[String(pr.number)] ?? "UNKNOWN").toUpperCase();
+  for (const target of targets) {
+    const proc = spawnSync(
+      "gh",
+      [
+        "pr", "list", "--state", "open", "--limit", "100",
+        "--json", "number,title,headRefName,baseRefName,mergeable,createdAt,updatedAt,isDraft,url",
+      ],
+      { cwd: target, encoding: "utf8", timeout: 30000 },
+    );
+    // ok=false 表示 gh 不可用/失败（调用方据此**不剪除台账**，避免 gh 抖动丢跟踪）。
+    if (proc.error || proc.status !== 0) continue;
+    let raw;
+    try {
+      raw = JSON.parse(proc.stdout ?? "[]");
+    } catch {
+      continue;
     }
-    let priority;
-    if (mergeable === "CONFLICTING") priority = "BLOCKED";
-    else if (mergeable === "MERGEABLE") priority = "READY";
-    else continue;
-    needed.push({
-      number: pr.number,
-      title: String(pr.title ?? ""),
-      branch,
-      base: String(pr.baseRefName ?? ""),
-      mergeable,
-      priority,
-      age_hours: ageHours(pr.createdAt, now),
-    });
+    for (const pr of Array.isArray(raw) ? raw : []) {
+      if (!pr || typeof pr !== "object") continue;
+      const branch = String(pr.headRefName ?? "");
+      if (MERGE_SKIP_BRANCH_PREFIXES.some((p) => branch.startsWith(p))) continue;
+      if (pr.isDraft) continue;
+      let mergeable = String(pr.mergeable ?? "").toUpperCase();
+      if (mergeable === "UNKNOWN") mergeable = ghPrMergeable(pr.number);
+      if (mergeable === "UNKNOWN") {
+        mergeable = String(sticky[String(pr.number)] ?? "UNKNOWN").toUpperCase();
+      }
+      let priority;
+      if (mergeable === "CONFLICTING") priority = "BLOCKED";
+      else if (mergeable === "MERGEABLE") priority = "READY";
+      else continue;
+      needed.push({
+        number: pr.number,
+        title: String(pr.title ?? ""),
+        branch,
+        base: String(pr.baseRefName ?? ""),
+        repo: target,
+        url: String(pr.url ?? ""),
+        mergeable,
+        priority,
+        age_hours: ageHours(pr.createdAt, now),
+      });
+    }
   }
   needed.sort((a, b) => {
     const pa = a.priority === "BLOCKED" ? 0 : 1;
@@ -243,10 +248,12 @@ export function buildMergeDigest(mergeNeeded) {
   const lines = ["【待你合并 · 编队】"];
   for (const pr of mergeNeeded) {
     const age = Number(pr.age_hours ?? 0);
+    const url = String(pr.url ?? "").trim();
+    const link = url ? ` <${url}|详情>` : "";
     if (pr.priority === "BLOCKED") {
-      lines.push(`⚠️ #${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age.toFixed(0)}h`);
+      lines.push(`⚠️ #${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age.toFixed(0)}h${link}`);
     } else {
-      lines.push(`✅ #${pr.number} [${pr.branch}] 可合并 — 已等 ${age.toFixed(0)}h`);
+      lines.push(`✅ #${pr.number} [${pr.branch}] 可合并 — 已等 ${age.toFixed(0)}h${link}`);
     }
   }
   lines.push("合并后自动销账；未合并会按退避提醒。");

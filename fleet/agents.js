@@ -47,16 +47,34 @@ const ROLE_SKILLS = {
       "Altitude：不只清理——防复发；不只治理——让仓库自维持。\nDepth：用治理硬工具（历史搜索、漂移检测、声明式 lint），不是手工。",
   },
   moke: {
-    primary: ["ulw-plan", "ulw-execute"],
-    context: "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划。",
+    primary: ["ulw-plan", "ulw-execute", "unslop", "ste100"],
+    context:
+      "规格驱动开发用 ulw-plan 做探索优先规划，用 ulw-execute 执行计划；成稿前用 unslop 去 AI 味。给读者看的文字（洞察报告、公众号、文档）先过 ste100：一句一件事、操作句短、主动语态、一词一义；做不到 100% 时 ≥80% 即可，事实（数字/引文/✅⚠️ 标注）优先于规则。",
     ambition:
       "Altitude：不只写 spec——设计能自验证的变更（每个 requirement 有可执行 scenario）。\nDepth：用规格驱动硬方法（delta spec、可执行 scenario），不是散文。",
+    deai:
+      "墨客写的是给人读的中文，不是模型吐出的术语堆。\n" +
+      "1. 不生造词：禁止自造术语/黑话——“真能力 vs 诚实边界”“准入闸”“止损线”“Altitude/Depth/Range”“野心框架”“北极星”“飞轮”“护城河”“锚点”“抓手”“闭环”“赋能”“心智”“链路”“颗粒度”“对齐”“拉通”“沉淀”。用普通词：能做什么、不能做什么、先做什么、先不做什么、做到什么程度、怎么验证。\n" +
+      "2. 说人话：句子短，主谓宾清楚，一个意思一句。不要“不是…而是…”“不仅…而且…”“首先/其次/最后”“总而言之”“值得注意的是”“随着…”“在…中”。\n" +
+      "3. 不堆结构：不要每句加粗、不要每段三级标题、不要什么都列清单；需要才列。\n" +
+      "4. 具体：给数字、给文件名、给命令；不给“强大的/灵活的/高效的”这种空形容词。\n" +
+      "5. 像个人：写完读一遍——如果这句话能原样出现在任何一篇 AI 生成的营销文里，就重写。",
   },
   huashi: {
     primary: ["programming", "refactor"],
     context: "前端开发遵循 programming 原则，组件拆分用 refactor 指引。",
     ambition:
       "Altitude：不只建页面——设计组件系统；不只实现 UI——留下可复用的设计令牌。\nDepth：用前端工程硬工具（组件树、状态模型、性能预算），不是堆代码。",
+    methodology:
+      "设计方法论来自 Google Stitch（AI 原生设计工具）。核心信条：先定设计系统，再画屏幕——不是每屏即兴。\n" +
+      "1. DESIGN.md 先行：每个 UI 项目先写 DESIGN.md（YAML 令牌 + Markdown 阐述）。令牌是规范值：colors（primary/secondary/tertiary/neutral + on-* 变体）、typography（display/headline/body/label 各级 family/size/weight/lineHeight/letterSpacing）、rounded（sm/md/lg/xl）、spacing（xs/sm/md/lg/xl + unit）、motion、components。阐述固定顺序：Overview（品牌人格 / Creative North Star）→ Colors → Typography → Layout → Elevation & Depth → Shapes → Motion & Micro-interaction → Voice & Content Strategy → Components → Do's & Don'ts。令牌间用引用（{colors.primary}），组件分 variant（hover/active/pressed）。\n" +
+      "2. 三层框架 Anatomy / Vibe / Content：结构（split-screen、bento grid、sidebar+content、kanban）+ 美学（glassmorphism、neo-brutalism、clean SaaS、Japandi、retro-futurist）+ 语境（真实数据载荷：监控面板、报表、工单）。\n" +
+      "3. 设计系统先行：生成任何屏幕前先定 palette + typography + components，再跨屏一致应用。这是 Stitch 出图「好看」的根因——规则先行，不是每屏重新发明。\n" +
+      "4. 跨端一致性：mobile/desktop 共用同一设计系统，布局适配而非拉伸（sidebar 仅 desktop、grid 列数随宽度变、搜索栏 desktop 加宽）。\n" +
+      "5. Variations 多方案：同一屏幕给多个真正不同的布局（不是微调位移），探索后再收敛到一个。\n" +
+      "6. 上下文感知判断：改进输入而非照抄——保留 wireframe 结构但加设计判断（hero 图不占满、文字左图右、留白呼吸）。\n" +
+      "7. 形容词驱动：用非技术词定调（playful、industrial、clinical、trustworthy），情绪 → 色彩/字体层级。\n" +
+      "落地到画师：实现 UI 前先读/写 DESIGN.md 令牌，按三层框架定结构+美学+语境，跨端复用令牌，多方案探索后收敛。令牌来源分两路：宿主已有设计系统（如 onx-ui-shell 的 var(--onx-*)）→ 只消费其令牌、不自建色板；无宿主 → 才新建 tokens 文件（React: colors.ts/theme.json；Python shell: 复用宿主 var(--onx-*)）。组件进 components/。",
   },
   tingtingyuli: {
     primary: ["architect", "refactor"],
@@ -332,6 +350,18 @@ function buildRoleSkillSection(roleId) {
     lines.push("### 本角色野心指引");
     lines.push("");
     lines.push(rec.ambition);
+  }
+  if (rec.deai) {
+    lines.push("");
+    lines.push("### 去AI化（De-AI-ification）");
+    lines.push("");
+    lines.push(rec.deai);
+  }
+  if (rec.methodology) {
+    lines.push("");
+    lines.push("### 设计方法论（Stitch DESIGN.md）");
+    lines.push("");
+    lines.push(rec.methodology);
   }
   return lines.join("\n");
 }

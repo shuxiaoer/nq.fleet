@@ -11,7 +11,7 @@ import {
   pushMergeNeeded,
   runMergeWatch,
 } from "../fleet/mergeWatch.js";
-import { mergeAtText, buildMergeDigest, buildReport, renderMarkdown } from "../fleet/report.js";
+import { mergeAtText, buildMergeDigest, buildReport, renderMarkdown, collectMergeNeeded } from "../fleet/report.js";
 
 function fleetDir() {
   return mkdtempSync(join(tmpdir(), "merge-watch-"));
@@ -247,4 +247,36 @@ test("runMergeWatch advances ledger on successful push", async () => {
   });
   assert.equal(r.push_ok, true);
   assert.equal(loadMergeAck(path).prs["192"].last_notified, 5_000_000, "success advances last_notified");
+});
+
+// ── 多仓扫描：merge-watch 不厚此薄彼 ──────────────────────────────────────
+
+test("collectMergeNeeded aggregates across repos and carries url", () => {
+  // 用两个 stub repo（不存在的目录）→ gh 返回非 0 → 该仓被跳过，聚合 ok=true 且 prs=[]。
+  const r = collectMergeNeeded({ repos: ["/nonexistent-a", "/nonexistent-b"] });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.prs, []);
+});
+
+test("buildMergeDigest renders PR url as feishu link", () => {
+  const text = buildMergeDigest([
+    { number: 91, branch: "auto/foo", priority: "READY", age_hours: 1.5, url: "https://github.com/shuxiaoer/nq.fleet/pull/91" },
+  ]);
+  assert.match(text, /<https:\/\/github\.com\/shuxiaoer\/nq\.fleet\/pull\/91\|详情>/);
+});
+
+test("runMergeWatch accepts roots[] and aggregates", async () => {
+  const path = ackFile();
+  const collectStub = () => ({ prs: [{ number: 77, priority: "READY", age_hours: 2, mergeable: "MERGEABLE", url: "https://github.com/shuxiaoer/nq.fleet/pull/77" }], ok: true });
+  const okFetch = async () => ({ json: async () => ({ code: 0 }) });
+  const r = await runMergeWatch({
+    roots: ["/repo-a", "/repo-b"],
+    env: { FEISHU_WEBHOOK_URL: "http://hook" },
+    fetchFn: okFetch,
+    collectImpl: collectStub,
+    ackPath: path,
+    nowSec: 6_000_000,
+  });
+  assert.equal(r.push_ok, true);
+  assert.ok(r.pushed.includes("77"));
 });

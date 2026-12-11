@@ -50,9 +50,11 @@ test("config registers the skill path, every command, and the base agents", asyn
   await hooks.config(cfg);
 
   assert.ok(cfg.skills.paths.some((p) => p.endsWith("skills-auto")));
-  assert.equal(Object.keys(cfg.command).length, manifest.commands.length);
-  assert.ok(cfg.command["poteto-mode"].template.includes("skills/poteto-mode/SKILL.md"));
-  assert.ok(cfg.command["pstack-bug-fix"], "the playbook command exists");
+  assert.ok(cfg.skills.paths.some((p) => p.endsWith(join("fleet", "skills"))), "native fleet skills path is registered");
+  for (const command of manifest.commands) {
+    assert.ok(cfg.command[command.name], `manifest command ${command.name} is registered`);
+  }
+  assert.ok(cfg.command["ste100"], "native fleet skill ste100 is registered as a command");
   assert.equal(cfg.command["pstack-agent-arena-1"], undefined, "role agents are agents, not commands");
   assert.equal(cfg.agent["pstack-agent-bug-fix"], undefined, "no models file means no role agent");
   assert.ok(cfg.agent["poteto-agent"]);
@@ -169,6 +171,27 @@ test("a task to a pstack agent gets the worker rule and the skill path", async (
   const general = { args: { subagent_type: "general", prompt: "do the thing" } };
   await hooks["tool.execute.before"]({ tool: "task", sessionID: "s1", callID: "c2" }, general);
   assert.equal(general.args.prompt, "do the thing");
+});
+
+test("a task to a Fleet role gets the role prompt injected (oh-my-openagent omits agent)", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const output = { args: { subagent_type: "fleet-moke", prompt: "write the docs" } };
+  await hooks["tool.execute.before"]({ tool: "task", sessionID: "s1", callID: "c3" }, output);
+  // oh-my-openagent's session.create omits `agent`, so the subagent would run as
+  // opencode's default agent and lose the 墨客 persona. The hook must inject the
+  // role's full prompt into the task prompt to restore it.
+  assert.match(output.args.prompt, /你是 Fleet 角色 \*\*墨客\*\*/, "fleet-moke persona injected");
+  assert.match(output.args.prompt, /## 决策权（Decision Rights）/, "decision rights injected");
+  assert.match(output.args.prompt, /## 野心框架（Ambition Framework）/, "ambition framework injected");
+  assert.match(output.args.prompt, /### 本角色推荐 skill/, "role skill section injected");
+  assert.match(output.args.prompt, /去AI化（De-AI-ification）/, "moke de-AI persona injected");
+  assert.match(output.args.prompt, /write the docs/, "original task prompt preserved");
+  assert.ok(
+    output.args.prompt.indexOf("你是 Fleet 角色") < output.args.prompt.indexOf("write the docs"),
+    "the role prompt is prepended, not appended",
+  );
 });
 
 test("pstack-loop rewrites the prompt with the parsed phrase, cap, and goal", async () => {
