@@ -1,7 +1,7 @@
 # nq.fleet
 
 [![CI](https://img.shields.io/badge/CI-pending-lightgrey)](https://github.com/shuxiaoer/nq.fleet/actions)
-[![npm v0.1.0 (pending publish)](https://img.shields.io/badge/npm-v0.1.0%20pending_publish-orange)](https://github.com/shuxiaoer/nq.fleet/releases/tag/v0.1.0)
+[![npm v0.1.0](https://img.shields.io/badge/npm-v0.1.0-blue)](https://www.npmjs.com/package/nq.fleet)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/shuxiaoer/nq.fleet?style=social)](https://github.com/shuxiaoer/nq.fleet/stargazers)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
@@ -81,7 +81,13 @@ Each role's prompt is built from its persona and permission boundary in `fleet.y
 
 ## Quick Start
 
-**1. Install.** Two paths. From a checkout, clone the repo, install deps, and run the configurator, which points opencode at the entry file for you:
+**1. Install.** Two paths. The package is on npm, so one command installs it:
+
+```bash
+opencode plugin nq.fleet
+```
+
+To install from source instead (to run a checkout, or before the package existed), clone the repo, install deps, and run the configurator, which points opencode at the entry file for you:
 
 ```bash
 git clone https://github.com/shuxiaoer/nq.fleet
@@ -91,12 +97,6 @@ node scripts/install-plugin.mjs --global   # every project (~/.config/opencode/o
 ```
 
 The configurator writes an absolute `file://` entry (the form opencode's loader accepts), backs up `opencode.json` to `.bak`, and is safe to re-run. To wire it by hand instead, add `"plugin": ["file:///absolute/path/to/nq.fleet/src/plugin.js"]` to `opencode.json` (or `plugins` for builds that read that key). Restart opencode after changing the file.
-
-Once the package is on npm, one command does it instead:
-
-```bash
-opencode plugin nq.fleet
-```
 
 **2. Map models to roles (once).** Run `/setup-pstack` in the opencode TUI. It lists the models `opencode models` prints, asks for a budget, and writes `~/.config/opencode/pstack-models.json`. Any role you leave out runs on the parent chat's model.
 

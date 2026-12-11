@@ -1,7 +1,8 @@
-# Release v0.1.0 — corrected body (pending merge/publish)
+# Release v0.1.0 — corrected body
+<!-- lint: no-author-required -->
 
-Apply after #78 and the install-chain fix PRs (#79–#84) are merged to `main`.
-Editing a GitHub Release is a human-only action; this file is the copy-paste source.
+npm v0.1.0 is live (published 2026-12-11). This file is the GitHub Release body
+source; editing a GitHub Release is a human-only action.
 
 ## Corrected release body
 
@@ -15,7 +16,14 @@ First release of nq.fleet — AI Fleet governance plugin for opencode.
 - 116 tests, smoke source + tarball green
 
 ## Install
-npm publish is pending. Until then, install from source:
+
+Published on npm. One command:
+
+```bash
+opencode plugin nq.fleet
+```
+
+From source:
 
 ```bash
 git clone https://github.com/shuxiaoer/nq.fleet
@@ -24,11 +32,12 @@ node scripts/install-plugin.mjs            # this project
 node scripts/install-plugin.mjs --global   # all projects
 ```
 
-Then restart opencode. Once published, one command: `opencode plugin nq.fleet`.
+Then restart opencode.
 
 ## Re-cut / release commands (human-only)
 
-After #78 and the fix PRs are on `main`:
+`v0.1.0` is already cut on `main` and npm `nq.fleet@0.1.0` is live. To re-cut or
+attach the tarball:
 
 ```bash
 git fetch origin
