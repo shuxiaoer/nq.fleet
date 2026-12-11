@@ -1,6 +1,6 @@
 {
   "name": "nq.fleet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lauren Tan's pstack as an opencode plugin with AI Fleet governance: 60 skills, 22 playbooks, 10 Fleet roles with personas, permissions, and evidence-backed verification.",
   "type": "module",
   "main": "./src/plugin.js",
