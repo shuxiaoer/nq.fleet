@@ -23,13 +23,37 @@ Apply the ASD-STE100 (Aerospace Simplified Technical English) rules to reader-fa
 - Rewrite, do not just annotate. Output the cleaned text, not a list of complaints.
 - Keep the source's structure (headings, tables, ✅/⚠️ marks) unless the structure itself breaks a rule.
 
-## Before / after
+## Measure it (do not eyeball)
 
-Before (two ideas, passive, 34 words):
+Run the deterministic checker and report the number. It scores any text against the rules (one idea per sentence, short operation sentences, active voice) and returns a coverage in `[0, 1]`.
+
+```bash
+node --input-type=module -e "import('./fleet/ste100.js').then(m=>{const r=m.score(process.argv[1]);console.log('coverage',r.coverage,'| issues',r.issues.length)})" "<text to grade>"
+```
+
+Or from a file:
+
+```bash
+node --input-type=module -e "import('node:fs').then(f=>import('./fleet/ste100.js')).then(([fs,m])=>{const t=fs.readFileSync('<path>','utf8');const r=m.score(t);console.log('coverage',r.coverage);for(const i of r.issues)console.log(i.issues.join('+'),'-',i.sentence.slice(0,40))})"
+```
+
+Aim for `coverage >= 0.8`. If it is below, split the flagged sentences (multi-idea), switch passive to active, and shorten over-length sentences. The checker is the proof; your eye is not.
+
+## Before / after (English)
+
+Before (two ideas, passive, 27 words):
 > "The receipt, which is signed by the judge after the author commits the code, is then stored in the ledger so that it can be verified offline."
 
 After (one idea per sentence, active, short):
 > "The author commits the code. The judge signs the receipt. The ledger stores the receipt. A reader can verify the receipt offline."
+
+## Before / after (Chinese, 中文)
+
+改写前（一句多事实，被动，长句）：
+> "回执由判官在作者提交代码后签名，随后被存入账本，以便离线验证。"
+
+改写后（一句一件事，主动，短句）：
+> "作者提交代码。判官签名回执。账本保存回执。读者可以离线验证回执。"
 
 ## What this skill does not do
 
