@@ -93,6 +93,17 @@ services. Semantics are ported from the ontonexus Python fleet modules.
 |---|---|---|---|
 | Governance tools | `fleet/tools.js` | shipped | `createFleetTools` exposes ten tools: `fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`, `fleet_judge`, `fleet_queue`, `fleet_waves`, `fleet_precheck`, `fleet_checkpoint`. |
 
+### 1.10 AI explanation levels (Karpathy 4-level model)
+
+| Feature | File | Status | What it does |
+|---|---|---|---|
+| STE100 checker (L1) | `fleet/ste100.js` | shipped | Deterministic, dependency-free readability checker: `splitSentences`, `passiveVoice`, `multiIdea`, `ruleCoverage`, `score`. Grades text against ASD-STE100 rules (one idea per sentence, short operation sentences, active voice); quotes/citations exempt. Palantir original 0.82 vs rewrite 1.00. |
+| STE100 skill (L1) | `fleet/skills/ste100/SKILL.md` | shipped | The STE100 rule set + Measure-it command + bilingual before/after; auto-registers as `/ste100`. |
+| Diagram skill (L2) | `fleet/skills/diagram/SKILL.md` + `fleet/diagram.js` | shipped | Structure → diagram decision table + Mermaid validator (`pickDiagramType`, `validateMermaid`); turns a multi-read flow into a glanceable diagram. |
+| HTML explain skill (L3) | `fleet/skills/html-explain/SKILL.md` | shipped | Self-contained interactive single-file HTML explainer (Stitch tokens, WCAG 2.2 AA, no CDN); layout-pattern table + a11y checklist. |
+| Explainer video skill (L4) | `fleet/skills/explainer-video/SKILL.md` | shipped | 3Blue1Brown-style script + storyboard + render pipeline + no-key fallback; voice render is human-only. |
+| Native skill loader | `src/fleetSkills.js` | shipped | `buildFleetSkillsCommands(root)` scans `fleet/skills/*/SKILL.md` and registers each as a `/<name>` command; wired in `src/index.js`. |
+
 ## 2. Plugin layer — hooks & tools (`src/`)
 
 The plugin is the only code that knows about both the Fleet engine and the pstack capability
@@ -151,9 +162,9 @@ deterministic with injected I/O for tests, and take the project directory as a p
 | Surface | Count | Source |
 |---|---|---|
 | Fleet roles | 10 | `fleet/fleet.yaml` |
-| Skills | 60 (24 `principle-*`) | `manifest.json` |
+| Skills | 60 (24 `principle-*`) + 4 native (`fleet/skills/`) | `manifest.json` + `fleet/skills/` |
 | Playbooks | 22 | `manifest.json` |
-| Commands | 97 (60 skills + 22 playbooks + 15 plugin) | `manifest.json` |
+| Commands | 97 (60 skills + 22 playbooks + 15 plugin) + 4 native (`/ste100` `/diagram` `/html-explain` `/explainer-video`) | `manifest.json` + `src/fleetSkills.js` |
 | Base agents | 12 (10 Fleet + `poteto-agent` + `comment-sicko`) + model-role agents | `src/agents.js`, `fleet/agents.js` |
 | Tools | 15 (5 pstack + 10 fleet) | `src/tools.js`, `fleet/tools.js` |
 
