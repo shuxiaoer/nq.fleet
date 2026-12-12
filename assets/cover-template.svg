@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <!--
+    nq.fleet signature cover — series identifier.
+    Every article's cover uses this frame: the "fleet bridge" mark (10 role dots
+    orbiting a core), the series label, the issue number, the navy/purple/slate
+    brand palette on #060812. The per-article topic goes in the title slot.
+  -->
+  <rect width="1080" height="1080" fill="#060812"/>
+
+  <!-- orbit frame: 10 role dots around a core (the fleet) -->
+  <g>
+    <circle cx="540" cy="470" r="150" fill="none" stroke="#1d445b" stroke-width="2" opacity="0.55"/>
+    <circle cx="540" cy="470" r="150" fill="none" stroke="#484281" stroke-width="1" opacity="0.35"/>
+    <!-- core (the orchestrator) -->
+    <circle cx="540" cy="470" r="34" fill="#1d445b"/>
+    <circle cx="540" cy="470" r="34" fill="none" stroke="#f7faff" stroke-width="2" opacity="0.6"/>
+    <text x="540" y="482" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#f7faff">nq</text>
+    <!-- 10 role dots -->
+    <circle cx="540" cy="320" r="13" fill="#7fd1c0"/>
+    <circle cx="646" cy="366" r="13" fill="#7fd1c0"/>
+    <circle cx="706" cy="470" r="13" fill="#7fd1c0"/>
+    <circle cx="646" cy="574" r="13" fill="#7fd1c0"/>
+    <circle cx="540" cy="620" r="13" fill="#7fd1c0"/>
+    <circle cx="434" cy="574" r="13" fill="#7fd1c0"/>
+    <circle cx="374" cy="470" r="13" fill="#7fd1c0"/>
+    <circle cx="434" cy="366" r="13" fill="#7fd1c0"/>
+    <circle cx="505" cy="340" r="11" fill="#c8cadb"/>
+    <circle cx="600" cy="596" r="11" fill="#c8cadb"/>
+  </g>
+
+  <!-- brand label -->
+  <text x="80" y="90" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="5">nq.fleet · FLEET</text>
+
+  <!-- title slot (per-article) -->
+  <text x="80" y="812" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="52" font-weight="700" fill="#f7faff">怎么证明 AI 没骗你</text>
+  <text x="80" y="868" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#c8cadb">作者 ≠ 判官 · SHA 回执 · fail-closed</text>
+
+  <!-- issue badge (series identifier) -->
+  <g>
+    <rect x="80" y="908" width="360" height="64" rx="32" fill="#11131c" stroke="#484281" stroke-width="2"/>
+    <text x="104" y="948" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#7fd1c0">深入浅出系列</text>
+    <text x="300" y="948" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#f7faff">No.06</text>
+  </g>
+
+  <!-- footer -->
+  <text x="80" y="1030" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>
