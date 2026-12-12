@@ -69,13 +69,13 @@ usage hints) that section 3.2 renders into the system prompt.
 
 | Role id | Activation | Autonomy max | $/day | Model | Scorecard dim |
 |---|---|---|---|---|---|
-| xiaomantou | standing | L1 | 0.80 | pangu/Pangu_505B_ultra | loop |
+| xiaomantou | standing | L1 | 0.80 | pangu/deepseek-v4.1-flash | loop |
 | ningque | standing | L2 | 2.50 | pangu/Pangu_505B_ultra | tdd |
 | tingtingyuli | on-demand | L1 | 0.80 | pangu/Pangu_505B_ultra | multi_party |
 | zhuomuniao | standing | L2 | 1.50 | pangu/Pangu_505B_ultra | repo_mgmt |
-| luban | standing | L2 | 1.00 | pangu/Pangu_505B_ultra | harness |
+| luban | standing | L2 | 1.00 | pangu/deepseek-v4-pro | harness |
 | moke | rotating | L1 | 0.80 | pangu/glm-5.4 | sdd |
-| huashi | on-demand | L2 | 0.80 | pangu/Pangu_505B_ultra | react |
+| huashi | on-demand | L2 | 0.80 | pangu/deepseek-v4-pro | react |
 | suanpan | on-demand | L1 | 0.80 | pangu/deepseek-v4-pro | none |
 | maotouying | on-demand | L0 | 0.30 | pangu/glm-5.4 | loop |
 | panguan | judge | L0 | 0.80 | pangu/glm-5.4 | none |
