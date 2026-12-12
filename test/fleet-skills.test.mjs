@@ -21,7 +21,12 @@ test("buildFleetSkillsCommands registers ste100 with @path template", () => {
 
 test("buildFleetSkillsCommands does not collide with pstack commands", () => {
   const cmds = buildFleetSkillsCommands(root);
+  // Native skills (fleet/skills/*/SKILL.md) are registered outside the
+  // deterministic build. Their names are fixed by the fleet skill catalog;
+  // any new native skill must be added here AND checked for collision with
+  // the pstack command set (manifest.commands).
+  const NATIVE = new Set(["ste100", "diagram", "html-explain", "explainer-video", "search-optimize"]);
   for (const name of Object.keys(cmds)) {
-    assert.ok(!/^[a-z].*$/.test(name) || name === "ste100", `unexpected native skill ${name}`);
+    assert.ok(NATIVE.has(name), `unexpected native skill ${name}`);
   }
 });
