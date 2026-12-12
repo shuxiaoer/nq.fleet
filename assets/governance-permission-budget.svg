@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · GOVERNANCE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">权限与预算</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">自治阶梯 · 调用前预检 · 人类专属</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">约束做成函数，不是做成提醒</text>
+
+  <!-- 自治阶梯 L0-L3 -->
+  <text x="80" y="420" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#848691">自治上限（天花板）</text>
+  <g>
+    <rect x="80" y="450" width="200" height="300" rx="12" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <rect x="300" y="450" width="200" height="230" rx="12" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <rect x="520" y="450" width="200" height="160" rx="12" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <rect x="740" y="450" width="200" height="90" rx="12" fill="#11131c" stroke="#394273" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="180" y="500" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#f7faff">L0</text>
+    <text x="180" y="548" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">Observe</text>
+    <text x="180" y="724" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">读·审计·报告</text>
+    <text x="400" y="500" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#f7faff">L1</text>
+    <text x="400" y="548" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">Recommend</text>
+    <text x="400" y="654" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">提方案·开 PR</text>
+    <text x="620" y="500" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#f7faff">L2</text>
+    <text x="620" y="548" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">Act-with-approval</text>
+    <text x="620" y="584" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">边界内端到端</text>
+    <text x="840" y="500" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#848691">L3</text>
+    <text x="840" y="584" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">不授予任何角色</text>
+  </g>
+
+  <!-- 预算预检 -->
+  <text x="80" y="830" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#848691">预算：调用之前拦住</text>
+  <rect x="80" y="860" width="920" height="200" rx="18" fill="#11131c"/>
+  <rect x="80" y="860" width="6" height="200" rx="3" fill="#484281"/>
+  <text x="120" y="916" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">preflight(agent, estimate)</text>
+  <text x="120" y="964" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">估算 &gt; min(舰队剩余, 角色剩余) → BUDGET_EXCEEDED</text>
+  <text x="120" y="1004" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">在调用 provider 之前拒绝，那次烧钱根本不发生</text>
+  <text x="120" y="1040" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">连续 3 次失败 → DEGRADED_H3（仍允许只读）</text>
+
+  <!-- 人类专属 -->
+  <text x="80" y="1120" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#848691">九个人类专属动作（AI 碰都不许碰）</text>
+  <rect x="80" y="1150" width="920" height="180" rx="18" fill="#11131c"/>
+  <rect x="80" y="1150" width="6" height="180" rx="3" fill="#2d4167"/>
+  <text x="120" y="1206" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">merge_main · publish_external · deploy_prod</text>
+  <text x="120" y="1250" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">delete_data · migrate_data · rotate_secret</text>
+  <text x="120" y="1294" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">raise_budget · edit_guardlist · release</text>
+
+  <text x="80" y="1382" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">引擎已实现、有测试；运行时只强制判官 edit: deny · github.com/shuxiaoer/nq.fleet</text>
+</svg>

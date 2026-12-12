@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <!-- nq.fleet · 权限阶梯 diagram (for G5) -->
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · GOVERNANCE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">权限阶梯</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">自治上限 L0–L3 · 五个权限位 · 九个人类专属</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">AI 不能 merge，不是"请不要"，是"碰都不许碰"</text>
+
+  <!-- L0 -->
+  <rect x="80" y="410" width="920" height="150" rx="14" fill="#11131c"/>
+  <rect x="80" y="410" width="6" height="150" rx="3" fill="#1d445b"/>
+  <text x="120" y="470" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">L0 · Observe</text>
+  <text x="120" y="510" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">读、审计、报告，一个写动作都没有</text>
+  <text x="120" y="544" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#7fd1c0">猫头鹰 · 判官</text>
+
+  <!-- L1 -->
+  <rect x="80" y="580" width="920" height="150" rx="14" fill="#11131c"/>
+  <rect x="80" y="580" width="6" height="150" rx="3" fill="#484281"/>
+  <text x="120" y="640" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">L1 · Recommend</text>
+  <text x="120" y="680" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">提方案、开 PR，不能自己合并</text>
+  <text x="120" y="714" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#7fd1c0">小馒头 · 算盘</text>
+
+  <!-- L2 -->
+  <rect x="80" y="750" width="920" height="150" rx="14" fill="#11131c"/>
+  <rect x="80" y="750" width="6" height="150" rx="3" fill="#7fd1c0"/>
+  <text x="120" y="810" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">L2 · Act with approval</text>
+  <text x="120" y="850" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">边界内端到端执行，开 PR 等批</text>
+  <text x="120" y="884" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#7fd1c0">寕缺 · 鲁班 · 啄木鸟 · 墨客 · 亭亭玉立 · 画师</text>
+
+  <!-- L3 -->
+  <rect x="80" y="920" width="920" height="150" rx="14" fill="#1a0d12"/>
+  <rect x="80" y="920" width="6" height="150" rx="3" fill="#c0392b"/>
+  <text x="120" y="980" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#ff6b5e">L3 · Act autonomously</text>
+  <text x="120" y="1020" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">全自动，不授予任何角色</text>
+  <text x="120" y="1054" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#ff6b5e">谁都没有 —— 刻意的空缺，不是遗漏</text>
+
+  <!-- five permission bits -->
+  <rect x="80" y="1100" width="920" height="120" rx="14" fill="#11131c"/>
+  <text x="120" y="1150" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#f7faff">五个权限位</text>
+  <text x="120" y="1186" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#c8cadb">can_open_pr · can_merge · can_publish · can_write_prod_data · can_edit_constraint_plane</text>
+
+  <!-- human-only -->
+  <rect x="80" y="1240" width="920" height="120" rx="14" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="120" y="1290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#7fd1c0">九个人类专属动作</text>
+  <text x="120" y="1326" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#c8cadb">merge · publish · deploy · 删/迁移数据 · 轮换密钥 · 加预算 · 改保护清单 · 发版</text>
+
+  <!-- footer -->
+  <text x="80" y="1400" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>
