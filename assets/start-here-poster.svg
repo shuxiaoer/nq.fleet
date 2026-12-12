@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · START HERE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">今天就能跑</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">一条命令 · 点名派活 · 五分钟</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">从装到第一次派发，不等明天</text>
+
+  <rect x="80" y="410" width="920" height="220" rx="18" fill="#11131c"/>
+  <rect x="80" y="410" width="6" height="220" rx="3" fill="#1d445b"/>
+  <text x="120" y="470" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="#f7faff">第一步 · 装</text>
+  <text x="120" y="518" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">npm 已发布，一条命令装好</text>
+  <rect x="120" y="552" width="840" height="60" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="140" y="590" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#7fd1c0">opencode plugin nq.fleet</text>
+
+  <rect x="80" y="660" width="920" height="220" rx="18" fill="#11131c"/>
+  <rect x="80" y="660" width="6" height="220" rx="3" fill="#484281"/>
+  <text x="120" y="720" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="#f7faff">第二步 · 点名派活</text>
+  <text x="120" y="768" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">先派一个只读角色，看它怎么干</text>
+  <rect x="120" y="802" width="840" height="60" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="140" y="840" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#7fd1c0">agents domain run --name maotouying --query "审查架构耦合度"</text>
+
+  <rect x="80" y="910" width="920" height="220" rx="18" fill="#11131c"/>
+  <rect x="80" y="910" width="6" height="220" rx="3" fill="#2d4167"/>
+  <text x="120" y="970" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="#f7faff">第三步 · 看回执</text>
+  <text x="120" y="1018" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">判官独立裁决，SHA 回执离线可验</text>
+  <rect x="120" y="1052" width="260" height="60" rx="10" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="250" y="1090" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#f7faff">作者 ≠ 判官</text>
+  <rect x="410" y="1052" width="260" height="60" rx="10" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="540" y="1090" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#f7faff">SHA 绑定</text>
+  <rect x="700" y="1052" width="260" height="60" rx="10" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="830" y="1090" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#f7faff">fail-closed</text>
+
+  <text x="80" y="1200" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#c8cadb">10 个角色 · 60 个技能 · 22 本 playbook · 97 个命令</text>
+  <text x="80" y="1250" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#c8cadb">装完就能给自己的 AI 编队配上同事</text>
+
+  <text x="80" y="1330" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">github.com/shuxiaoer/nq.fleet</text>
+  <text x="80" y="1362" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">MIT · 从 git 装或 npm 装，源码始终开着</text>
+</svg>

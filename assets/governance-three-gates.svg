@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · GOVERNANCE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">三道闸</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">越权 · 烧钱 · 自审</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">把“不能做什么”写成函数，不是祈祷</text>
+
+  <rect x="80" y="410" width="920" height="260" rx="18" fill="#11131c"/>
+  <rect x="80" y="410" width="6" height="260" rx="3" fill="#1d445b"/>
+  <text x="120" y="470" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="#f7faff">闸一 · 越权</text>
+  <text x="120" y="518" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">自治上限 L0–L3 · 五个权限位 · 九个人类专属动作</text>
+  <rect x="120" y="552" width="260" height="84" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="250" y="604" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">L3 谁都没有</text>
+  <rect x="410" y="552" width="260" height="84" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="540" y="604" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">merge / publish 拒绝</text>
+  <rect x="700" y="552" width="260" height="84" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="830" y="604" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">约束面只读</text>
+
+  <rect x="80" y="700" width="920" height="260" rx="18" fill="#11131c"/>
+  <rect x="80" y="700" width="6" height="260" rx="3" fill="#484281"/>
+  <text x="120" y="760" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="#f7faff">闸二 · 烧钱</text>
+  <text x="120" y="808" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">调用 provider 之前预检 · 超了就不让那次烧钱发生</text>
+  <rect x="120" y="842" width="260" height="84" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="250" y="894" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">舰队日上限 $10</text>
+  <rect x="410" y="842" width="260" height="84" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="540" y="894" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">每角色日上限</text>
+  <rect x="700" y="842" width="260" height="84" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="830" y="894" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">连续失败降级</text>
+
+  <rect x="80" y="990" width="920" height="260" rx="18" fill="#11131c"/>
+  <rect x="80" y="990" width="6" height="260" rx="3" fill="#2d4167"/>
+  <text x="120" y="1050" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="36" font-weight="700" fill="#f7faff">闸三 · 自审</text>
+  <text x="120" y="1098" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">作者 ≠ 判官 · 只认制品 · 判官不可用一律 FAIL</text>
+  <rect x="120" y="1132" width="260" height="84" rx="10" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="250" y="1184" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">作者 ≠ 判官</text>
+  <rect x="410" y="1132" width="260" height="84" rx="10" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="540" y="1184" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">空证据即失败</text>
+  <rect x="700" y="1132" width="260" height="84" rx="10" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="830" y="1184" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">fail-closed</text>
+
+  <text x="80" y="1330" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">引擎已实现、有测试；运行时边界在收窄中</text>
+  <text x="80" y="1362" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">github.com/shuxiaoer/nq.fleet</text>
+</svg>
