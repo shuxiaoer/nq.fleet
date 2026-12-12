@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <!-- nq.fleet · 预算预检 diagram (for G2) -->
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · GOVERNANCE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">预算预检</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">调用之前就拦住 · 超了就不让那次烧钱发生</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">不是事后告警，是调用 provider 之前的函数</text>
+
+  <!-- flow: 角色申请调模型 -->
+  <rect x="80" y="410" width="920" height="120" rx="14" fill="#11131c"/>
+  <text x="120" y="470" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">① 角色申请调模型</text>
+  <text x="120" y="510" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">每次调用前，先估算这次要花多少</text>
+
+  <!-- arrow down -->
+  <path d="M540 530 L540 580" stroke="#1d445b" stroke-width="3"/>
+  <polygon points="540,590 530,570 550,570" fill="#1d445b"/>
+
+  <!-- compare -->
+  <rect x="80" y="600" width="920" height="150" rx="14" fill="#11131c"/>
+  <text x="120" y="660" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">② 对比剩余额度</text>
+  <text x="120" y="700" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">取两头的最小值：min( 舰队日上限, 角色日上限 )</text>
+  <rect x="120" y="716" width="380" height="26" rx="6" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="310" y="735" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="16" fill="#7fd1c0">舰队日上限 $10</text>
+  <rect x="520" y="716" width="380" height="26" rx="6" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="710" y="735" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="16" fill="#7fd1c0">每角色日上限（如 寕缺 $2.5）</text>
+
+  <!-- branch -->
+  <path d="M300 750 L300 800" stroke="#1d445b" stroke-width="3"/>
+  <polygon points="300,810 290,790 310,790" fill="#1d445b"/>
+  <path d="M780 750 L780 800" stroke="#484281" stroke-width="3"/>
+  <polygon points="780,810 770,790 790,790" fill="#484281"/>
+
+  <!-- pass -->
+  <rect x="80" y="820" width="440" height="120" rx="14" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="300" y="870" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#7fd1c0">通过 · 调用</text>
+  <text x="300" y="908" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#c8cadb">预估 ≤ 剩余额度</text>
+
+  <!-- reject -->
+  <rect x="560" y="820" width="440" height="120" rx="14" fill="#1a0d12" stroke="#c0392b" stroke-width="2"/>
+  <text x="780" y="870" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#ff6b5e">拒绝 · BUDGET_EXCEEDED</text>
+  <text x="780" y="908" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#c8cadb">预估 &gt; 剩余额度，根本不让那次烧钱发生</text>
+
+  <!-- verification share -->
+  <rect x="80" y="990" width="920" height="200" rx="14" fill="#11131c"/>
+  <rect x="80" y="990" width="6" height="200" rx="3" fill="#7fd1c0"/>
+  <text x="120" y="1050" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">验证花费 ≥ 20%</text>
+  <text x="120" y="1090" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">加载时写死的硬规则，不是建议</text>
+  <text x="120" y="1130" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#c8cadb">想把验证预算压到 10%？注册表直接拒绝加载。</text>
+  <text x="120" y="1170" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">一个不肯在验证上花钱的编队，它的"完成"不可信。</text>
+
+  <!-- footer -->
+  <text x="80" y="1370" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>
