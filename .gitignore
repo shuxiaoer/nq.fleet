@@ -6,3 +6,8 @@ node_modules/
 .run/
 .fleet/
 .omo/
+.env
+.pstack/
+.opencode/
+assets/video/
+fleet/docs/publish/out/
