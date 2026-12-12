@@ -79,5 +79,28 @@ export function createStore(file = stateFile()) {
       delete state.loops[sessionID];
       persist();
     },
+    // Spin guard: record each tool call signature per session. When the same
+    // signature repeats SPIN_LIMIT times with no progress between, the agent is
+    // stuck re-issuing an identical probe (usually one that returned empty) and
+    // the caller must break the loop instead of letting it run for dozens of
+    // turns while the user waits.
+    noteSpin(sessionID, sig) {
+      if (!sessionID || !sig) return 0;
+      const s = (state.sessions[sessionID] ??= {});
+      if (s.spinSig === sig) s.spinCount = (s.spinCount ?? 0) + 1;
+      else {
+        s.spinSig = sig;
+        s.spinCount = 1;
+      }
+      persist();
+      return s.spinCount;
+    },
+    clearSpin(sessionID) {
+      const s = state.sessions[sessionID];
+      if (!s || s.spinSig == null) return;
+      delete s.spinSig;
+      delete s.spinCount;
+      persist();
+    },
   };
 }
