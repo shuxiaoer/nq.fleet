@@ -19,6 +19,11 @@ function skillBody(root, relPath) {
   return splitFrontmatter(readFileSync(join(root, relPath), "utf8")).body.trim();
 }
 
+// A tool call signature repeated more than this many times in a row (with no
+// different call between) is treated as a spin and blocked. 3 tolerates a
+// legitimate retry (e.g. a transient gh failure), then stops the loop.
+const SPIN_LIMIT = 3;
+
 function stickyBlock(root, manifest, mode) {
   const header = [
     "<pstack-sticky-mode>",
@@ -197,6 +202,27 @@ export async function createPlugin(input, options = {}) {
     },
 
     "tool.execute.before": async (hookInput, output) => {
+      // Spin guard (all tools, not just task): detect the agent re-issuing an
+      // identical call signature (tool + key args) many times in a row — the
+      // failure mode where an empty-result probe loops while the user waits.
+      // Blocking is done by throwing (per the plugin hook contract: errors
+      // propagate and are seen by the model, returned values are not a block).
+      const sid = hookInput.sessionID ?? hookInput.conversationID ?? "";
+      if (sid && hookInput.tool) {
+        let sig = String(hookInput.tool);
+        try {
+          sig += ":" + JSON.stringify(output?.args ?? {}).slice(0, 200);
+        } catch {
+          sig += ":?";
+        }
+        const n = store.noteSpin(sid, sig);
+        if (n > SPIN_LIMIT) {
+          store.clearSpin(sid);
+          throw new Error(`Spin guard: identical ${hookInput.tool} call repeated ${n}× with no progress. Stop re-issuing it; report the result or ask the user.`);
+        }
+      } else if (sid) {
+        store.clearSpin(sid);
+      }
       if (hookInput.tool !== "task") return;
       const args = output.args ?? {};
       const name = String(args.subagent_type ?? "");

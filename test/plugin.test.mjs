@@ -463,3 +463,38 @@ test("a dispatched fleet role keeps its ambition framework in the registered age
   assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
   assert.ok(out.args.prompt.includes("implement the fix"), "the task brief survives the hook");
 });
+
+test("spin guard: identical tool call repeated is blocked by throwing", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  // A non-task tool (bash) — the guard must cover it too, not just task dispatch.
+  const call = { tool: "bash", sessionID: "spin1", callID: "c1" };
+  const out = { args: { command: "grep -n foo scripts/check.mjs" } };
+  // SPIN_LIMIT=3: the first 3 identical calls pass (a retry is legitimate),
+  // the 4th identical call with no progress is blocked with a thrown error.
+  await hooks["tool.execute.before"](call, out);
+  await hooks["tool.execute.before"](call, out);
+  await hooks["tool.execute.before"](call, out);
+  await assert.rejects(
+    () => hooks["tool.execute.before"](call, out),
+    /Spin guard/,
+    "the 4th identical call must be blocked",
+  );
+});
+
+test("spin guard: a different call resets the repeat count", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const a = { tool: "bash", sessionID: "spin2", callID: "c1" };
+  const outA = { args: { command: "grep foo a" } };
+  const b = { tool: "bash", sessionID: "spin2", callID: "c2" };
+  const outB = { args: { command: "grep bar b" } };
+  // Alternate two different calls many times — never 3 identical in a row, so no block.
+  for (let i = 0; i < 6; i++) {
+    await hooks["tool.execute.before"](a, outA);
+    await hooks["tool.execute.before"](b, outB);
+  }
+});
+
