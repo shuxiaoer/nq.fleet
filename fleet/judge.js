@@ -36,6 +36,8 @@ export class JudgeRequest {
     judgeModel = "",
     judgeProvider = "",
     runDir = null,
+    runKind = "",
+    toolchainModule = "",
   } = {}) {
     this.runId = runId;
     this.taskId = taskId;
@@ -50,6 +52,11 @@ export class JudgeRequest {
     this.judgeModel = judgeModel;
     this.judgeProvider = judgeProvider;
     this.runDir = runDir;
+    // demo = toolchain probe: a demo run must name the toolchain module it
+    // validates (Rules / Action / Registry / OLDK / ...); artifacts are samples,
+    // not the deliverable. Empty module on a demo run -> fail-closed.
+    this.runKind = String(runKind ?? "").trim();
+    this.toolchainModule = String(toolchainModule ?? "").trim();
   }
 }
 
@@ -152,6 +159,12 @@ export function judge(req, { engine = null, ledger = null, writeLedger = true } 
     return finalize(req, blocked(req, "EVIDENCE_EMPTY"), book, writeLedger);
   }
 
+  // demo = toolchain probe: a demo run must declare which toolchain module it
+  // validates; artifacts (YAML/samples/surface) are not the deliverable.
+  if (req.runKind === "demo" && !req.toolchainModule) {
+    return finalize(req, blocked(req, "DEMO_TOOLCHAIN_MODULE_MISSING"), book, writeLedger);
+  }
+
   const degraded = normFamily(req.authorFamily) === normFamily(req.judgeFamily);
 
   const run = engine ?? createEngine();
@@ -176,6 +189,8 @@ export function judge(req, { engine = null, ledger = null, writeLedger = true } 
     findings: Array.isArray(pick(raw, "findings")) ? raw.findings : [],
     notes: Array.isArray(pick(raw, "notes")) ? raw.notes : [],
     reason_code: String(pick(raw, "reason_code", "reasonCode") ?? ""),
+    run_kind: req.runKind,
+    toolchain_module: req.toolchainModule,
     author_id: req.authorId,
     judge_id: req.judgeId,
     commit_sha: req.commitSha,

@@ -176,6 +176,8 @@ export function createFleetTools({ directory, deps }) {
         commit_sha: { type: "string", optional: true, describe: "Commit SHA to bind the receipt to." },
         evidence: { type: "string", optional: true, describe: "Evidence text (one per line)." },
         acceptance: { type: "string", optional: true, describe: "Acceptance criteria (one per line)." },
+        run_kind: { type: "string", optional: true, describe: "Run kind (e.g. 'demo' for a toolchain-probe run)." },
+        toolchain_module: { type: "string", optional: true, describe: "Toolchain module validated (Rules/Action/Registry/OLDK/...); required for run_kind=demo." },
       },
       async execute(args) {
         const runsDir = join(directory, ".fleet", "runs");
@@ -203,6 +205,8 @@ export function createFleetTools({ directory, deps }) {
             : [],
           acceptance: args.acceptance ? args.acceptance.split("\n").filter(Boolean) : [],
           runDir,
+          runKind: args.run_kind || "",
+          toolchainModule: args.toolchain_module || "",
         });
         const result = judge(req);
         return [
