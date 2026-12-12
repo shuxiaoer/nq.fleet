@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <rect width="1080" height="1080" fill="#060812"/>
+  <text x="80" y="100" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · JUDGE</text>
+  <text x="80" y="180" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">判官与回执</text>
+  <text x="80" y="250" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">作者 ≠ 判官 · SHA 回执 · fail-closed</text>
+  <text x="80" y="296" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">把“完成”从自评变成可机器否定</text>
+
+  <!-- 作者 vs 判官 -->
+  <rect x="80" y="360" width="430" height="200" rx="18" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+  <text x="295" y="420" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">作者 fleet-luban</text>
+  <text x="295" y="470" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">写代码 · 提交</text>
+  <text x="295" y="522" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">不能自己给自己裁决</text>
+
+  <rect x="570" y="360" width="430" height="200" rx="18" fill="#11131c" stroke="#484281" stroke-width="2"/>
+  <text x="785" y="420" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">判官 fleet-panguan</text>
+  <text x="785" y="470" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">独立裁决 · 只认制品</text>
+  <text x="785" y="522" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">不写代码 · 不改文件 · 不合并</text>
+
+  <circle cx="540" cy="470" r="26" fill="#060812" stroke="#2d4167" stroke-width="2"/>
+  <text x="540" y="479" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#f7faff">≠</text>
+
+  <!-- 闸序列 -->
+  <text x="80" y="640" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#848691">判官闸序列（任一不过即 FAIL）</text>
+  <rect x="80" y="670" width="920" height="64" rx="12" fill="#11131c"/>
+  <text x="120" y="712" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">1 · 作者 ≠ 判官  →  JUDGE_IS_AUTHOR</text>
+  <rect x="80" y="746" width="920" height="64" rx="12" fill="#11131c"/>
+  <text x="120" y="788" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">2 · 只认制品证据  →  EVIDENCE_EMPTY</text>
+  <rect x="80" y="822" width="920" height="64" rx="12" fill="#11131c"/>
+  <text x="120" y="864" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">3 · fail-closed  →  判官不可用一律 FAIL</text>
+
+  <!-- 回执链（紧凑） -->
+  <text x="80" y="940" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">回执链（prev_hash 链接，离线可验）</text>
+  <rect x="80" y="960" width="250" height="70" rx="12" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="205" y="1002" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#f7faff">回执 A</text>
+  <rect x="415" y="960" width="250" height="70" rx="12" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="540" y="1002" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#f7faff">回执 B</text>
+  <rect x="750" y="960" width="250" height="70" rx="12" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="830" y="1002" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#f7faff">回执 C</text>
+
+  <text x="80" y="1060" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet</text>
+</svg>
