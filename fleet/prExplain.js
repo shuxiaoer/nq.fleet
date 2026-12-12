@@ -103,9 +103,10 @@ export function explainPR(pr, detail) {
   const l1 = l1Summary(pr, detail);
   const l2 = l2Diagram(pr, detail);
   const groups = moduleGroups(detail?.files ?? []);
+  const files = Array.isArray(detail?.files) ? [...detail.files].sort() : [];
   const commits = Array.isArray(detail?.commits) ? detail.commits : [];
   const advice = mergeAdvice(commits);
-  return { number: pr.number, l1, l1Short: l1Short(pr), l1Lead: l1Lead(pr, detail), l2, groups, commits: commits.length, advice, url: pr.url ?? "", age: pr.age_hours ?? 0, title: pr.title ?? "" };
+  return { number: pr.number, l1, l1Short: l1Short(pr), l1Lead: l1Lead(pr, detail), l2, groups, files, commits: commits.length, advice, url: pr.url ?? "", age: pr.age_hours ?? 0, title: pr.title ?? "" };
 }
 
 // Module groups from the file list: [{name, count}] sorted by count desc.
@@ -183,9 +184,9 @@ export function buildMergeCard(explanations) {
   const shown = explanations.slice(0, 6);
   const overflow = explanations.length > 6 ? explanations.length - 6 : 0;
   const sections = shown.map((e) => {
-    const dist = e.groups.length
-      ? e.groups.slice(0, 4).map((g) => `${g.name} ${g.count}`).join(" · ") +
-        (e.groups.length > 4 ? ` · +${e.groups.length - 4} 模块` : "")
+    const dist = e.files.length
+      ? e.files.slice(0, 4).join(" · ") +
+        (e.files.length > 4 ? ` · +${e.files.length - 4} 文件` : "")
       : "（无文件列表）";
     const lines = [];
     if (!single) lines.push(`**#${e.number} · ${trunc(e.title, 60)}**`);
