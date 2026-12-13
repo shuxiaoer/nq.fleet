@@ -344,7 +344,7 @@ test("session.idle recovers a stalled queue task whose deliverable landed", asyn
   assert.equal(task.status, "done", "the stalled task is marked done after the disk-check");
 });
 
-test("fleet role prompt carries decision rights, autonomy, and the escalation list", () => {
+test("fleet-luban prompt carries decision rights, autonomy, and the escalation list", () => {
   const agents = buildFleetAgents(packageRoot());
 
   assert.equal(Object.keys(agents).length, 10, "buildFleetAgents registers 10 roles");
@@ -358,6 +358,17 @@ test("fleet role prompt carries decision rights, autonomy, and the escalation li
   assert.match(prompt, /在边界内端到端执行任务/, "L2 grants end-to-end autonomy");
   assert.match(prompt, /### 必须升级到人类（escalate to human）/, "escalation list present");
   assert.match(prompt, /merge_main/, "human-only action listed");
+});
+
+test("fleet-luban prompt carries multi-terminal worktree discipline", () => {
+  const agents = buildFleetAgents(packageRoot());
+  const prompt = agents["fleet-luban"].prompt;
+
+  assert.match(prompt, /多终端感知/, "multi-terminal awareness section present");
+  assert.match(prompt, /git worktree add/, "worktree add mandated for PR branches");
+  assert.match(prompt, /绝不裸.*?git stash push/, "bare git stash forbidden");
+  assert.match(prompt, /绝不.*?git checkout -b/, "git checkout -b forbidden");
+  assert.match(prompt, /git stash push -- <自己的文件>/, "stash with pathspec required when necessary");
 });
 
 test("fleet role prompt carries the ambition framework and per-role ambition", () => {
