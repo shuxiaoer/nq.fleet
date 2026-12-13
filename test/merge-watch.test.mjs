@@ -28,20 +28,20 @@ function ackFile() {
 test("planMergePush: new PR is pushed immediately", () => {
   const now = 1_000_000;
   const { pushed, prs } = planMergePush(
-    [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
+    [{ number: 192, repo: "/repo-x", priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
     { prs: {} },
     now,
   );
-  assert.deepEqual(pushed, ["192"]);
-  assert.equal(prs["192"].last_notified, now);
-  assert.equal(prs["192"].last_mergeable, "MERGEABLE");
+  assert.deepEqual(pushed, ["/repo-x#192"]);
+  assert.equal(prs["/repo-x#192"].last_notified, now);
+  assert.equal(prs["/repo-x#192"].last_mergeable, "MERGEABLE");
 });
 
 test("planMergePush: within backoff → no re-push", () => {
   const now = 1_000_000;
   const { pushed } = planMergePush(
-    [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
-    { prs: { "192": { last_notified: now, priority: "READY", reminded: 1 } } },
+    [{ number: 192, repo: "/repo-x", priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
+    { prs: { "/repo-x#192": { last_notified: now, priority: "READY", reminded: 1 } } },
     now,
   );
   assert.deepEqual(pushed, []);
@@ -50,49 +50,66 @@ test("planMergePush: within backoff → no re-push", () => {
 test("planMergePush: backoff elapsed → re-push", () => {
   const now = 1_000_000;
   const { pushed } = planMergePush(
-    [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
-    { prs: { "192": { last_notified: now - 3601, priority: "READY", reminded: 1 } } },
+    [{ number: 192, repo: "/repo-x", priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }],
+    { prs: { "/repo-x#192": { last_notified: now - 3601, priority: "READY", reminded: 1 } } },
     now,
   );
-  assert.deepEqual(pushed, ["192"]);
+  assert.deepEqual(pushed, ["/repo-x#192"]);
 });
 
 test("planMergePush: READY→BLOCKED escalation bypasses backoff", () => {
   const now = 1_000_000;
   const { pushed } = planMergePush(
-    [{ number: 192, priority: "BLOCKED", age_hours: 49, mergeable: "CONFLICTING" }],
-    { prs: { "192": { last_notified: now, priority: "READY", reminded: 1 } } },
+    [{ number: 192, repo: "/repo-x", priority: "BLOCKED", age_hours: 49, mergeable: "CONFLICTING" }],
+    { prs: { "/repo-x#192": { last_notified: now, priority: "READY", reminded: 1 } } },
     now,
   );
-  assert.deepEqual(pushed, ["192"]);
+  assert.deepEqual(pushed, ["/repo-x#192"]);
 });
 
 test("planMergePush: escalation fires even after a failed push (old last_notified)", () => {
   const now = 1_000_000;
   // 上一轮推送失败 → last_notified 仍很旧；本轮升级为 BLOCKED，必须立即重推（不干等）。
   const { pushed, prs } = planMergePush(
-    [{ number: 192, priority: "BLOCKED", age_hours: 49, mergeable: "CONFLICTING" }],
-    { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } },
+    [{ number: 192, repo: "/repo-x", priority: "BLOCKED", age_hours: 49, mergeable: "CONFLICTING" }],
+    { prs: { "/repo-x#192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } },
     now,
     true,
   );
-  assert.deepEqual(pushed, ["192"]);
-  assert.equal(prs["192"].priority, "BLOCKED");
+  assert.deepEqual(pushed, ["/repo-x#192"]);
+  assert.equal(prs["/repo-x#192"].priority, "BLOCKED");
+});
+
+test("planMergePush: same PR number across repos tracked independently", () => {
+  const now = 1_000_000;
+  // 多仓扫描回归：各仓 #2 同号不得互相覆盖（台账键 repo 限定）。
+  const needed = [
+    { number: 2, repo: "/repo-a", priority: "READY", age_hours: 1, mergeable: "MERGEABLE" },
+    { number: 2, repo: "/repo-b", priority: "READY", age_hours: 1, mergeable: "MERGEABLE" },
+  ];
+  const { pushed, prs } = planMergePush(needed, { prs: {} }, now);
+  assert.deepEqual(pushed.sort(), ["/repo-a#2", "/repo-b#2"]);
+  assert.equal(prs["/repo-a#2"].last_notified, now);
+  assert.equal(prs["/repo-b#2"].last_notified, now);
+  // repo-a 已推过（在退避内）而 repo-b 新到 → 只推 repo-b，repo-a 台账保留。
+  const second = planMergePush(needed, { prs: { "/repo-a#2": { last_notified: now, priority: "READY" } } }, now + 600);
+  assert.deepEqual(second.pushed, ["/repo-b#2"]);
+  assert.ok(second.prs["/repo-a#2"], "repo-a entry survives while repo-b is pushed");
 });
 
 test("planMergePush: closed PR auto-acked (pruned from ledger)", () => {
   const now = 1_000_000;
   // trustworthy=true（默认）：needed=[] 表示真的没有待合并 → 剪除销账
-  const { prs } = planMergePush([], { prs: { "192": { last_notified: now, priority: "READY" } } }, now);
+  const { prs } = planMergePush([], { prs: { "/repo-x#192": { last_notified: now, priority: "READY" } } }, now);
   assert.deepEqual(prs, {});
 });
 
 test("planMergePush: gh outage (trustworthy=false) does NOT drop tracked PRs", () => {
   const now = 1_000_000;
   // gh 抖动 → needed=[] 但不可信 → 台账必须保留，避免静默丢跟踪
-  const { prs } = planMergePush([], { prs: { "192": { last_notified: now - 999999, priority: "READY" } } }, now, false);
-  assert.ok(prs["192"], "ledger entry must survive a gh outage");
-  assert.equal(prs["192"].priority, "READY");
+  const { prs } = planMergePush([], { prs: { "/repo-x#192": { last_notified: now - 999999, priority: "READY" } } }, now, false);
+  assert.ok(prs["/repo-x#192"], "ledger entry must survive a gh outage");
+  assert.equal(prs["/repo-x#192"].priority, "READY");
 });
 
 // ── toEpoch: epoch 数值与 ISO 字符串双兼容 ────────────────────────────────
@@ -125,6 +142,14 @@ test("buildMergeDigest ranks BLOCKED first", () => {
   assert.ok(text.startsWith("【待你合并"));
   assert.ok(text.indexOf("#199") < text.indexOf("#192"));
   assert.match(text, /冲突/);
+});
+
+test("buildMergeDigest includes repo name for multi-repo pushes", () => {
+  const text = buildMergeDigest([
+    { number: 2, repo: "/Volumes/codebase/public-safety-suite", branch: "dev/ningque", priority: "READY", age_hours: 0.5, url: "https://github.com/shuxiaoer/public-safety-suite/pull/2" },
+  ]);
+  assert.match(text, /public-safety-suite#2/);
+  assert.match(text, /<https:\/\/github\.com\/shuxiaoer\/public-safety-suite\/pull\/2\|详情>/);
 });
 
 test("renderMarkdown surfaces merge queue as section ④", () => {
@@ -213,9 +238,9 @@ test("runMergeWatch does NOT advance ledger when feishu push fails", async () =>
   const dir = fleetDir();
   const path = ackFile();
   // 预置一条很早通知的台账；本轮它会被判为可重推（last_notified=1，远超退避）。
-  saveMergeAck(path, { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
+  saveMergeAck(path, { prs: { "/repo-a#192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
   // 注入 collect 返回非空 needed（隔离 gh），并注入失败 fetch（模拟飞书宕机）。
-  const collectStub = () => ({ prs: [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
+  const collectStub = () => ({ prs: [{ number: 192, repo: "/repo-a", priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
   const failingFetch = async () => ({ json: async () => ({ code: 1 }) });
   const r = await runMergeWatch({
     root: dir,
@@ -226,16 +251,16 @@ test("runMergeWatch does NOT advance ledger when feishu push fails", async () =>
     nowSec: 5_000_000,
   });
   assert.equal(r.push_ok, false, "push should report failure");
-  assert.ok(r.pushed.includes("192"), "192 was due for re-push");
-  const after = loadMergeAck(path).prs["192"].last_notified;
+  assert.ok(r.pushed.includes("/repo-a#192"), "192 was due for re-push");
+  const after = loadMergeAck(path).prs["/repo-a#192"].last_notified;
   assert.equal(after, 1, "failed push must NOT advance last_notified (retries next tick, not after a full backoff)");
 });
 
 test("runMergeWatch advances ledger on successful push", async () => {
   const dir = fleetDir();
   const path = ackFile();
-  saveMergeAck(path, { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
-  const collectStub = () => ({ prs: [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
+  saveMergeAck(path, { prs: { "/repo-a#192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
+  const collectStub = () => ({ prs: [{ number: 192, repo: "/repo-a", priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
   const okFetch = async () => ({ json: async () => ({ code: 0 }) });
   const r = await runMergeWatch({
     root: dir,
@@ -246,7 +271,7 @@ test("runMergeWatch advances ledger on successful push", async () => {
     nowSec: 5_000_000,
   });
   assert.equal(r.push_ok, true);
-  assert.equal(loadMergeAck(path).prs["192"].last_notified, 5_000_000, "success advances last_notified");
+  assert.equal(loadMergeAck(path).prs["/repo-a#192"].last_notified, 5_000_000, "success advances last_notified");
 });
 
 // ── 多仓扫描：merge-watch 不厚此薄彼 ──────────────────────────────────────
@@ -267,7 +292,7 @@ test("buildMergeDigest renders PR url as feishu link", () => {
 
 test("runMergeWatch accepts roots[] and aggregates", async () => {
   const path = ackFile();
-  const collectStub = () => ({ prs: [{ number: 77, priority: "READY", age_hours: 2, mergeable: "MERGEABLE", url: "https://github.com/shuxiaoer/nq.fleet/pull/77" }], ok: true });
+  const collectStub = () => ({ prs: [{ number: 77, repo: "/repo-a", priority: "READY", age_hours: 2, mergeable: "MERGEABLE", url: "https://github.com/shuxiaoer/nq.fleet/pull/77" }], ok: true });
   const okFetch = async () => ({ json: async () => ({ code: 0 }) });
   const r = await runMergeWatch({
     roots: ["/repo-a", "/repo-b"],
@@ -278,5 +303,5 @@ test("runMergeWatch accepts roots[] and aggregates", async () => {
     nowSec: 6_000_000,
   });
   assert.equal(r.push_ok, true);
-  assert.ok(r.pushed.includes("77"));
+  assert.ok(r.pushed.includes("/repo-a#77"));
 });

@@ -6,7 +6,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { atomic_write } from "./journal.js";
 import { fleetRoot } from "./paths.js";
 import { BudgetLedger } from "./budget.js";
@@ -201,7 +201,7 @@ export function collectMergeNeeded({ repo = ".", repos = null, sticky = {} } = {
       let mergeable = String(pr.mergeable ?? "").toUpperCase();
       if (mergeable === "UNKNOWN") mergeable = ghPrMergeable(pr.number);
       if (mergeable === "UNKNOWN") {
-        mergeable = String(sticky[String(pr.number)] ?? "UNKNOWN").toUpperCase();
+        mergeable = String(sticky[`${target}#${pr.number}`] ?? "UNKNOWN").toUpperCase();
       }
       let priority;
       if (mergeable === "CONFLICTING") priority = "BLOCKED";
@@ -250,10 +250,11 @@ export function buildMergeDigest(mergeNeeded) {
     const age = Number(pr.age_hours ?? 0);
     const url = String(pr.url ?? "").trim();
     const link = url ? ` <${url}|详情>` : "";
+    const repoName = basename(String(pr.repo ?? ""));
     if (pr.priority === "BLOCKED") {
-      lines.push(`⚠️ #${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age.toFixed(0)}h${link}`);
+      lines.push(`⚠️ ${repoName}#${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age.toFixed(0)}h${link}`);
     } else {
-      lines.push(`✅ #${pr.number} [${pr.branch}] 可合并 — 已等 ${age.toFixed(0)}h${link}`);
+      lines.push(`✅ ${repoName}#${pr.number} [${pr.branch}] 可合并 — 已等 ${age.toFixed(0)}h${link}`);
     }
   }
   lines.push("合并后自动销账；未合并会按退避提醒。");
@@ -353,16 +354,17 @@ export function renderMarkdown(report) {
 
   const mergeNeeded = report.merge_needed ?? [];
   lines.push("", "## ④ Merge queue (needs your merge)", "");
-  if (mergeNeeded.length) {
-    for (const pr of mergeNeeded.slice(0, 12)) {
-      const age = Number(pr.age_hours ?? 0).toFixed(0);
-      if (pr.priority === "BLOCKED") {
-        lines.push(`- ⚠️ #${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age}h`);
-      } else {
-        lines.push(`- ✅ #${pr.number} [${pr.branch}] 可合并 — 已等 ${age}h`);
+    if (mergeNeeded.length) {
+      for (const pr of mergeNeeded.slice(0, 12)) {
+        const age = Number(pr.age_hours ?? 0).toFixed(0);
+        const repoName = basename(String(pr.repo ?? ""));
+        if (pr.priority === "BLOCKED") {
+          lines.push(`- ⚠️ ${repoName}#${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age}h`);
+        } else {
+          lines.push(`- ✅ ${repoName}#${pr.number} [${pr.branch}] 可合并 — 已等 ${age}h`);
+        }
       }
-    }
-  } else {
+    } else {
     lines.push("None — nothing awaits your merge.");
   }
 

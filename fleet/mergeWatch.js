@@ -58,23 +58,24 @@ export function toEpoch(value) {
 
 // 决定本轮要推哪些 PR（纯函数，便于测试）。
 // trustworthy=false（gh 不可用）时**不剪除台账**——避免 gh 抖动把待合并 PR 静默丢跟踪。
+// 台账键 = `${repo}#${number}`：多仓扫描下同号 PR（如各仓 #2）互不覆盖。
 export function planMergePush(needed, ledger, nowSec, trustworthy = true) {
   const prs = {};
-  const live = new Set(needed.map((p) => String(p.number)));
+  const live = new Set(needed.map((p) => `${p.repo}#${p.number}`));
   // 仅当本轮 gh 结果可信时才剪除已合并/关闭的条目（自动销账）；gh 抖动则保留。
   if (trustworthy) {
-    for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
-      if (live.has(num)) prs[num] = entry;
+    for (const [key, entry] of Object.entries(ledger.prs ?? {})) {
+      if (live.has(key)) prs[key] = entry;
     }
   } else {
-    for (const [num, entry] of Object.entries(ledger.prs ?? {})) {
-      prs[num] = entry;
+    for (const [key, entry] of Object.entries(ledger.prs ?? {})) {
+      prs[key] = entry;
     }
   }
   const pushed = [];
   for (const pr of needed) {
-    const num = String(pr.number);
-    const entry = prs[num];
+    const key = `${pr.repo}#${pr.number}`;
+    const entry = prs[key];
     const ageH = Number(pr.age_hours ?? 0);
     const last = entry ? toEpoch(entry.last_notified) : 0.0;
     const prevPriority = entry?.priority ?? null;
@@ -85,14 +86,15 @@ export function planMergePush(needed, ledger, nowSec, trustworthy = true) {
     else if (ageH < 1) backoff = BACKOFF_FRESH;
     else backoff = BACKOFF_STALE;
     if (entry && nowSec - last < backoff) continue;
-    prs[num] = {
+    prs[key] = {
       first_seen: entry?.first_seen ?? new Date(nowSec * 1000).toISOString(),
       last_notified: nowSec,
       reminded: (entry?.reminded ?? 0) + (entry ? 1 : 0),
       priority: pr.priority,
       last_mergeable: pr.mergeable,
+      repo: pr.repo,
     };
-    pushed.push(num);
+    pushed.push(key);
   }
   return { prs, pushed };
 }
