@@ -9,6 +9,7 @@ import {
   loadMergeAck,
   saveMergeAck,
   pushMergeNeeded,
+  pushMergeCard,
   runMergeWatch,
 } from "../fleet/mergeWatch.js";
 import { mergeAtText, buildMergeDigest, buildReport, renderMarkdown, collectMergeNeeded } from "../fleet/report.js";
@@ -196,6 +197,36 @@ test("pushMergeNeeded posts text payload via injected fetch", async () => {
   assert.equal(seen.body.content.text, "digest");
 });
 
+// ── pushMergeCard: interactive 卡片推送 ──────────────────────────────────
+
+test("pushMergeCard without webhook → ok:false", async () => {
+  const r = await pushMergeCard({ elements: [] }, { webhook: "" });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /unset/);
+});
+
+test("pushMergeCard dry-run builds payload without sending", async () => {
+  const card = { header: { template: "blue", title: { tag: "plain_text", content: "test" } }, elements: [] };
+  const r = await pushMergeCard(card, { webhook: "http://hook", dryRun: true });
+  assert.equal(r.ok, true);
+  assert.equal(r.payload.msg_type, "interactive");
+  assert.equal(r.payload.card, card);
+});
+
+test("pushMergeCard posts interactive payload via injected fetch", async () => {
+  let seen = null;
+  const fetchFn = async (url, init) => {
+    seen = { url, body: JSON.parse(init.body) };
+    return { json: async () => ({ code: 0 }) };
+  };
+  const card = { header: { template: "blue", title: { tag: "plain_text", content: "test" } }, elements: [] };
+  const r = await pushMergeCard(card, { webhook: "http://hook", fetchFn });
+  assert.equal(r.ok, true);
+  assert.equal(seen.url, "http://hook");
+  assert.equal(seen.body.msg_type, "interactive");
+  assert.deepEqual(seen.body.card, card);
+});
+
 // ── runMergeWatch: 空 needed → all clear，不推送 ──────────────────────────
 
 test("runMergeWatch all-clear when collect returns []", async () => {
@@ -217,11 +248,13 @@ test("runMergeWatch does NOT advance ledger when feishu push fails", async () =>
   // 注入 collect 返回非空 needed（隔离 gh），并注入失败 fetch（模拟飞书宕机）。
   const collectStub = () => ({ prs: [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
   const failingFetch = async () => ({ json: async () => ({ code: 1 }) });
+  const detailStub = () => ({ body: "", files: [], commits: [] });
   const r = await runMergeWatch({
     root: dir,
     env: { FEISHU_WEBHOOK_URL: "http://hook" },
     fetchFn: failingFetch,
     collectImpl: collectStub,
+    detailImpl: detailStub,
     ackPath: path,
     nowSec: 5_000_000,
   });
@@ -237,11 +270,13 @@ test("runMergeWatch advances ledger on successful push", async () => {
   saveMergeAck(path, { prs: { "192": { last_notified: 1, priority: "READY", last_mergeable: "MERGEABLE" } } });
   const collectStub = () => ({ prs: [{ number: 192, priority: "READY", age_hours: 49, mergeable: "MERGEABLE" }], ok: true });
   const okFetch = async () => ({ json: async () => ({ code: 0 }) });
+  const detailStub = () => ({ body: "", files: [], commits: [] });
   const r = await runMergeWatch({
     root: dir,
     env: { FEISHU_WEBHOOK_URL: "http://hook" },
     fetchFn: okFetch,
     collectImpl: collectStub,
+    detailImpl: detailStub,
     ackPath: path,
     nowSec: 5_000_000,
   });
@@ -269,11 +304,13 @@ test("runMergeWatch accepts roots[] and aggregates", async () => {
   const path = ackFile();
   const collectStub = () => ({ prs: [{ number: 77, priority: "READY", age_hours: 2, mergeable: "MERGEABLE", url: "https://github.com/shuxiaoer/nq.fleet/pull/77" }], ok: true });
   const okFetch = async () => ({ json: async () => ({ code: 0 }) });
+  const detailStub = () => ({ body: "", files: [], commits: [] });
   const r = await runMergeWatch({
     roots: ["/repo-a", "/repo-b"],
     env: { FEISHU_WEBHOOK_URL: "http://hook" },
     fetchFn: okFetch,
     collectImpl: collectStub,
+    detailImpl: detailStub,
     ackPath: path,
     nowSec: 6_000_000,
   });

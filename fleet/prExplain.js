@@ -15,9 +15,13 @@ import { spawnSync } from "node:child_process";
 
 // Pull the PR body + files + commits via gh (best effort; empty on failure).
 // One call, three fields: body (Why), files (改动分布), commits (merge advice).
-export function fetchPRDetail(number, repo = "shuxiaoer/nq.fleet") {
-  const proc = spawnSync("gh", ["pr", "view", String(number), "--repo", repo, "--json", "body,files,commits"], {
+// cwd lets gh infer the repo from the git remote (multi-repo safe); repo forces a slug.
+export function fetchPRDetail(number, { cwd, repo } = {}) {
+  const args = ["pr", "view", String(number), "--json", "body,files,commits"];
+  if (repo) args.push("--repo", repo);
+  const proc = spawnSync("gh", args, {
     encoding: "utf8", timeout: 20000,
+    ...(cwd ? { cwd } : {}),
   });
   let data = {};
   try { data = JSON.parse(proc.stdout ?? "{}"); } catch { /* empty */ }
