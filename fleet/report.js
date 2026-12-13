@@ -244,22 +244,6 @@ export function mergeAtText(openIds, name, atAll = false) {
   return tags ? tags + "\n" : "";
 }
 
-export function buildMergeDigest(mergeNeeded) {
-  const lines = ["【待你合并 · 编队】"];
-  for (const pr of mergeNeeded) {
-    const age = Number(pr.age_hours ?? 0);
-    const url = String(pr.url ?? "").trim();
-    const link = url ? ` <${url}|详情>` : "";
-    if (pr.priority === "BLOCKED") {
-      lines.push(`⚠️ #${pr.number} [${pr.branch}] 冲突（需 rebase）— 已等 ${age.toFixed(0)}h${link}`);
-    } else {
-      lines.push(`✅ #${pr.number} [${pr.branch}] 可合并 — 已等 ${age.toFixed(0)}h${link}`);
-    }
-  }
-  lines.push("合并后自动销账；未合并会按退避提醒。");
-  return lines.join("\n");
-}
-
 export function mergeAtParams(env = process.env) {
   const mobiles = String(env.FEISHU_AT_MOBILES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const atAll = ["1", "true", "yes", "on"].includes(String(env.FEISHU_AT_ALL ?? "").trim().toLowerCase());
