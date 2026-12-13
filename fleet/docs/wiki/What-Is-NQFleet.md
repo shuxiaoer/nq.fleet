@@ -101,8 +101,8 @@ node scripts/install-plugin.mjs --global   # 所有项目 (~/.config/opencode/op
 
 ## 诚实边界（本页必须带，三端不得删）
 
-- **npm 已发布（v0.1.0）**：可一条命令安装（`opencode plugin nq.fleet`），也可从 git 安装。registry 还留占位版本 `0.0.0-stage`，待 deprecate。
-- **CI 待建**：只有 `ci-workflow.yml.example`。不得写「成熟/稳定」。
+- **npm 已发布（v0.2.0）**：可一条命令安装（`opencode plugin nq.fleet`），也可从 git 安装。registry 还留占位版本 `0.0.0-stage`，待 deprecate。
+- **CI 部分建**：已加 npm 发布流水线（`.github/workflows/publish.yml`）；测试 CI 仍待建（`ci-workflow.yml.example`）。不得写「成熟/稳定」。
 - **判官是关键词引擎**：`fleet/judge.js` 默认确定性关键词匹配；语义判官委托 plugin 层 LLM（`fleet-panguan`），两者无代码衔接。不得写「判官理解语义」。
 - **治理引擎有实现、有测试，运行时只强制判官 `edit: deny`**：权限/预算函数在 `fleet/registry.js`/`fleet/budget.js`，`src/` 无运行时调用者。不得写「治理运行时生效」。
 - **意图路由依赖 oh-my-openagent**：不打包编排器；不装则无自动派发。不得写「AI 自动按意图派发」不带前提。

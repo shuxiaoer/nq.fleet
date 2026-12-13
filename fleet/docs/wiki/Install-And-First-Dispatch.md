@@ -51,7 +51,7 @@ agents domain run --name maotouying --query "审查这个仓库的架构耦合�
 
 ## 诚实边界
 
-- npm 已发布（v0.1.0）：可一条命令安装（`opencode plugin nq.fleet`），也可从 git 安装。registry 还留着一个占位版本 `0.0.0-stage`，待 deprecate。
-- CI 待建：仓库只有 `ci-workflow.yml.example`。不得写「成熟/稳定」。
+- npm 已发布（v0.2.0）：可一条命令安装（`opencode plugin nq.fleet`），也可从 git 安装。registry 还留着一个占位版本 `0.0.0-stage`，待 deprecate。
+- CI 部分建：已加 npm 发布流水线（`.github/workflows/publish.yml`）；测试 CI 仍待建（`ci-workflow.yml.example`）。不得写「成熟/稳定」。
 - 判官是关键词引擎，不是语义：`fleet/judge.js` 默认走确定性关键词匹配。不得写「判官能理解语义」。
 - 治理引擎有实现、有测试，但运行时只强制判官 `edit: deny`：权限/预算函数在 `fleet/registry.js` / `fleet/budget.js`，`src/` 里无运行时调用者。不得写「治理已在运行时生效」。
