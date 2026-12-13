@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <!-- nq.fleet signature cover — No.10 (G10 墨客人设) -->
+  <rect width="1080" height="1080" fill="#060812"/>
+  <g>
+    <circle cx="540" cy="470" r="150" fill="none" stroke="#1d445b" stroke-width="2" opacity="0.55"/>
+    <circle cx="540" cy="470" r="150" fill="none" stroke="#484281" stroke-width="1" opacity="0.35"/>
+    <circle cx="540" cy="470" r="34" fill="#1d445b"/>
+    <circle cx="540" cy="470" r="34" fill="none" stroke="#f7faff" stroke-width="2" opacity="0.6"/>
+    <text x="540" y="482" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#f7faff">nq</text>
+    <circle cx="540" cy="320" r="13" fill="#7fd1c0"/>
+    <circle cx="646" cy="366" r="13" fill="#7fd1c0"/>
+    <circle cx="706" cy="470" r="13" fill="#7fd1c0"/>
+    <circle cx="646" cy="574" r="13" fill="#7fd1c0"/>
+    <circle cx="540" cy="620" r="13" fill="#7fd1c0"/>
+    <circle cx="434" cy="574" r="13" fill="#7fd1c0"/>
+    <circle cx="374" cy="470" r="13" fill="#7fd1c0"/>
+    <circle cx="434" cy="366" r="13" fill="#7fd1c0"/>
+    <circle cx="505" cy="340" r="11" fill="#c8cadb"/>
+    <circle cx="600" cy="596" r="11" fill="#c8cadb"/>
+  </g>
+  <text x="80" y="90" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="5">nq.fleet · FLEET</text>
+  <text x="80" y="812" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="52" font-weight="700" fill="#f7faff">一个 AI 写作角色，</text>
+  <text x="80" y="872" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="52" font-weight="700" fill="#f7faff">凭什么分五种人设</text>
+  <text x="80" y="930" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#c8cadb">墨客 · 先判文体 · 技能按文体取舍</text>
+  <g>
+    <rect x="80" y="960" width="360" height="64" rx="32" fill="#11131c" stroke="#484281" stroke-width="2"/>
+    <text x="104" y="1000" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#7fd1c0">墨客系列</text>
+    <text x="300" y="1000" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#f7faff">No.10</text>
+  </g>
+  <text x="80" y="1042" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>

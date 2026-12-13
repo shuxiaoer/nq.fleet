@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · MOKE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="60" font-weight="700" fill="#f7faff">先判文体，再切人设</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">五种人设 · 技能按文体取舍</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">不是所有文档套同一套技能</text>
+
+  <!-- row 1 -->
+  <rect x="80" y="400" width="920" height="140" rx="14" fill="#11131c"/>
+  <rect x="80" y="400" width="6" height="140" rx="3" fill="#1d445b"/>
+  <text x="116" y="452" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#7fd1c0">文体</text>
+  <text x="116" y="500" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">架构文档</text>
+  <text x="420" y="452" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">人设</text>
+  <text x="420" y="500" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#f7faff">严谨架构师</text>
+  <text x="700" y="452" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">技能</text>
+  <text x="700" y="500" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#7fd1c0">architect + diagram</text>
+
+  <!-- row 2 -->
+  <rect x="80" y="560" width="920" height="140" rx="14" fill="#11131c"/>
+  <rect x="80" y="560" width="6" height="140" rx="3" fill="#484281"/>
+  <text x="116" y="612" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#a9a3d8">文体</text>
+  <text x="116" y="660" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">Tutorial</text>
+  <text x="420" y="612" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">人设</text>
+  <text x="420" y="660" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#f7faff">老师</text>
+  <text x="700" y="612" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">技能</text>
+  <text x="700" y="660" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#a9a3d8">ste100 + diagram</text>
+
+  <!-- row 3 -->
+  <rect x="80" y="720" width="920" height="140" rx="14" fill="#11131c"/>
+  <rect x="80" y="720" width="6" height="140" rx="3" fill="#2d4167"/>
+  <text x="116" y="772" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#8fb3e8">文体</text>
+  <text x="116" y="820" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">洞察报告</text>
+  <text x="420" y="772" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">人设</text>
+  <text x="420" y="820" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#f7faff">分析师</text>
+  <text x="700" y="772" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">技能</text>
+  <text x="700" y="820" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#8fb3e8">ste100 + diagram</text>
+
+  <!-- row 4 -->
+  <rect x="80" y="880" width="920" height="140" rx="14" fill="#11131c"/>
+  <rect x="80" y="880" width="6" height="140" rx="3" fill="#1d445b"/>
+  <text x="116" y="932" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#7fd1c0">文体</text>
+  <text x="116" y="980" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">营销 / 公众号</text>
+  <text x="420" y="932" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">人设</text>
+  <text x="420" y="980" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#f7faff">文艺作者</text>
+  <text x="700" y="932" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">技能</text>
+  <text x="700" y="980" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#7fd1c0">search-optimize + video</text>
+
+  <!-- row 5 -->
+  <rect x="80" y="1040" width="920" height="140" rx="14" fill="#11131c"/>
+  <rect x="80" y="1040" width="6" height="140" rx="3" fill="#484281"/>
+  <text x="116" y="1092" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#a9a3d8">文体</text>
+  <text x="116" y="1140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">技术文档</text>
+  <text x="420" y="1092" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">人设</text>
+  <text x="420" y="1140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" fill="#f7faff">文档工程师</text>
+  <text x="700" y="1092" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">技能</text>
+  <text x="700" y="1140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#a9a3d8">ste100 + technical-writing</text>
+
+  <rect x="80" y="1220" width="920" height="110" rx="14" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="110" y="1268" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#f7faff">规则写在 fleet/agents.js，不是 prompt 口号</text>
+  <text x="110" y="1306" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">改 agents.js，墨客的技能取舍就跟着改</text>
+
+  <text x="80" y="1395" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet</text>
+</svg>
