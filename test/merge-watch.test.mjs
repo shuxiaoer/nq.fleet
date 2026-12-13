@@ -8,11 +8,10 @@ import {
   toEpoch,
   loadMergeAck,
   saveMergeAck,
-  pushMergeNeeded,
   pushMergeCard,
   runMergeWatch,
 } from "../fleet/mergeWatch.js";
-import { mergeAtText, buildMergeDigest, buildReport, renderMarkdown, collectMergeNeeded } from "../fleet/report.js";
+import { mergeAtText, buildReport, renderMarkdown, collectMergeNeeded } from "../fleet/report.js";
 
 function fleetDir() {
   return mkdtempSync(join(tmpdir(), "merge-watch-"));
@@ -105,8 +104,6 @@ test("toEpoch handles number and ISO string", () => {
   assert.equal(toEpoch("not-a-date"), 0);
 });
 
-// ── mergeAtText / buildMergeDigest ─────────────────────────────────────────
-
 test("mergeAtText: open_id tag + @所有人 tag", () => {
   assert.equal(mergeAtText(null, "你"), "");
   assert.equal(mergeAtText(["ou_abc"], "张三"), '<at user_id="ou_abc">张三</at>\n');
@@ -115,17 +112,6 @@ test("mergeAtText: open_id tag + @所有人 tag", () => {
     mergeAtText(["ou_a"], "你", true),
     '<at user_id="all">所有人</at><at user_id="ou_a">你</at>\n',
   );
-});
-
-test("buildMergeDigest ranks BLOCKED first", () => {
-  // collectMergeNeeded 已按 BLOCKED 优先排序；digest 按输入顺序渲染
-  const text = buildMergeDigest([
-    { number: 199, branch: "fix/ruff", priority: "BLOCKED", age_hours: 1.3 },
-    { number: 192, branch: "wip/x", priority: "READY", age_hours: 49.2 },
-  ]);
-  assert.ok(text.startsWith("【待你合并"));
-  assert.ok(text.indexOf("#199") < text.indexOf("#192"));
-  assert.match(text, /冲突/);
 });
 
 test("renderMarkdown surfaces merge queue as section ④", () => {
@@ -168,33 +154,6 @@ test("loadMergeAck/saveMergeAck round-trip", () => {
 
 test("loadMergeAck missing file → empty", () => {
   assert.deepEqual(loadMergeAck(join(fleetDir(), "nope.json")), { prs: {} });
-});
-
-// ── pushMergeNeeded: webhook 缺失即如实报错，不伪造成功 ────────────────────
-
-test("pushMergeNeeded without webhook → ok:false", async () => {
-  const r = await pushMergeNeeded("x", { webhook: "" });
-  assert.equal(r.ok, false);
-  assert.match(r.reason, /unset/);
-});
-
-test("pushMergeNeeded dry-run builds payload without sending", async () => {
-  const r = await pushMergeNeeded("hello", { webhook: "http://hook", dryRun: true });
-  assert.equal(r.ok, true);
-  assert.equal(r.payload.content.text, "hello");
-});
-
-test("pushMergeNeeded posts text payload via injected fetch", async () => {
-  let seen = null;
-  const fetchFn = async (url, init) => {
-    seen = { url, body: JSON.parse(init.body) };
-    return { json: async () => ({ code: 0 }) };
-  };
-  const r = await pushMergeNeeded("digest", { webhook: "http://hook", fetchFn });
-  assert.equal(r.ok, true);
-  assert.equal(seen.url, "http://hook");
-  assert.equal(seen.body.msg_type, "text");
-  assert.equal(seen.body.content.text, "digest");
 });
 
 // ── pushMergeCard: interactive 卡片推送 ──────────────────────────────────
@@ -291,13 +250,6 @@ test("collectMergeNeeded aggregates across repos and carries url", () => {
   const r = collectMergeNeeded({ repos: ["/nonexistent-a", "/nonexistent-b"] });
   assert.equal(r.ok, true);
   assert.deepEqual(r.prs, []);
-});
-
-test("buildMergeDigest renders PR url as feishu link", () => {
-  const text = buildMergeDigest([
-    { number: 91, branch: "auto/foo", priority: "READY", age_hours: 1.5, url: "https://github.com/shuxiaoer/nq.fleet/pull/91" },
-  ]);
-  assert.match(text, /<https:\/\/github\.com\/shuxiaoer\/nq\.fleet\/pull\/91\|详情>/);
 });
 
 test("runMergeWatch accepts roots[] and aggregates", async () => {

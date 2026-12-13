@@ -98,26 +98,6 @@ export function planMergePush(needed, ledger, nowSec, trustworthy = true) {
   return { prs, pushed };
 }
 
-// 飞书自定义机器人文本推送（@mention 走 text 内 at 标签）。
-export async function pushMergeNeeded(text, { webhook, fetchFn = fetch, dryRun = false } = {}) {
-  if (!webhook) return { ok: false, reason: "FEISHU_WEBHOOK_URL unset" };
-  const payload = { msg_type: "text", content: { text } };
-  if (dryRun) return { ok: true, dryRun: true, payload };
-  try {
-    const resp = await fetchFn(webhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await resp.json().catch(() => ({}));
-    const code = data.code ?? data.StatusCode;
-    if (code != null && code !== 0) return { ok: false, reason: `feishu code=${code}` };
-    return { ok: true, response: data };
-  } catch (exc) {
-    return { ok: false, reason: String(exc).slice(0, 200) };
-  }
-}
-
 // 飞书自定义机器人交互卡片推送（msg_type: "interactive"）。
 export async function pushMergeCard(card, { webhook, fetchFn = fetch, dryRun = false } = {}) {
   if (!webhook) return { ok: false, reason: "FEISHU_WEBHOOK_URL unset" };
