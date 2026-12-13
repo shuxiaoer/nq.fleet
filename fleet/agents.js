@@ -285,7 +285,10 @@ export function buildDecisionRightsSection(role) {
   const rank = AUTONOMY_RANK[level] ?? 0;
 
   const mayDecide = ["读取代码与文档", "审计与报告"];
-  if (rank >= 1) mayDecide.push("提出变更方案");
+  if (rank >= 1) {
+    mayDecide.push("提出变更方案");
+    mayDecide.push("在边界内做可逆的技术决策（集成策略/合并顺序/冲突解决/措辞取舍/测试口径/实现取舍），并报告所选与理由；不可逆动作（merge/publish/write_prod/edit_constraint_plane）仍升级到人类");
+  }
   if (perms.canOpenPr) mayDecide.push("开 PR");
   if (rank >= 2) mayDecide.push("在边界内端到端执行任务（需人类批准）");
 
