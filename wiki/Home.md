@@ -8,6 +8,7 @@
 |---|---|
 | [Luban](./Luban) | 鲁班（fleet-luban）角色人设 v2 — Git/PR 自主闭环 |
 | [Architecture](./Architecture) | 三系统融合架构深度解析 |
+| [Four-Layer-Fusion](./Four-Layer-Fusion) | 四层融合架构设计：oh-my-opencode × 野心 × Fleet × Pstack — 每层设计 + 深度融合机制 + 长任务实例 + 设计决策权衡 |
 | [Fleet-Persona-Dispatch](./Fleet-Persona-Dispatch) | Fleet 人设设计 + 长任务派发（OntoLoom OS 实战） |
 | [Ambition-Framework](./Ambition-Framework) | 有野心地使用 AI：Altitude/Depth/Range 决策框架 + 三级升阶阶梯 + per-role 指引 + 内联四问 + 判官设计边界 |
 | [Community-Strategy](./Community-Strategy) | 社区影响力策略和 90 天执行计划 |
