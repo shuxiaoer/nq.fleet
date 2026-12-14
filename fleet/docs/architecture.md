@@ -349,7 +349,20 @@ what it is judging and then pass it, which would erase the line between author a
 judge that the receipts depend on. `validateFleet()` returns `JUDGE_NOT_L0` and
 `JUDGE_CAN_OPEN_PR` for a judge that breaks the rule, and `buildFleetAgents()`
 registers judge agents with `permission: { edit: "deny" }`, which opencode
-enforces at the tool layer. The judge only reports findings with a `fix` hint.
+  enforces at the tool layer. The judge only reports findings with a `fix` hint.
+
+**Delivery work lives in the CLI, not in `fleet/`.** merge-watch has to run when
+no opencode session is open, and it has to reach `gh` and a chat webhook. Neither
+fits the plugin: `createPlugin()` runs when opencode loads the plugin, its hooks
+fire on session events, and the governance layer is built to run offline without
+secrets (the judge boundary in section 2.2). The sweep, its ledger, and the push
+therefore live in `tools/nq.fleetcli/merge_watch.py`, beside the routing table
+that already knows each repository's path and remote. `fleet/report.js` keeps the
+daily report and asks the CLI for the two sections that need repository facts,
+through `auto-backlog --json` and `merge-status --json` (section 8). The cost is a
+port. The logic was rewritten from JavaScript to Python, so the demand gate now
+exists twice: `evaluate()` in `fleet/demand.js` and `_evaluate_demand()` in
+`nq.fleetcli.py`, each with its own copy of the limits 2, 10, and 72.
 
 ## 6. Extension Points
 
@@ -575,3 +588,158 @@ run. For a write, `artifacts` holds one path per line. The tests are in
   `fleet_budget` only reads a snapshot. Those gates are library functions with
   tests in `test/fleet/`. At run time opencode enforces the judge's `edit: deny`;
   the other boundaries reach a role as prompt text.
+- Section ④ of the daily report cannot tell an empty merge queue from a failed
+  lookup. When the CLI cannot run, `collectMergeNeeded()` returns
+  `{ prs: [], ok: false }` and the section renders "None — nothing awaits your
+  merge". Only section ③ shows the failure, as `UNKNOWN (cli unavailable)`.
+- A `gh` outage reads as an empty queue. `collect_merge_needed()` returns
+  `ok: True` even when every `gh` call fails. `merge-status` then prints "no open
+  PRs awaiting merge (or gh unavailable)", a sweep answers `all clear`, and the
+  sweep drops every tracked PR from the ledger. `plan_merge_push()` takes a
+  `trustworthy` flag that skips the pruning, and no caller passes `False`.
+- Nothing schedules the delivery daemon. `merge-watch --loop` is one process that
+  runs a sweep and then sleeps 900 seconds, and nothing restarts it when it exits.
+  `scripts/fleet_sentinel.mjs` is the entry a scheduler can trigger instead, but
+  the repository ships no launchd job or installer for it.
+- The merge-watch tests cover the CLI, not a second implementation.
+  `test/fleetcli.test.mjs` holds the cases for `merge-status`, `auto-backlog`,
+  `merge-watch --dry-run`, and `plan_merge_push()`. The JavaScript suites
+  `test/merge-watch.test.mjs` and `test/prExplain.test.mjs` were removed with
+  `fleet/mergeWatch.js` and `fleet/prExplain.js`.
+- `fleet_demand` is not on the seam. The tool in `fleet/tools.js` still runs
+  `gh pr list` itself and passes the result to `evaluate()` in `fleet/demand.js`.
+  Only `report.js` reads the demand gate through `auto-backlog --json`.
+
+## 8. Fleet vs CLI: the boundary
+
+nq.fleet ships as two runtimes that share a repository and nothing else. Fleet, in
+`fleet/`, is the governance layer. It decides who may do what and within what
+limits, and it runs inside the opencode plugin as Node modules. The CLI, in
+`tools/nq.fleetcli/`, is the repository mechanics and delivery layer. It decides in
+which repository a command runs, guards that command, and watches the merge queue,
+and it runs as a Python process started from a terminal or by a scheduler. Fleet is
+the brain. The CLI is the hands.
+
+| | Fleet (`fleet/`) | CLI (`tools/nq.fleetcli/`) |
+|---|---|---|
+| Answers | Who may do what, within what limits | In which repository a command runs, and which PRs wait for a merge |
+| Runtime | Node modules loaded by the opencode plugin | One Python process, `nq.fleetcli.py` |
+| Alive while | opencode has the plugin loaded | A command runs. `merge-watch --loop` keeps one process alive. |
+| Reads and writes | Files under `.fleet/`, `fleet.yaml`, receipts | `workspace.yaml`, `git` and `gh` in each repository, the Feishu webhook |
+| Merge authority | None. `merge_main` is `HUMAN_ONLY` for every role. | None. merge-watch reports. No CLI command merges. |
+
+### 8.1 What moved
+
+Two modules left `fleet/` for the CLI. Each was rewritten from JavaScript to
+Python:
+
+- **The merge-watch sweep** is `tools/nq.fleetcli/merge_watch.py`. It holds
+  `collect_merge_needed()`, the open-PR scan that used to be
+  `collectMergeNeeded()` in `fleet/report.js`, and `run_merge_watch()`, the sweep
+  that used to be `runMergeWatch()` in `fleet/mergeWatch.js`.
+- **PR explanation** is `tools/nq.fleetcli/pr_explain.py`. It holds the one-line
+  summary, the change diagram, the merge suggestion, and the Feishu card and
+  GitHub comment builders that used to be in `fleet/prExplain.js`.
+
+Everything else in `fleet/` stays where it was. Section 8.4 lists every module.
+
+### 8.2 The seam: `report.js` asks the CLI
+
+`fleet/report.js` stays in Fleet because the daily report is governance output.
+Section ① reads the verdicts under `.fleet/runs/` and section ② reads the budget
+ledger. Two sections need facts about repositories: the demand side (③) and the
+merge queue (④). `report.js` no longer runs `gh` for them. It runs two CLI
+commands and reads their JSON:
+
+| Report section | Command | Fields `report.js` reads |
+|---|---|---|
+| ③ Demand side | `nq.fleetcli auto-backlog --json` | `ok`, `writer_allowed`, `reason_code`, `backlog`, `stale` |
+| ④ Merge queue | `nq.fleetcli merge-status --json` | `ok`, `prs[]` with `number`, `title`, `branch`, `repo`, `url`, `mergeable`, `priority`, `age_hours` |
+
+`cliJson(args)` runs a command with `NF_QUIET=1` and a 30 second timeout. It tries
+`nq.fleetcli` on `PATH`, then `nf`, then
+`python3 <package root>/tools/nq.fleetcli/nq.fleetcli.py`. The third path keeps
+the seam working on an npm install with an older CLI on `PATH`: `tools/` is in the
+package, so the in-package copy answers subcommands an installed copy does not
+know. When all three fail, `cliJson()` returns `null`.
+`collectDemand()` then returns `status: "UNKNOWN"` with the reason
+`cli unavailable`, and `collectMergeNeeded()` returns `{ prs: [], ok: false }`.
+
+The dependency runs one way. Fleet starts the CLI and parses its output. The CLI
+imports nothing from `fleet/`.
+
+### 8.3 The delivery daemon
+
+```sh
+nq.fleetcli merge-watch --once    # one sweep, then exit
+nq.fleetcli merge-watch --loop    # a sweep, then a 15 minute sleep, repeated
+```
+
+| Option | Effect |
+|---|---|
+| `--dry-run` | Build the card and advance the ledger. Send nothing. |
+| `--ack-path PATH` | The ledger file. The default is `MERGE_ACK_PATH`, else `~/.ontonexus-auto/merge-ack.json`. |
+| `--json` | Print the sweep result as JSON: `status`, `detail`, `outstanding`, `pushed`, `push_ok`. |
+
+The sweep covers every repository in `workspace.yaml`. When `NF_ROOTS` is set, it
+covers the comma-separated paths in that variable instead. One call of
+`run_merge_watch()` has four steps:
+
+1. **Collect.** `collect_merge_needed()` runs
+   `gh pr list --state open --limit 100` in each repository. It skips drafts and
+   `dependabot/*` branches. GitHub reports each PR as `CONFLICTING`, priority
+   `BLOCKED`, or `MERGEABLE`, priority `READY`. A PR reported `UNKNOWN` is asked
+   again up to 3 times, 2 seconds apart. It then falls back to the last known
+   value stored in the ledger. A PR that is still unknown is left out of this
+   sweep. The result lists `BLOCKED` first, then the oldest PRs first.
+2. **Plan.** `plan_merge_push()` picks the PRs to push. A new PR is pushed at
+   once. A PR that turns from `READY` to `BLOCKED` is pushed at once, whatever the
+   backoff. Any other PR is pushed again every 15 minutes while it is under an
+   hour old, and then once an hour.
+3. **Push.** `build_merge_card()` in `pr_explain.py` builds one Feishu interactive
+   card. The card shows at most 6 PRs, then a `+N 篇` line. Each entry has a
+   one-line summary (the PR title and the first sentence of its `## Why`
+   section), the first 4 changed files, a merge suggestion derived from the commit
+   list, and a link. The card needs `FEISHU_WEBHOOK_URL`. `FEISHU_AT_OPEN_ID`,
+   `FEISHU_AT_NAME`, and `FEISHU_AT_ALL` add mentions.
+4. **Ledger.** The ledger holds one entry per `<repo>#<number>`: `first_seen`,
+   `last_notified`, `reminded`, `priority`, `last_mergeable`, and `repo`. A PR
+   that merged or closed is dropped on the next sweep. When the push fails,
+   `last_notified` stays where it was, so the next sweep retries at once.
+
+`scripts/fleet_sentinel.mjs` is a scheduled entry for the same work. It runs
+`auto-backlog --json` and `merge-watch --once --json` through the CLI, writes
+`sentinel.json` and `sentinel.heartbeat` under `~/.ontonexus-auto/`, and exits
+with status 1 when a check reports `ALERT` or `UNKNOWN`. Its header says that a
+scheduler such as launchd starts it every 15 minutes.
+
+### 8.4 Module ownership
+
+| Module | What it holds | Owner |
+|---|---|---|
+| `fleet/fleet.yaml` | The role registry: ten roles, budgets, permissions. Part of the constraint plane. | Fleet |
+| `fleet/registry.js` | `loadFleet()`, `validateFleet()`, `checkPermission()`, `HUMAN_ONLY_ACTIONS`, `isConstraintPlane()` | Fleet |
+| `fleet/metadata.js` | `FLEET_ROLE_METADATA`, the triggers that section 3.2 renders | Fleet |
+| `fleet/scope.js` | `AUTONOMY_RANK` and `AUTONOMY_NAMES` | Fleet |
+| `fleet/agents.js` | `buildFleetAgents()`, `buildFleetRolePrompt()`, `buildDecisionRightsSection()`, `ROLE_SKILLS`, `COLLAB_GUIDE` | Fleet |
+| `fleet/budget.js` | `BudgetLedger`: the daily ledger under `.fleet/budget/`, `preflight()`, `record()` | Fleet |
+| `fleet/judge.js` | `JudgeRequest`, `judge()`, `judgeSwarm()`, `isStale()` | Fleet |
+| `fleet/engine.js` | `DeterministicEngine`, the `LLMEngine` stub, `createEngine()` | Fleet |
+| `fleet/receipt.js` | `ReceiptLedger`, `verify()`, `chain_valid()` | Fleet |
+| `fleet/ledger.js` | The run ledger: `newRun()`, `writePlan()`, `recordEvidence()`, `writeVerdict()`, `writeCheckpoint()`, `resumeRun()` | Fleet |
+| `fleet/queue.js` | The overnight queue: `loadQueue()`, `addTask()`, `setStatus()`, `summaryRows()`, `parseYaml()` | Fleet |
+| `fleet/waves.js` | Wave gates: `addWave()`, `waveReady()`, `checkWaveGates()`, `nextReadyWave()`, `detectCycle()` | Fleet |
+| `fleet/deps.js` | `probeDeps()`, `installDeps()`, `precheckWave()` | Fleet |
+| `fleet/recover.js` | `recoverTask()`, `recoverQueue()` | Fleet |
+| `fleet/demand.js` | `evaluate()`, the demand-side gate, and `triageActions()` | Fleet |
+| `fleet/optimize.js` | `loadAxes()`, `planSeeds()`, `coverage()`, `seed()` | Fleet |
+| `fleet/sessions.js` | `SessionRegistry`, the file-claim registry under `.fleet/sessions/` | Fleet |
+| `fleet/report.js` | `buildReport()`, `renderMarkdown()`, `writeReport()`, `collectHitl()`, `collectSpend()`. `collectDemand()` and `collectMergeNeeded()` call the CLI. | Fleet, calls the CLI |
+| `fleet/tools.js` | `createFleetTools()`, the ten `fleet_*` tools | Fleet |
+| `fleet/journal.js` | `atomic_write()`, `append_jsonl()`, `read_jsonl()` | Fleet |
+| `fleet/paths.js` | `fleetRoot()`, `fleetDataDir()`, `defaultFleetYaml()` | Fleet |
+| `fleet/ste100.js` | The STE100 readability score: `score()`, `ruleCoverage()`, `sentenceStats()` | Fleet |
+| `fleet/diagram.js` | `pickDiagramType()`, `validateMermaid()` | Fleet |
+| `fleet/skills/` | Six skills: `ambition`, `diagram`, `explainer-video`, `html-explain`, `search-optimize`, `ste100`. The `config` hook adds the directory to the skill paths. | Fleet |
+| merge-watch | The merge-queue sweep: `collect_merge_needed()`, `plan_merge_push()`, `run_merge_watch()` | CLI: `tools/nq.fleetcli/merge_watch.py`. Was `fleet/mergeWatch.js`. |
+| PR explanation | `explain_pr()`, `merge_advice()`, `build_merge_card()`, `build_pr_comment()` | CLI: `tools/nq.fleetcli/pr_explain.py`. Was `fleet/prExplain.js`. |

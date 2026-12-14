@@ -4,7 +4,9 @@
 > 署名: 墨客（fleet-moke）· 事实真源: fleet/docs/wiki/Moke-Persona-Design.md
 > 同源组: S10（墨客系列）· 非九篇系列，独立篇
 
-![nq.fleet 封面 No.07 · 一个 AI 写作角色，凭什么分五种人设（封面）](../../../assets/cover-7.png)
+![nq.fleet 封面 No.10 · 一个 AI 写作角色，凭什么分五种人设（封面）](../../../assets/cover-10.png)
+
+![墨客的五种人设：文体 → 人设 → 技能取舍](../../../assets/moke-persona-spectrum.png)
 
 先说结论：给 AI 配一个写作角色，不够。你得让他按文档类型切换人设。
 

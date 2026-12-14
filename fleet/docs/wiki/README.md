@@ -32,6 +32,7 @@
 | [Judge-And-Receipts](./Judge-And-Receipts.md) | 判官怎么工作？SHA 回执是什么？ | 现行 |
 | [Install-And-First-Dispatch](./Install-And-First-Dispatch.md) | 怎么装、怎么第一次点名派发？ | 现行 |
 | [Moke-Persona-Design](./Moke-Persona-Design.md) | 墨客按文档类型切换什么写作人设？四种讲解技能什么时候用、什么时候不用？ | 现行 |
+| [Multi-Repo-Workspace](./Multi-Repo-Workspace.md) | 一个 terminal 怎么管多个仓库？Fleet 和 CLI 怎么分工，谁盯着等待合并的 PR？ | 现行 |
 
 ## 诚实边界（母体必须遵守，三端不得突破）
 
@@ -42,6 +43,7 @@
 - **判官是关键词引擎，不是语义**：`fleet/judge.js` 默认走确定性关键词匹配；语义判官委托给 plugin 层 LLM（`fleet-panguan`），两者之间无代码衔接。不得写「判官能理解语义」。
 - **治理引擎有实现、有测试，但运行时只强制判官 `edit: deny`**：权限/预算函数在 `fleet/registry.js` / `fleet/budget.js`，`src/` 里无运行时调用者。不得写「治理已在运行时生效」。
 - **意图路由依赖 oh-my-openagent**：nq.fleet 不打包编排器；不装则无自动派发，角色可点名 spawn。不得写「AI 自动按意图派发」而不带前提。
+- **merge-watch 只提醒，不合并**：它是 CLI（`tools/nq.fleetcli/merge_watch.py`）里的交付守护进程，不在 Fleet 插件里。`--loop` 退出后没人拉起，`gh` 不可用时会误报「没有待合并」。不得写「自动合并」，不得写「守护进程开箱即用」。
 
 ## 与其它项目的边界
 

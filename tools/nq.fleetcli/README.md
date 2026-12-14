@@ -51,6 +51,26 @@ nq.fleetcli --force --yes nexent -- rm -rf .cache        # 明确强写只读仓
 `nq.fleetcli ontonexus -- git push --force` 里的 `--force` 会被选项解析吃掉，命令被静默改写
 ——护栏基于"被篡改后的命令"判定就等于漏判。这是实现里真实踩过并修掉的 bug。
 
+## 交付守护进程（merge-watch / PR 解释）
+
+`nq.fleetcli` 还接管了 fleet 的交付守护进程——merge-watch 的扫描、推送、销账，
+以及 PR 解释（合并卡 / GitHub 评论 / HTML）。这些是"手"的活：跑 gh、写卡片、记台账，
+不涉及 AI 编队决策，所以从 fleet（Node 插件）搬到了 CLI（独立进程）。
+
+```sh
+nq.fleetcli merge-status [--json] [--repos id1,id2]   # 待合并 PR 队列（report.js 的接缝命令）
+nq.fleetcli auto-backlog [--json]                      # auto/* 积压 + 写闸（report.js 的接缝命令）
+nq.fleetcli merge-watch [--dry-run] [--once] [--loop] [--ack-path p]  # 交付守护进程
+```
+
+- `merge-status` / `auto-backlog` 是 `fleet/report.js` 的接缝：report 不再自己跑 gh，
+  shell out 到这两条命令取 JSON。CLI 不可用时 report 降级为 `UNKNOWN`，不静默吞错。
+- `merge-watch` 是原 `fleet/mergeWatch.js` 的守护进程形态：扫描待合并 PR → 推送合并卡 →
+  合并后销账。台账 `~/.ontonexus-auto/merge-ack.json`（`MERGE_ACK_PATH` 可覆盖）。
+  `--once` 跑一轮，`--loop` 每 15 分钟一轮（systemd/launchd 常驻）。
+- PR 解释（`build_merge_card` / `build_pr_comment` / `build_pr_html`）在
+  `tools/nq.fleetcli/pr_explain.py`，原 `fleet/prExplain.js` 已删。
+
 ## 护栏语义（三层，互不替代）
 
 | 层 | 判定 | 动作 |

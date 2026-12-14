@@ -98,11 +98,11 @@
 
 ### 令牌：沿用画师已有的一组色值
 
-nq.fleet 里已经有一组通用的色值：`fleet/skills/html-explain/SKILL.md` 的示例、`fleet/prExplain.js` 的 `:root`、`scripts/wechat-publish.mjs` 和 `assets/*.svg` 用的是同一组。页面直接沿用，没有另起一套色板。
+nq.fleet 里已经有一组通用的色值：`fleet/skills/html-explain/SKILL.md` 的示例、`tools/nq.fleetcli/pr_explain.py` 的 `:root`、`scripts/wechat-publish.mjs` 和 `assets/*.svg` 用的是同一组。页面直接沿用，没有另起一套色板。
 
 | 令牌 | 浅色值 | 在仓库里的出处 | 页面里的含义 |
 |---|---|---|---|
-| `--primary` | `#1d445b` | SKILL.md 示例、`prExplain.js` | Palantir 的平台（主题） |
+| `--primary` | `#1d445b` | SKILL.md 示例、`pr_explain.py` | Palantir 的平台（主题） |
 | `--accent` | `#484281` | 同上 | 交互：链接、选中、焦点环 |
 | `--danger` | `#c0392b` | SKILL.md 示例、公众号样式里的代码色 | 缺口 |
 | `--strong` | `#17695c` | `#7fd1c0` 同色相的深色变体 | OntoNexus（我们） |
@@ -159,7 +159,7 @@ nq.fleet 里已经有一组通用的色值：`fleet/skills/html-explain/SKILL.md
 <script>document.documentElement.classList.add('js');</script>
 <style>
 /* ───── 令牌：画师 Stitch 令牌体系 ─────
-   颜色沿用 nq.fleet 既有的一组色值（fleet/skills/html-explain/SKILL.md 的示例、fleet/prExplain.js、
+   颜色沿用 nq.fleet 既有的一组色值（fleet/skills/html-explain/SKILL.md 的示例、tools/nq.fleetcli/pr_explain.py、
    scripts/wechat-publish.mjs、assets/*.svg 用的是同一组）：#1d445b / #484281 / #c0392b / #3a3f4a / #f7faff / #eef2f7 / #7fd1c0。
    新增的只有同一色相的明度变体（给深色模式和文字对比度用），没有引入新的色相。
    语义：primary = Palantir（主题）· strong = OntoNexus（我们）· accent = 交互 · danger = 缺口。 */
