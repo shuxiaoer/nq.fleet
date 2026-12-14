@@ -38,6 +38,7 @@ export class Role {
     cadence = [],
     permissions = new RolePermissions(),
     playbook = "",
+    playbooks = [],
     model = "",
   } = {}) {
     this.id = id;
@@ -52,6 +53,11 @@ export class Role {
     this.permissions =
       permissions instanceof RolePermissions ? permissions : new RolePermissions(permissions);
     this.playbook = playbook;
+    this.playbooks = Array.isArray(playbooks)
+      ? playbooks.map(String)
+      : typeof playbooks === "string" && playbooks
+        ? [playbooks]
+        : [];
     this.model = model;
   }
 }
@@ -280,6 +286,11 @@ function parseRole(raw) {
       canEditConstraintPlane: asBool(permsRaw.can_edit_constraint_plane),
     }),
     playbook: String(raw.playbook || ""),
+    playbooks: Array.isArray(raw.playbooks)
+      ? raw.playbooks.map(String)
+      : typeof raw.playbooks === "string" && raw.playbooks
+        ? [raw.playbooks]
+        : [],
     model: String(raw.model || ""),
   });
 }

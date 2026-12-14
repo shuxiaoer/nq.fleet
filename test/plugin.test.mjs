@@ -344,7 +344,7 @@ test("session.idle recovers a stalled queue task whose deliverable landed", asyn
   assert.equal(task.status, "done", "the stalled task is marked done after the disk-check");
 });
 
-test("fleet role prompt carries decision rights, autonomy, and the escalation list", () => {
+test("fleet-luban prompt carries decision rights, autonomy, and the escalation list", () => {
   const agents = buildFleetAgents(packageRoot());
 
   assert.equal(Object.keys(agents).length, 10, "buildFleetAgents registers 10 roles");
@@ -358,6 +358,33 @@ test("fleet role prompt carries decision rights, autonomy, and the escalation li
   assert.match(prompt, /在边界内端到端执行任务/, "L2 grants end-to-end autonomy");
   assert.match(prompt, /### 必须升级到人类（escalate to human）/, "escalation list present");
   assert.match(prompt, /merge_main/, "human-only action listed");
+});
+
+test("fleet-luban prompt carries multi-terminal worktree discipline", () => {
+  const agents = buildFleetAgents(packageRoot());
+  const prompt = agents["fleet-luban"].prompt;
+
+  assert.match(prompt, /多终端感知/, "multi-terminal awareness section present");
+  assert.match(prompt, /git worktree add/, "worktree add mandated for PR branches");
+  assert.match(prompt, /绝不裸.*?git stash push/, "bare git stash forbidden");
+  assert.match(prompt, /绝不.*?git checkout -b/, "git checkout -b forbidden");
+  assert.match(prompt, /git stash push -- <自己的文件>/, "stash with pathspec required when necessary");
+});
+
+// The CLI only protects commands that go through it, so the prompt must make
+// "cross-repo goes through nq.fleetcli" a hard rule for every role. Without this
+// the guardrails exist but are routinely bypassed by an agent guessing a path.
+test("every fleet role prompt mandates the multi-repo CLI", () => {
+  const agents = buildFleetAgents(packageRoot());
+
+  for (const id of Object.keys(agents)) {
+    const prompt = agents[id].prompt;
+    assert.ok(prompt.includes("## 多仓工作区"), `${id}: cross-repo section present`);
+    assert.ok(prompt.includes("nq.fleetcli"), `${id}: names the CLI`);
+    assert.match(prompt, /reference-readonly|snapshot-readonly/, `${id}: read-only modes named`);
+    assert.match(prompt, /--dry-run/, `${id}: dry-run check mentioned`);
+    assert.match(prompt, /人类批准|必须人类/, `${id}: irreversible actions need a human`);
+  }
 });
 
 test("fleet role prompt carries the ambition framework and per-role ambition", () => {
@@ -409,6 +436,38 @@ test("fleet role prompt carries the ambition framework and per-role ambition", (
   const preBlock = fw.slice(iPre);
   assert.match(preBlock, /能安装软件/, "prerequisite: install software");
   assert.match(preBlock, /MCP 连接器/, "prerequisite: MCP connectors or other means");
+});
+
+test("fleet role prompt instructs loading poteto-mode and carries no static playbook table", () => {
+  const agents = buildFleetAgents(packageRoot());
+
+  for (const id of Object.keys(agents)) {
+    const prompt = agents[id].prompt;
+    // Every fleet role must instruct loading poteto-mode as the first action.
+    assert.ok(
+      prompt.includes('skill(name="poteto-mode")'),
+      `${id}: prompt must instruct loading poteto-mode skill`,
+    );
+    assert.ok(
+      prompt.includes("## pstack 使用方法"),
+      `${id}: prompt must have pstack usage section`,
+    );
+    // No static playbook dispatch table — playbooks are discovered via poteto-mode.
+    assert.ok(
+      !prompt.includes("### Playbook 调度"),
+      `${id}: prompt must not carry a static playbook table`,
+    );
+    assert.ok(
+      !prompt.includes("### 其他常用 skill"),
+      `${id}: prompt must not carry a static other-skills list`,
+    );
+    // The only playbook path reference is the generic template, not enumerated paths.
+    const pathRefs = (prompt.match(/skills\/poteto-mode\/playbooks\/[a-z]/g) || []);
+    assert.ok(
+      pathRefs.length === 0,
+      `${id}: prompt must not enumerate specific playbook file paths, found ${pathRefs.length}`,
+    );
+  }
 });
 
 test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {

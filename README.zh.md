@@ -10,6 +10,17 @@
 
 nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈）提供技能和 playbook。**Fleet 层**增加 10 个带人设的角色，每个有权限边界、自主度上限和日预算。**Sisyphus**（oh-my-openagent 的调度器）读取 Fleet 派发表，按语义意图将任务派发给匹配的角色。本项目是独立开源移植，MIT 协议，与 Cursor 无关。
 
+## 两个能力，两个工具
+
+nq.fleet 一个仓里放两样东西，分别安装：
+
+| 能力 | 工具 | 安装 |
+|---|---|---|
+| AI 编队治理（opencode 插件） | `nq.fleet`（npm） | `opencode plugin nq.fleet` |
+| 多仓工作区 CLI | `nq.fleetcli` | `node scripts/install-cli.mjs`（clone 后） |
+
+插件保持纯 Node；CLI 是 Python+zsh 终端工具，不打包进 npm。两者共享同一套治理哲学——不可逆动作仍由人来按。详见 [CLI README](./tools/nq.fleetcli/README.md) 与分步 [教程](./tutorial/tutorial.md)。
+
 <a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet 发布海报" width="520"></a>
 
 ## 为什么选 nq.fleet?
@@ -113,7 +124,7 @@ node scripts/install-plugin.mjs --global   # 所有项目 (~/.config/opencode/op
 
 加载插件后，无需其他配置即可获得：
 
-- **97 个命令**：60 个 skill（其中 24 个 `/principle-*` 可在任务中点名）、22 本 `/pstack-*` playbook、15 个插件命令（9 个 `/pstack-*` + 6 个 `/fleet-*`）。
+- **103 个命令**：60 个 skill（其中 24 个 `/principle-*` 可在任务中点名）、22 本 `/pstack-*` playbook、15 个插件命令（9 个 `/pstack-*` + 6 个 `/fleet-*`）、6 个 Fleet 原生 skill（`/ambition`、`/diagram`、`/html-explain`、`/explainer-video`、`/search-optimize`、`/ste100`）。
 - **12 个内置 agent**：10 个 Fleet 角色 + `poteto-agent`（代码）+ `comment-sicko`（评论审查）。每个配置的 pstack 模型角色再加一个 agent；列表角色按条目数加。
 - **15 个工具**：5 个 pstack 工具（`pstack_history`、`pstack_models`、`pstack_doctor`、`pstack_decision_log`、`pstack_worktree_audit`）和 10 个 Fleet 工具（`fleet_registry`、`fleet_ledger`、`fleet_budget`、`fleet_demand`、`fleet_report`、`fleet_judge`、`fleet_queue`、`fleet_waves`、`fleet_precheck`、`fleet_checkpoint`）。
 - **Sticky poteto mode** 和 **有界 loop**（`/pstack-loop`、`/pstack-loop-cancel`、`/pstack-off`）。

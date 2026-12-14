@@ -1,0 +1,37 @@
+# nq.fleetcli 路由表示例（基础方案模板）
+# 复制为 ~/workspace.yaml 或项目根的 workspace.yaml，按你的仓库改。
+# nq.fleetcli 从当前目录向上自动发现该文件；也可用 NF_CONFIG 指定绝对路径。
+version: "1"
+root: /Users/you/codebase            # 所有 local 路径的父目录（绝对路径）
+workspace_file: codebase.code-workspace
+interpreter: ontonexus/.venv/bin/python   # 相对 root；其 venv/bin 注入 PATH 头部
+pythonpath: [ontonexus/src, ningque/src]   # 相对 root；注入 PYTHONPATH
+
+# mode 语义：
+#   source             = 可编辑源工作副本（可写）
+#   snapshot-readonly  = 只读投影，改动回上游源仓
+#   reference-readonly = 第三方只读引用，不改
+repos:
+  - id: ontonexus
+    local: ontonexus
+    github: you/ontonexus
+    role: kernel
+    classification: company-upstream
+    mode: source
+
+  - id: ningque
+    local: ningque
+    github: you/ningque
+    role: personal
+    classification: personal        # personal 仓：nq.fleetcli 会告警“推公开远端”，但不阻断
+    mode: source
+    note: finance / education; never CodeHub
+
+  - id: nexent
+    local: nexent
+    github: ModelEngine-Group/nexent
+    role: reference
+    classification: external
+    mode: reference-readonly        # 命中任何写动作直接阻断
+
+planned: []                          # 规划中、尚未落地的仓

@@ -32,6 +32,7 @@
 | [Judge-And-Receipts](./Judge-And-Receipts.md) | 判官怎么工作？SHA 回执是什么？ | 现行 |
 | [Install-And-First-Dispatch](./Install-And-First-Dispatch.md) | 怎么装、怎么第一次点名派发？ | 现行 |
 | [Moke-Persona-Design](./Moke-Persona-Design.md) | 墨客按文档类型切换什么写作人设？四种讲解技能什么时候用、什么时候不用？ | 现行 |
+| [Multi-Repo-Workspace](./Multi-Repo-Workspace.md) | 一个 terminal 怎么管多个仓库而不混淆、不越权？ | 现行 |
 
 ## 诚实边界（母体必须遵守，三端不得突破）
 
