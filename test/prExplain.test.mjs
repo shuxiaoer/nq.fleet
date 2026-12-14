@@ -73,6 +73,33 @@ test("buildMergeCard: section contains 【合并建议】 with strategy", () => 
   assert.match(content, /直接合并/);
 });
 
+test("buildMergeCard: 改动分布 shows full file paths, capped at 4 + 文件", () => {
+  const pr = { number: 7, title: "feat: x", url: "u", age_hours: 1 };
+  const detail = {
+    body: "## Why\nDo.",
+    files: ["fleet/agents.js", "scripts/check.mjs", "fleet/docs/wiki.md", "test/x.test.mjs", "README.md"],
+    commits: [{ headline: "feat: a" }],
+  };
+  const e = { ...explainPR(pr, detail), priority: "READY" };
+  const card = buildMergeCard([e]);
+  const content = card.elements[0].text.content;
+  // full paths present, not bare dir+count
+  assert.match(content, /fleet\/agents\.js/);
+  assert.match(content, /scripts\/check\.mjs/);
+  // overflow uses 文件 not 模块
+  assert.match(content, /\+1 文件/);
+  assert.doesNotMatch(content, /模块/);
+});
+
+test("buildMergeCard: 改动分布 no files -> （无文件列表）", () => {
+  const pr = { number: 7, title: "feat: x", url: "u", age_hours: 1 };
+  const detail = { body: "## Why\nDo.", files: [], commits: [{ headline: "feat: a" }] };
+  const e = { ...explainPR(pr, detail), priority: "READY" };
+  const card = buildMergeCard([e]);
+  const content = card.elements[0].text.content;
+  assert.match(content, /【改动分布】\*\* （无文件列表）/);
+});
+
 test("buildPRComment: contains 合并建议 line", () => {
   const pr = { number: 7, title: "feat: x", url: "u", age_hours: 1 };
   const detail = { body: "## Why\nDo.", files: ["a.js"], commits: [{ headline: "feat: a" }, { headline: "feat: b" }] };

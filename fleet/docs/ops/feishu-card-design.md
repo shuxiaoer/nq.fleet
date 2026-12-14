@@ -1,6 +1,6 @@
 # 飞书卡片视觉规范（ONE Visual Language）
 
-> 状态：定稿 v1.1 · 定稿：2026-12-12 · 维护：亭亭玉立（fleet-tingtingyuli）执笔
+> 状态：定稿 v1.3 · 定稿：2026-12-12 · 维护：亭亭玉立（fleet-tingtingyuli）执笔
 > 适用：所有经**自定义机器人**推送的交互卡片 —— PR 合并队列卡（`fleet/mergeWatch.js` → `buildMergeCard`）+ CMO 日报卡（`scripts/cmo-daily.mjs`，待建）
 > 真源：本文件。改任何卡片样式，先改这里并升版本号，再改代码。
 > 范围外：`scripts/announce.mjs` 的"闪亮登场"海报卡（一次性发布卡，海报风格，不纳入本规范）。
@@ -109,7 +109,7 @@ CMO 日报卡（`cmo-daily.mjs`）尚未建——**建的时候直接套本规�
 | 标签 | 用在哪 | 后面跟什么 |
 |---|---|---|
 | `**【一句话】**` | 合并卡每节 | Why 首句（≤60 字）；无 Why 则 `（见 PR 说明）` |
-| `**【改动分布】**` | 合并卡每节 | 模块 文件数，top 4 + `+N 模块`；无文件列表则 `（无文件列表）` |
+| `**【改动分布】**` | 合并卡每节 | 完整文件路径，top 4 + `+N 文件`；无文件列表则 `（无文件列表）` |
 | `**【合并建议】**` | 合并卡每节 | 合并策略 + commit 数 + 理由（≤60 字）：`rebase 合并（N 个原子 commit，保留线性历史）` / `squash 合并（N commit 含待整理提交，压缩成一条）` / `直接合并（单 commit，无需整理）` |
 | `**【今日任务】**` | CMO 日报 | 第 N 篇〈篇名〉· 渠道 · 动作（≤60 字） |
 | `**【数据】**` | CMO 日报 | 关键指标 vs 基线（≤60 字；无数据则整行省略） |
@@ -158,7 +158,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
 | R1 | header 标题 | ≤60 字（超出 `…`） |
 | R2 | 节标题行（多篇） | ≤60 字（超出 `…`） |
 | R3 | 一句话 / 今日任务 / 数据 / 建议正文 | ≤60 字（超出 `…`；GitHub 评论保留 120） |
-| R4 | 改动分布 | top 4 模块 + `+N 模块`；分隔符 ` · `；无文件列表则 `（无文件列表）` |
+| R4 | 改动分布 | top 4 文件路径 + `+N 文件`；分隔符 ` · `；无文件列表则 `（无文件列表）` |
 | R5 | 每节行数 | ≤5 行（多篇）/ ≤4 行（单篇） |
 | R6 | 每卡节数 | ≤6 节；超出加一行 `+N 篇` |
 | R7 | 零重复 | PR 标题只出现一次（header 或节标题行）；一句话 ≠ 标题复述（`l1Lead` 已守卫） |
@@ -176,7 +176,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
 | header.title | 篇数/状态 | §4.2 |
 | 节标题行 | `pr.title` | 多篇卡才有，≤60 字 |
 | 一句话 | `l1Lead`（Why 首句） | ≤60 字；为空则 `（见 PR 说明）` |
-| 改动分布 | `moduleGroups` | top 4 + `+N 模块`；无文件列表则 `（无文件列表）` |
+| 改动分布 | `files`（排序后） | top 4 文件路径 + `+N 文件`；无文件列表则 `（无文件列表）` |
 | 合并建议 | `mergeAdvice(commits)` | 策略 + commit 数 + 理由，≤60 字 |
 | 链接 | `pr.url` | `[打开 PR #N →](url)` |
 | footer | 固定 | `来源：gh PR 元数据 · 合并后自动销账 · 未合并按退避提醒` |
@@ -206,8 +206,8 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
   "config": { "wide_screen_mode": true },
   "header": { "template": "blue", "title": { "tag": "plain_text", "content": "【待你合并 · 编队】2 篇待合并" } },
   "elements": [
-    { "tag": "div", "text": { "tag": "lark_md", "content": "**#199 · fix: ruff 门禁误报修复**\n**【一句话】** 修掉 ruff 在 CI 里误报的门禁规则，恢复自动合并通道\n**【改动分布】** ci-workflow 2 · scripts 1\n[打开 PR #199](https://github.com/shuxiaoer/nq.fleet/pull/199)" } },
-    { "tag": "div", "text": { "tag": "lark_md", "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet 3 · test 1\n[打开 PR #192](https://github.com/shuxiaoer/nq.fleet/pull/192)" } },
+    { "tag": "div", "text": { "tag": "lark_md", "content": "**#199 · fix: ruff 门禁误报修复**\n**【一句话】** 修掉 ruff 在 CI 里误报的门禁规则，恢复自动合并通道\n**【改动分布】** .github/workflows/ci.yml · scripts/check.mjs\n[打开 PR #199](https://github.com/shuxiaoer/nq.fleet/pull/199)" } },
+    { "tag": "div", "text": { "tag": "lark_md", "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · fleet/mergeWatch.js · fleet/report.js · scripts/check.mjs · +1 文件\n[打开 PR #192](https://github.com/shuxiaoer/nq.fleet/pull/192)" } },
     { "tag": "hr" },
     { "tag": "div", "text": { "tag": "lark_md", "content": "合并后自动销账；未合并按退避提醒。每篇用 ste100（一句话）+ 改动分布讲清 PR 核心；完整图表见 GitHub 评论与 HTML。" } }
   ]
@@ -228,7 +228,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
       "tag": "div",
       "text": {
         "tag": "lark_md",
-        "content": "**#199 · fix: ruff 门禁误报**\n**【一句话】** 修掉 ruff 在 CI 里误报的门禁规则，恢复自动合并通道\n**【改动分布】** ci-workflow 2 · scripts 1\n[打开 PR #199 →](https://github.com/shuxiaoer/nq.fleet/pull/199)"
+        "content": "**#199 · fix: ruff 门禁误报**\n**【一句话】** 修掉 ruff 在 CI 里误报的门禁规则，恢复自动合并通道\n**【改动分布】** .github/workflows/ci.yml · scripts/check.mjs\n[打开 PR #199 →](https://github.com/shuxiaoer/nq.fleet/pull/199)"
       }
     },
     { "tag": "hr" },
@@ -236,7 +236,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
       "tag": "div",
       "text": {
         "tag": "lark_md",
-        "content": "**#195 · feat: 台账写失败不致命**\n**【一句话】** 台账写失败时保守不丢提醒，下一轮重推\n**【改动分布】** fleet 1\n[打开 PR #195 →](https://github.com/shuxiaoer/nq.fleet/pull/195)"
+        "content": "**#195 · feat: 台账写失败不致命**\n**【一句话】** 台账写失败时保守不丢提醒，下一轮重推\n**【改动分布】** fleet/ledger.js\n[打开 PR #195 →](https://github.com/shuxiaoer/nq.fleet/pull/195)"
       }
     },
     { "tag": "hr" },
@@ -244,7 +244,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
       "tag": "div",
       "text": {
         "tag": "lark_md",
-        "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet 3 · test 1\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
+        "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · fleet/mergeWatch.js · fleet/report.js · scripts/check.mjs · +1 文件\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
       }
     },
     { "tag": "hr" },
@@ -270,7 +270,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
       "tag": "div",
       "text": {
         "tag": "lark_md",
-        "content": "**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet 3 · test 1\n**【合并建议】** rebase 合并（3 个原子 commit，保留线性历史）\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
+        "content": "**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · fleet/mergeWatch.js · fleet/report.js · scripts/check.mjs · +1 文件\n**【合并建议】** rebase 合并（3 个原子 commit，保留线性历史）\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
       }
     },
     { "tag": "hr" },
@@ -341,7 +341,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
 
 | # | 改动点 | 内容 |
 |---|---|---|
-| 1 | `fleet/prExplain.js` `buildMergeCard` | header 颜色按 §4.1；标题按 §4.2；节间 hr；改动分布 top 4 + `+N 模块`；节数上限 6 + `+N 篇` 溢出行；footer 改 note；`l1Lead` 卡片用上限 60（GitHub 评论保留 120） |
+| 1 | `fleet/prExplain.js` `buildMergeCard` | header 颜色按 §4.1；标题按 §4.2；节间 hr；改动分布 top 4 文件路径 + `+N 文件`；节数上限 6 + `+N 篇` 溢出行；footer 改 note；`l1Lead` 卡片用上限 60（GitHub 评论保留 120） |
 | 2 | `scripts/cmo-daily.mjs`（待建） | 直接套 §8.2 模板 |
 | 3 | `test/` 新增卡片形状测试 | 断言：header 颜色语义、标题前缀、标签词汇、链接末行、footer note、hr 位置、节数上限 |
 | 4 | `announce.mjs` | 不动（范围外，一次性海报卡） |
@@ -356,7 +356,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
 - [ ] 多篇卡节间有 hr；正文与 footer 间有 hr；节内无 hr
 - [ ] 无 emoji / 表格 / mermaid / 图片 / 按钮
 - [ ] 单 PR 卡标题不重复出现（header 一次，节内无标题行）
-- [ ] 一句话 ≤60 字（无 Why 则 `（见 PR 说明）`）；改动分布 top 4 + `+N 模块`（无文件列表则 `（无文件列表）`）；每卡 ≤6 节
+- [ ] 一句话 ≤60 字（无 Why 则 `（见 PR 说明）`）；改动分布 top 4 文件路径 + `+N 文件`（无文件列表则 `（无文件列表）`）；每卡 ≤6 节
 
 ---
 
@@ -386,5 +386,6 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
 | v1 | 2026-12-12 | 定稿：统一模板、颜色语义、固定标签、上限规则、两类卡映射、样例 JSON |
 | v1.1 | 2026-12-12 | 整合 feishu-notification-format.md：颜色按类型固定（蓝=待合并、橙=CMO）、一句话≤60、改动 top4、块数≤6、footer 来源格式、链接箭头、CMO 数据行；本文件成为唯一真源 |
 | v1.2 | 2026-12-12 | 合并卡每节加 `**【合并建议】**`（rebase/squash/直接合并 + commit 数 + 理由）；R5 行数上限 4→5（多篇）/ 3→4（单篇）；来源 `mergeAdvice(commits)` |
+| v1.3 | 2026-12-12 | 改动分布从「模块 文件数」改为「完整文件路径」（top 4 + `+N 文件`）；来源 `files`（排序后），废除 `moduleGroups` 在卡片文本中的使用 |
 
 > 规则：任何卡片样式改动必须先更新本文件、升版本号，再改代码。样式漂移 = 规范失守。

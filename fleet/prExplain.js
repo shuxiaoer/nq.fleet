@@ -15,9 +15,13 @@ import { spawnSync } from "node:child_process";
 
 // Pull the PR body + files + commits via gh (best effort; empty on failure).
 // One call, three fields: body (Why), files (改动分布), commits (merge advice).
-export function fetchPRDetail(number, repo = "shuxiaoer/nq.fleet") {
-  const proc = spawnSync("gh", ["pr", "view", String(number), "--repo", repo, "--json", "body,files,commits"], {
+// cwd lets gh infer the repo from the git remote (multi-repo safe); repo forces a slug.
+export function fetchPRDetail(number, { cwd, repo } = {}) {
+  const args = ["pr", "view", String(number), "--json", "body,files,commits"];
+  if (repo) args.push("--repo", repo);
+  const proc = spawnSync("gh", args, {
     encoding: "utf8", timeout: 20000,
+    ...(cwd ? { cwd } : {}),
   });
   let data = {};
   try { data = JSON.parse(proc.stdout ?? "{}"); } catch { /* empty */ }
@@ -103,9 +107,10 @@ export function explainPR(pr, detail) {
   const l1 = l1Summary(pr, detail);
   const l2 = l2Diagram(pr, detail);
   const groups = moduleGroups(detail?.files ?? []);
+  const files = Array.isArray(detail?.files) ? [...detail.files].sort() : [];
   const commits = Array.isArray(detail?.commits) ? detail.commits : [];
   const advice = mergeAdvice(commits);
-  return { number: pr.number, l1, l1Short: l1Short(pr), l1Lead: l1Lead(pr, detail), l2, groups, commits: commits.length, advice, url: pr.url ?? "", age: pr.age_hours ?? 0, title: pr.title ?? "" };
+  return { number: pr.number, l1, l1Short: l1Short(pr), l1Lead: l1Lead(pr, detail), l2, groups, files, commits: commits.length, advice, url: pr.url ?? "", age: pr.age_hours ?? 0, title: pr.title ?? "" };
 }
 
 // Module groups from the file list: [{name, count}] sorted by count desc.
@@ -183,9 +188,9 @@ export function buildMergeCard(explanations) {
   const shown = explanations.slice(0, 6);
   const overflow = explanations.length > 6 ? explanations.length - 6 : 0;
   const sections = shown.map((e) => {
-    const dist = e.groups.length
-      ? e.groups.slice(0, 4).map((g) => `${g.name} ${g.count}`).join(" · ") +
-        (e.groups.length > 4 ? ` · +${e.groups.length - 4} 模块` : "")
+    const dist = e.files.length
+      ? e.files.slice(0, 4).join(" · ") +
+        (e.files.length > 4 ? ` · +${e.files.length - 4} 文件` : "")
       : "（无文件列表）";
     const lines = [];
     if (!single) lines.push(`**#${e.number} · ${trunc(e.title, 60)}**`);

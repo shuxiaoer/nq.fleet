@@ -13,7 +13,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { collectMergeNeeded, buildMergeDigest, mergeAtText, mergeAtParams } from "./report.js";
+import { collectMergeNeeded, mergeAtText, mergeAtParams } from "./report.js";
+import { fetchPRDetail, explainPR, buildMergeCard } from "./prExplain.js";
 
 const BACKOFF_FRESH = 900; // <1h 等待：每 15 分钟提醒一次
 const BACKOFF_STALE = 3600; // ≥1h 等待：每小时提醒一次
@@ -99,10 +100,10 @@ export function planMergePush(needed, ledger, nowSec, trustworthy = true) {
   return { prs, pushed };
 }
 
-// 飞书自定义机器人文本推送（@mention 走 text 内 at 标签）。
-export async function pushMergeNeeded(text, { webhook, fetchFn = fetch, dryRun = false } = {}) {
+// 飞书自定义机器人交互卡片推送（msg_type: "interactive"）。
+export async function pushMergeCard(card, { webhook, fetchFn = fetch, dryRun = false } = {}) {
   if (!webhook) return { ok: false, reason: "FEISHU_WEBHOOK_URL unset" };
-  const payload = { msg_type: "text", content: { text } };
+  const payload = { msg_type: "interactive", card };
   if (dryRun) return { ok: true, dryRun: true, payload };
   try {
     const resp = await fetchFn(webhook, {
@@ -128,6 +129,7 @@ export async function runMergeWatch({
   dryRun = false,
   nowSec = Math.floor(Date.now() / 1000),
   collectImpl = collectMergeNeeded,
+  detailImpl = fetchPRDetail,
   ackPath = mergeAckPath(),
 } = {}) {
   const ledger = loadMergeAck(ackPath);
@@ -148,8 +150,16 @@ export async function runMergeWatch({
   let reason = "";
   if (pushed.length) {
     const { openIds, name, atAll } = mergeAtParams(env);
-    const text = mergeAtText(openIds, name, atAll) + buildMergeDigest(needed);
-    const result = await pushMergeNeeded(text, {
+    const explanations = needed.map((pr) => {
+      const detail = detailImpl(pr.number, { cwd: pr.repo });
+      return { ...explainPR(pr, detail), priority: pr.priority };
+    });
+    const card = buildMergeCard(explanations);
+    const atText = mergeAtText(openIds, name, atAll).trim();
+    if (atText) {
+      card.elements.unshift({ tag: "div", text: { tag: "lark_md", content: atText } });
+    }
+    const result = await pushMergeCard(card, {
       webhook: env.FEISHU_WEBHOOK_URL,
       fetchFn,
       dryRun,
@@ -164,7 +174,7 @@ export async function runMergeWatch({
       detail += `; pushed ${pushed.length} (push failed: ${reason}; will retry next tick)`;
       saveMergeAck(ackPath, { prs: ledger.prs ?? {} });
     } else {
-      detail += `; pushed ${pushed.length}`;
+      detail += `; pushed ${pushed.length} (card)`;
       saveMergeAck(ackPath, { prs });
     }
   } else {
