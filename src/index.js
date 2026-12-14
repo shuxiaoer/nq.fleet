@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { splitFrontmatter } from "../adapters/frontmatter.mjs";
 import { buildAgents } from "./agents.js";
@@ -211,7 +212,12 @@ export async function createPlugin(input, options = {}) {
       if (sid && hookInput.tool) {
         let sig = String(hookInput.tool);
         try {
-          sig += ":" + JSON.stringify(output?.args ?? {}).slice(0, 200);
+          // Hash the FULL args, not a head-slice: oh-my-openagent's non-interactive-env
+          // hook prepends a fixed ~200-char env prefix to every bash command, so a
+          // head-slice is identical across all bash calls and the guard misreads distinct
+          // commands as a spin. Hashing keeps identical-command loops caught.
+          const full = JSON.stringify(output?.args ?? {});
+          sig += ":" + createHash("sha1").update(full).digest("hex").slice(0, 16);
         } catch {
           sig += ":?";
         }

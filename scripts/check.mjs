@@ -160,7 +160,7 @@ for (const [key, value] of Object.entries(expect)) {
   if (manifest.counts[key] !== value) fail("counts", `${key}: ${manifest.counts[key]} != ${value}`);
 }
 if (inventory.bennySkills.length !== 3) fail("counts", "benny skills: expected 3");
-if (manifest.skillsAuto.join(",") !== "setup-pstack")
+if (manifest.skillsAuto.length !== manifest.counts.skills)
   fail("counts", `model-invocable skills changed: ${manifest.skillsAuto.join(",")}`);
 if (manifest.gaps.length !== GAPS.length) fail("counts", "gap list drifted");
 

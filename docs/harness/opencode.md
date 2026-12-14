@@ -108,7 +108,7 @@ process, so restart opencode after a change.
 
 | Cursor | opencode |
 | --- | --- |
-| `.cursor/skills/`, `~/.cursor/skills/` | `.opencode/skill/`, `~/.config/opencode/skill/` |
+| `.cursor/skills/`, `~/.cursor/skills/` | `.opencode/skills/`, `~/.config/opencode/skills/` |
 | `.cursor/plugins/`, `.cursor-plugin/plugin.json` | the `nq.fleet` npm package; `package.json` |
 | `.cursor/rules/pstack-models.mdc` | `~/.config/opencode/pstack-models.json` (written by `/setup-pstack`) |
 | `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md`, or `instructions` in `opencode.json`. opencode never reads `.mdc`. |

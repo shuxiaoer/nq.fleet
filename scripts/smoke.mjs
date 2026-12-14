@@ -6,7 +6,7 @@
 //   node scripts/smoke.mjs             # load from src/plugin.js through a real server
 //   node scripts/smoke.mjs --tarball   # npm pack, install it, drive the packaged entry
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, openSync, closeSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -143,7 +143,16 @@ async function waitForServer() {
   throw new Error(`opencode serve did not come up:\n${log}`);
 }
 
-const debug = (args) => execFileSync("opencode", ["debug", ...args], { cwd: dir, env, encoding: "utf8" });
+// `opencode debug skill` prints every skill body, which is larger than the 128 KB
+// opencode truncates to when stdout is a pipe. Capture to a file instead so the
+// alphabetically-late tail (which includes setup-pstack) is not cut off.
+const debug = (args) => {
+  const outFile = join(dir, "debug-" + args.join("-") + ".out");
+  const fd = openSync(outFile, "w");
+  execFileSync("opencode", ["debug", ...args], { cwd: dir, env, stdio: ["ignore", fd, "inherit"] });
+  closeSync(fd);
+  return readFileSync(outFile, "utf8");
+};
 
 try {
   const config = await waitForServer();
