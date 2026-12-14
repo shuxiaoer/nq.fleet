@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · PROVENANCE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">三系统熔成一个插件</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">能力 · 治理 · 编排</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">每层只拥有一个关注点，互不依赖</text>
+
+  <!-- three source layers -->
+  <rect x="80" y="410" width="290" height="300" rx="16" fill="#11131c"/>
+  <rect x="80" y="410" width="6" height="300" rx="3" fill="#1d445b"/>
+  <text x="112" y="458" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#7fd1c0">能力层</text>
+  <text x="112" y="506" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">pstack</text>
+  <text x="112" y="552" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">60 技能 · 22 playbook</text>
+  <text x="112" y="590" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">worker 规则</text>
+  <text x="112" y="662" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="19" fill="#848691">Lauren Tan 上游 · MIT</text>
+
+  <rect x="395" y="410" width="290" height="300" rx="16" fill="#11131c"/>
+  <rect x="395" y="410" width="6" height="300" rx="3" fill="#484281"/>
+  <text x="427" y="458" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#a9a3d8">治理层</text>
+  <text x="427" y="506" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">Fleet</text>
+  <text x="427" y="552" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">10 角色 · 三道闸</text>
+  <text x="427" y="590" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">自治 · 权限 · 预算</text>
+  <text x="427" y="662" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="19" fill="#848691">自研 · 有测试</text>
+
+  <rect x="710" y="410" width="290" height="300" rx="16" fill="#11131c"/>
+  <rect x="710" y="410" width="6" height="300" rx="3" fill="#2d4167"/>
+  <text x="742" y="458" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#8fb3e8">框架层</text>
+  <text x="742" y="506" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">Sisyphus</text>
+  <text x="742" y="552" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">读派发表</text>
+  <text x="742" y="590" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">按语义派活</text>
+  <text x="742" y="662" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="19" fill="#848691">oh-my-openagent · 不打包</text>
+
+  <!-- arrow -->
+  <text x="540" y="770" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" fill="#7fd1c0">▼</text>
+
+  <!-- hooks -->
+  <rect x="80" y="800" width="920" height="220" rx="16" fill="#11131c"/>
+  <text x="112" y="852" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="28" font-weight="700" fill="#f7faff">三个钩子 · 唯一的胶水</text>
+  <rect x="112" y="880" width="270" height="90" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="247" y="935" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#f7faff">config 注册角色</text>
+  <rect x="405" y="880" width="270" height="90" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="540" y="924" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#f7faff">system.transform</text>
+  <text x="540" y="950" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#c8cadb">注入派发表</text>
+  <rect x="698" y="880" width="270" height="90" rx="10" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="833" y="935" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#f7faff">tool.execute.before</text>
+
+  <!-- arrow -->
+  <text x="540" y="1080" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" fill="#7fd1c0">▼</text>
+
+  <!-- plugin -->
+  <rect x="80" y="1110" width="920" height="140" rx="16" fill="#0d1d26" stroke="#7fd1c0" stroke-width="2"/>
+  <text x="540" y="1178" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#f7faff">nq.fleet 插件</text>
+  <text x="540" y="1222" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">装一次 · 三层全有 · 每层可独立替换</text>
+
+  <text x="80" y="1380" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>

@@ -1,7 +1,7 @@
 # 飞书卡片视觉规范（ONE Visual Language）
 
 > 状态：定稿 v1.3 · 定稿：2026-12-12 · 维护：亭亭玉立（fleet-tingtingyuli）执笔
-> 适用：所有经**自定义机器人**推送的交互卡片 —— PR 合并队列卡（`fleet/mergeWatch.js` → `buildMergeCard`）+ CMO 日报卡（`scripts/cmo-daily.mjs`，待建）
+> 适用：所有经**自定义机器人**推送的交互卡片 —— PR 合并队列卡（`tools/nq.fleetcli/merge_watch.py` → `build_merge_card`）+ CMO 日报卡（`scripts/cmo-daily.mjs`）
 > 真源：本文件。改任何卡片样式，先改这里并升版本号，再改代码。
 > 范围外：`scripts/announce.mjs` 的"闪亮登场"海报卡（一次性发布卡，海报风格，不纳入本规范）。
 
@@ -207,7 +207,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
   "header": { "template": "blue", "title": { "tag": "plain_text", "content": "【待你合并 · 编队】2 篇待合并" } },
   "elements": [
     { "tag": "div", "text": { "tag": "lark_md", "content": "**#199 · fix: ruff 门禁误报修复**\n**【一句话】** 修掉 ruff 在 CI 里误报的门禁规则，恢复自动合并通道\n**【改动分布】** .github/workflows/ci.yml · scripts/check.mjs\n[打开 PR #199](https://github.com/shuxiaoer/nq.fleet/pull/199)" } },
-    { "tag": "div", "text": { "tag": "lark_md", "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · fleet/mergeWatch.js · fleet/report.js · scripts/check.mjs · +1 文件\n[打开 PR #192](https://github.com/shuxiaoer/nq.fleet/pull/192)" } },
+    { "tag": "div", "text": { "tag": "lark_md", "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · tools/nq.fleetcli/merge_watch.py · fleet/report.js · scripts/check.mjs · +1 文件\n[打开 PR #192](https://github.com/shuxiaoer/nq.fleet/pull/192)" } },
     { "tag": "hr" },
     { "tag": "div", "text": { "tag": "lark_md", "content": "合并后自动销账；未合并按退避提醒。每篇用 ste100（一句话）+ 改动分布讲清 PR 核心；完整图表见 GitHub 评论与 HTML。" } }
   ]
@@ -244,7 +244,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
       "tag": "div",
       "text": {
         "tag": "lark_md",
-        "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · fleet/mergeWatch.js · fleet/report.js · scripts/check.mjs · +1 文件\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
+        "content": "**#192 · fix: 多终端并行提交**\n**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · tools/nq.fleetcli/merge_watch.py · fleet/report.js · scripts/check.mjs · +1 文件\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
       }
     },
     { "tag": "hr" },
@@ -270,7 +270,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
       "tag": "div",
       "text": {
         "tag": "lark_md",
-        "content": "**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · fleet/mergeWatch.js · fleet/report.js · scripts/check.mjs · +1 文件\n**【合并建议】** rebase 合并（3 个原子 commit，保留线性历史）\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
+        "content": "**【一句话】** 跨终端文件归属按提交批次切分，避免脏文件混入\n**【改动分布】** fleet/agents.js · tools/nq.fleetcli/merge_watch.py · fleet/report.js · scripts/check.mjs · +1 文件\n**【合并建议】** rebase 合并（3 个原子 commit，保留线性历史）\n[打开 PR #192 →](https://github.com/shuxiaoer/nq.fleet/pull/192)"
       }
     },
     { "tag": "hr" },
@@ -341,7 +341,7 @@ CMO 日报节：`**【今日任务】**` → `**【数据】**` → `**【改进
 
 | # | 改动点 | 内容 |
 |---|---|---|
-| 1 | `fleet/prExplain.js` `buildMergeCard` | header 颜色按 §4.1；标题按 §4.2；节间 hr；改动分布 top 4 文件路径 + `+N 文件`；节数上限 6 + `+N 篇` 溢出行；footer 改 note；`l1Lead` 卡片用上限 60（GitHub 评论保留 120） |
+| 1 | `tools/nq.fleetcli/pr_explain.py` `build_merge_card` | header 颜色按 §4.1；标题按 §4.2；节间 hr；改动分布 top 4 文件路径 + `+N 文件`；节数上限 6 + `+N 篇` 溢出行；footer 改 note；`l1Lead` 卡片用上限 60（GitHub 评论保留 120） |
 | 2 | `scripts/cmo-daily.mjs`（待建） | 直接套 §8.2 模板 |
 | 3 | `test/` 新增卡片形状测试 | 断言：header 颜色语义、标题前缀、标签词汇、链接末行、footer note、hr 位置、节数上限 |
 | 4 | `announce.mjs` | 不动（范围外，一次性海报卡） |

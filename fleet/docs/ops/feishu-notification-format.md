@@ -6,7 +6,7 @@
 
 > 状态：定稿 · 决策：寕缺（fleet-ningque，CTO）· 批准：董事长
 > 目的：把 fleet 飞书卡片从"每次推送样式都变"收敛为**一套骨架 + 两个模板**。一次定稿，不再逐次改样式。
-> 真源：本文件。代码（`fleet/prExplain.js` 的 `buildMergeCard`、`scripts/cmo-daily.mjs`）按本文件实现；改代码不改本文件，本文件仍是格式真源。
+> 真源：本文件。代码（`tools/nq.fleetcli/pr_explain.py` 的 `build_merge_card`、`scripts/cmo-daily.mjs`）按本文件实现；改代码不改本文件，本文件仍是格式真源。
 
 ---
 
@@ -194,8 +194,8 @@ note: 来源：cmo-program.md · 每日 9:00-21:00 推送
 
 | 文件 | 改点 |
 |---|---|
-| `fleet/prExplain.js` `buildMergeCard` | header 按 §2.1；块内标签 `一句话`/`改动`；footer 改 `note` 一行；块数上限 6；标题/lead 截断 60 |
-| `fleet/prExplain.js` `l1Lead` | 卡片用上限 120 → 60；GitHub 评论可保留 120 |
+| `tools/nq.fleetcli/pr_explain.py` `build_merge_card` | header 按 §2.1；块内标签 `一句话`/`改动`；footer 改 `note` 一行；块数上限 6；标题/lead 截断 60 |
+| `tools/nq.fleetcli/pr_explain.py` `l1_lead` | 卡片用上限 120 → 60；GitHub 评论可保留 120 |
 | `scripts/cmo-daily.mjs`（实装时） | 按 §4 实现 |
 | `scripts/announce.mjs` | 一次性发布卡，沿用骨架（header + div 块 + action + note），不属例行 fleet，豁免颜色语义 |
 

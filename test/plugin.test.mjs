@@ -371,6 +371,22 @@ test("fleet-luban prompt carries multi-terminal worktree discipline", () => {
   assert.match(prompt, /git stash push -- <自己的文件>/, "stash with pathspec required when necessary");
 });
 
+// The CLI only protects commands that go through it, so the prompt must make
+// "cross-repo goes through nq.fleetcli" a hard rule for every role. Without this
+// the guardrails exist but are routinely bypassed by an agent guessing a path.
+test("every fleet role prompt mandates the multi-repo CLI", () => {
+  const agents = buildFleetAgents(packageRoot());
+
+  for (const id of Object.keys(agents)) {
+    const prompt = agents[id].prompt;
+    assert.ok(prompt.includes("## 多仓工作区"), `${id}: cross-repo section present`);
+    assert.ok(prompt.includes("nq.fleetcli"), `${id}: names the CLI`);
+    assert.match(prompt, /reference-readonly|snapshot-readonly/, `${id}: read-only modes named`);
+    assert.match(prompt, /--dry-run/, `${id}: dry-run check mentioned`);
+    assert.match(prompt, /人类批准|必须人类/, `${id}: irreversible actions need a human`);
+  }
+});
+
 test("fleet role prompt carries the ambition framework and per-role ambition", () => {
   const agents = buildFleetAgents(packageRoot());
   const prompt = agents["fleet-luban"].prompt;
@@ -420,6 +436,38 @@ test("fleet role prompt carries the ambition framework and per-role ambition", (
   const preBlock = fw.slice(iPre);
   assert.match(preBlock, /能安装软件/, "prerequisite: install software");
   assert.match(preBlock, /MCP 连接器/, "prerequisite: MCP connectors or other means");
+});
+
+test("fleet role prompt instructs loading poteto-mode and carries no static playbook table", () => {
+  const agents = buildFleetAgents(packageRoot());
+
+  for (const id of Object.keys(agents)) {
+    const prompt = agents[id].prompt;
+    // Every fleet role must instruct loading poteto-mode as the first action.
+    assert.ok(
+      prompt.includes('skill(name="poteto-mode")'),
+      `${id}: prompt must instruct loading poteto-mode skill`,
+    );
+    assert.ok(
+      prompt.includes("## pstack 使用方法"),
+      `${id}: prompt must have pstack usage section`,
+    );
+    // No static playbook dispatch table — playbooks are discovered via poteto-mode.
+    assert.ok(
+      !prompt.includes("### Playbook 调度"),
+      `${id}: prompt must not carry a static playbook table`,
+    );
+    assert.ok(
+      !prompt.includes("### 其他常用 skill"),
+      `${id}: prompt must not carry a static other-skills list`,
+    );
+    // The only playbook path reference is the generic template, not enumerated paths.
+    const pathRefs = (prompt.match(/skills\/poteto-mode\/playbooks\/[a-z]/g) || []);
+    assert.ok(
+      pathRefs.length === 0,
+      `${id}: prompt must not enumerate specific playbook file paths, found ${pathRefs.length}`,
+    );
+  }
 });
 
 test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {

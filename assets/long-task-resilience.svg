@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · LONG TASK</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">长任务韧性</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">6 个隔夜问题 → 6 个函数</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">58 任务跑了一整夜 · 韧性来自代码，不是祈祷</text>
+
+  <!-- row 1 -->
+  <rect x="80" y="410" width="440" height="220" rx="16" fill="#11131c"/>
+  <rect x="80" y="410" width="6" height="220" rx="3" fill="#1d445b"/>
+  <text x="116" y="462" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">recoverQueue</text>
+  <text x="116" y="500" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#7fd1c0">停滞恢复</text>
+  <text x="116" y="548" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">恢复前先查盘：</text>
+  <text x="116" y="580" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">交付在盘 + 验收过 → 勾选，不重跑</text>
+
+  <rect x="560" y="410" width="440" height="220" rx="16" fill="#11131c"/>
+  <rect x="560" y="410" width="6" height="220" rx="3" fill="#484281"/>
+  <text x="596" y="462" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">decisionRights</text>
+  <text x="596" y="500" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#a9a3d8">决策权下放</text>
+  <text x="596" y="548" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">自治上限 + 权限位 + 升级清单</text>
+  <text x="596" y="580" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">从 fleet.yaml 派生，不硬编码</text>
+
+  <!-- row 2 -->
+  <rect x="80" y="660" width="440" height="220" rx="16" fill="#11131c"/>
+  <rect x="80" y="660" width="6" height="220" rx="3" fill="#2d4167"/>
+  <text x="116" y="712" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">waves</text>
+  <text x="116" y="750" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#8fb3e8">波次门控</text>
+  <text x="116" y="798" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">depends_on 门控 + DFS 环检测</text>
+  <text x="116" y="830" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">依赖波次没 done 就不启动</text>
+
+  <rect x="560" y="660" width="440" height="220" rx="16" fill="#11131c"/>
+  <rect x="560" y="660" width="6" height="220" rx="3" fill="#1d445b"/>
+  <text x="596" y="712" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">heartbeat</text>
+  <text x="596" y="750" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#7fd1c0">自动续跑</text>
+  <text x="596" y="798" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">定时器驱动 · 跨 turn 存活</text>
+  <text x="596" y="830" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">跑完一波自动进下一波</text>
+
+  <!-- row 3 -->
+  <rect x="80" y="910" width="440" height="220" rx="16" fill="#11131c"/>
+  <rect x="80" y="910" width="6" height="220" rx="3" fill="#484281"/>
+  <text x="116" y="962" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">deps</text>
+  <text x="116" y="1000" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#a9a3d8">依赖前置</text>
+  <text x="116" y="1048" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">import 探测 + 安装 + 复检</text>
+  <text x="116" y="1080" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">缺的 SDK 主动装，装好再跑</text>
+
+  <rect x="560" y="910" width="440" height="220" rx="16" fill="#11131c"/>
+  <rect x="560" y="910" width="6" height="220" rx="3" fill="#2d4167"/>
+  <text x="596" y="962" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="700" fill="#f7faff">checkpoint</text>
+  <text x="596" y="1000" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#8fb3e8">断电韧性</text>
+  <text x="596" y="1048" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">产物落盘即检查点</text>
+  <text x="596" y="1080" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">进程挂了重启，从断点续跑</text>
+
+  <rect x="80" y="1180" width="920" height="120" rx="14" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="110" y="1230" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#f7faff">诚实边界</text>
+  <text x="110" y="1270" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="21" fill="#c8cadb">运行时目前只强制判官 edit: deny；其余边界以 prompt 文本到达角色</text>
+
+  <text x="80" y="1380" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet</text>
+</svg>

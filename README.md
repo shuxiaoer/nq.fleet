@@ -12,6 +12,17 @@
 
 nq.fleet is three systems in one plugin. **pstack**, Lauren Tan's engineering rigor stack, brings the skills and playbooks. The **Fleet layer** adds ten roles with personas, permission boundaries, autonomy ceilings, and daily budgets. **Sisyphus**, the orchestrator from oh-my-openagent, reads the Fleet delegation table and sends each task to the role whose domain matches. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
 
+## Two tools, two installs
+
+nq.fleet ships two capabilities in one repo, installed separately:
+
+| Capability | Tool | Install |
+|---|---|---|
+| AI fleet governance (opencode plugin) | `nq.fleet` (npm) | `opencode plugin nq.fleet` |
+| Multi-repo workspace CLI | `nq.fleetcli` | `node scripts/install-cli.mjs` (from a clone) |
+
+The plugin stays pure Node; the CLI is a Python+zsh terminal tool, not bundled into the npm package. Both share one governance philosophy — irreversible actions stay human-only. See the [CLI README](./tools/nq.fleetcli/README.md) and the step-by-step [Tutorial](./tutorial/tutorial.md).
+
 <a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet launch poster" width="520"></a>
 
 ## Why nq.fleet?
@@ -118,7 +129,7 @@ Invoke commands from the TUI. `opencode run "/skill"` sends plain text rather th
 
 Loading the plugin gives you, with no other setup:
 
-- **97 commands**: 60 skills (24 of them `/principle-*` skills you can name mid-task), 22 playbooks under `/pstack-*`, and 15 plugin commands (9 `/pstack-*` and 6 `/fleet-*`).
+- **103 commands**: 60 skills (24 of them `/principle-*` skills you can name mid-task), 22 playbooks under `/pstack-*`, 15 plugin commands (9 `/pstack-*` and 6 `/fleet-*`), and 6 Fleet-native skills (`/ambition`, `/diagram`, `/html-explain`, `/explainer-video`, `/search-optimize`, `/ste100`).
 - **12 agents out of the box**: the 10 Fleet roles plus `poteto-agent` for code work and `comment-sicko` for comment review. Each pstack model role you configure adds one more agent; a list role adds one per entry.
 - **15 tools**: 5 pstack tools (`pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`) and 10 Fleet tools (`fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`, `fleet_judge`, `fleet_queue`, `fleet_waves`, `fleet_precheck`, `fleet_checkpoint`).
 - **Sticky poteto mode** and a **bounded loop** (`/pstack-loop`, `/pstack-loop-cancel`, `/pstack-off`).

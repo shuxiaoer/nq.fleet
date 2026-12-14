@@ -201,6 +201,45 @@ for (const [re, label] of LUBAN_PR_CONFLICT_MARKERS) {
     fail("fleet-pr", `fleet/agents.js missing ${label} (鲁班 must resolve conflicts before opening PR)`);
 }
 
+// -------------------------------------------------------------- article-images
+// 公众号 articles must be 图文并茂 and visually distinct: every article needs
+// at least one inline body image, and no two articles may share a cover (by file
+// or by "No.NN" cover number) or a body image. Guards against the "all drafts
+// share one illustration" regression.
+const ARTICLE_DIR = join(ROOT, "fleet", "docs", "公众号");
+const articleFiles = existsSync(ARTICLE_DIR) ? walk(ARTICLE_DIR).filter((p) => p.endsWith(".md")) : [];
+const coverFileSeen = new Map();
+const coverNoSeen = new Map();
+const bodyFileSeen = new Map();
+const baseName = (p) => p.split("/").pop();
+const isCoverImg = (im) => /（封面）\s*$/.test(im.alt.trim());
+for (const path of articleFiles) {
+  const rel = relative(ROOT, path).split(sep).join("/");
+  const src = readFileSync(path, "utf8");
+  const imgs = [...src.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)].map((m) => ({ alt: m[1], path: m[2] }));
+  const cover = imgs.find(isCoverImg);
+  const body = imgs.filter((im) => !isCoverImg(im));
+  if (cover) {
+    const file = baseName(cover.path);
+    if (coverFileSeen.has(file)) fail("article-images", `${rel}: cover "${file}" already used by ${coverFileSeen.get(file)} (covers must be distinct)`);
+    else coverFileSeen.set(file, rel);
+    const no = cover.alt.match(/No\.(\d+)/i);
+    if (no) {
+      if (coverNoSeen.has(no[1])) fail("article-images", `${rel}: cover No.${no[1]} already used by ${coverNoSeen.get(no[1])} (cover numbers must be distinct)`);
+      else coverNoSeen.set(no[1], rel);
+    }
+  }
+  if (body.length === 0) fail("article-images", `${rel}: no body image (图文并茂 requires >=1 inline illustration)`);
+  for (const im of body) {
+    const file = baseName(im.path);
+    if (!bodyFileSeen.has(file)) bodyFileSeen.set(file, []);
+    bodyFileSeen.get(file).push(rel);
+  }
+}
+for (const [file, rels] of bodyFileSeen) {
+  if (rels.length > 1) fail("article-images", `body image "${file}" shared by ${rels.join(", ")} (illustrations must be distinct per article)`);
+}
+
 // ----------------------------------------------------------------- report
 if (failures.length) {
   const byGroup = new Map();

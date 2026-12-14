@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <rect width="1080" height="1440" fill="#060812"/>
+  <text x="80" y="140" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691" letter-spacing="4">nq.fleet · JUDGE</text>
+  <text x="80" y="220" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#f7faff">判官的边界</text>
+  <text x="80" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#c8cadb">确定性核对 ≠ 语义理解</text>
+  <text x="80" y="336" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#848691">子串匹配，不是读懂证据</text>
+
+  <!-- left: deterministic engine -->
+  <rect x="80" y="410" width="440" height="720" rx="18" fill="#11131c"/>
+  <rect x="80" y="410" width="6" height="720" rx="3" fill="#1d445b"/>
+  <text x="120" y="470" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">关键词引擎</text>
+  <text x="120" y="512" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#7fd1c0">现在 · DeterministicEngine</text>
+  <rect x="120" y="548" width="360" height="80" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="144" y="597" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">证据里有没有匹配的词</text>
+  <rect x="120" y="644" width="360" height="80" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="144" y="693" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">分词 · 去停用词 · 子串匹配</text>
+  <rect x="120" y="740" width="360" height="80" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="144" y="789" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">零成本 · 零延迟 · 零幻觉</text>
+  <rect x="120" y="836" width="360" height="80" rx="10" fill="#0d1d26" stroke="#1d445b" stroke-width="2"/>
+  <text x="144" y="885" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">可被措辞绕过（只看词）</text>
+  <text x="120" y="980" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">不读代码 · 不跑测试 · 不看产物</text>
+  <text x="120" y="1014" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">只读你提供的文本</text>
+
+  <!-- right: semantic judge -->
+  <rect x="560" y="410" width="440" height="720" rx="18" fill="#11131c"/>
+  <rect x="560" y="410" width="6" height="720" rx="3" fill="#484281"/>
+  <text x="600" y="470" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="700" fill="#f7faff">语义判官</text>
+  <text x="600" y="512" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#a9a3d8">委托 plugin 层 LLM</text>
+  <rect x="600" y="548" width="360" height="80" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="624" y="597" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">理解证据到底说明什么</text>
+  <rect x="600" y="644" width="360" height="80" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="624" y="693" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">读证据 · 做判断 · 写回文本</text>
+  <rect x="600" y="740" width="360" height="80" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="624" y="789" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">有成本 · 有延迟 · 幻觉风险</text>
+  <rect x="600" y="836" width="360" height="80" rx="10" fill="#0d1d26" stroke="#484281" stroke-width="2"/>
+  <text x="624" y="885" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#f7faff">与判官无代码衔接</text>
+  <text x="600" y="980" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">Fleet 层从不调模型做语义</text>
+  <text x="600" y="1014" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="20" fill="#848691">LLMEngine 是 fail-closed 桩</text>
+
+  <!-- honest boundary note -->
+  <rect x="80" y="1180" width="920" height="150" rx="14" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+  <text x="110" y="1235" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#f7faff">诚实边界</text>
+  <text x="110" y="1280" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">不写“判官能理解语义 / 智能验证”</text>
+  <text x="110" y="1312" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#c8cadb">写“确定性关键词引擎 + SHA 回执；语义委托 plugin，无衔接”</text>
+
+  <text x="80" y="1395" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet</text>
+</svg>
