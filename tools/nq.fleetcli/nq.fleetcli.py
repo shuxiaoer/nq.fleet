@@ -13,6 +13,11 @@
   nq.fleetcli list                      列出全部仓库（id / group / role / mode / class）
   nq.fleetcli show                      打印完整路由表（含 remote 与 note）
   nq.fleetcli which <id>                打印 id 解析出的路径与将注入的环境
+  nq.fleetcli merge-status [--json] [--repos id1,id2]
+                                        扫工作区仓库的待合并 PR（BLOCKED/READY）
+  nq.fleetcli auto-backlog [--json]     auto/* PR 积压 + 需求闸评估
+  nq.fleetcli merge-watch [--dry-run] [--once] [--loop] [--ack-path PATH] [--json]
+                                        merge-watch 一轮/循环（台账 + 飞书推送）
 
 全局选项（写在 <id> 之前）
   --config <path>  指定 workspace.yaml（默认自 cwd 向上递归查找）
@@ -30,11 +35,13 @@
   push_guard()         按 classification 提示远端泄露风险（告警不阻断）
 """
 
+import json
 import os
 import re
 import shlex
 import subprocess
 import sys
+import time
 
 CONFIG_NAMES = ('workspace.yaml', 'workspace.yml')
 PROG = 'nq.fleetcli'
@@ -536,6 +543,140 @@ def cmd_which(rec):
     print('remote=%s' % (('github.com/' + rec['github']) if rec['github'] else '-'))
 
 
+# ------------------------------------------------ 仓库机械（gh 扫描 / 台账 / 推送）
+# fleet=brain / CLI=hands：repo 机械从 Node fleet 层移到这里；report.js 与
+# fleet_sentinel.mjs 通过 spawn 本 CLI 复用同一实现。
+MAX_AUTO_PRS = 2
+MAX_WIP = 10
+STALE_HOURS = 72
+
+
+def _flag_value(args, name):
+    if name in args:
+        i = args.index(name)
+        if i + 1 < len(args):
+            return args[i + 1]
+    return None
+
+
+def _resolve_repo_paths(idx, repos_csv=None):
+    """把目标仓库解析成绝对路径：--repos id > NF_ROOTS env > 全部工作区仓库。"""
+    if repos_csv:
+        ids = [x.strip() for x in repos_csv.split(',') if x.strip()]
+        paths = []
+        for i in ids:
+            if i not in idx:
+                die('未知仓库 id: %r；可选: %s' % (i, ', '.join(sorted(idx))))
+            paths.append(idx[i]['path'])
+        return paths
+    env_roots = os.environ.get('NF_ROOTS')
+    if env_roots:
+        return [x.strip() for x in env_roots.split(',') if x.strip()]
+    return [r['path'] for r in idx.values()]
+
+
+def _evaluate_demand(prs, wip_count=0):
+    """与 fleet/demand.js evaluate 同口径：auto/* 积压 + 过期 + 写闸。"""
+    auto = [p for p in prs if str(p.get('branch') or '').startswith('auto/')]
+    backlog = len(auto)
+    stale = [p for p in auto if float(p.get('age_hours') or 0) >= STALE_HOURS]
+    if backlog > MAX_AUTO_PRS:
+        allowed, reason = False, 'BACKLOG_GATE'
+    elif wip_count > MAX_WIP:
+        allowed, reason = False, 'WIP_LIMIT'
+    else:
+        allowed, reason = True, 'ALLOWED'
+    return {'writer_allowed': allowed, 'reason_code': reason, 'backlog': backlog, 'stale': stale}
+
+
+def cmd_merge_status(idx, env, args):
+    import merge_watch
+    as_json = '--json' in args
+    paths = _resolve_repo_paths(idx, _flag_value(args, '--repos'))
+    result = merge_watch.collect_merge_needed(repos=paths, sticky={})
+    if as_json:
+        print(json.dumps({'ok': result['ok'], 'prs': result['prs']}, ensure_ascii=False))
+        return 0
+    prs = result['prs']
+    if not prs:
+        print('no open PRs awaiting merge (or gh unavailable).')
+        return 0
+    rows = [('REPO#NUM', 'PRIORITY', 'BRANCH', 'AGE', 'TITLE')]
+    for p in prs:
+        rows.append((
+            '%s#%s' % (os.path.basename(str(p['repo'])), p['number']),
+            p['priority'], p['branch'], '%.0fh' % p['age_hours'], p['title']))
+    w = [max(len(str(r[i])) for r in rows) for i in range(len(rows[0]))]
+    for r in rows:
+        print('  '.join(str(c).ljust(w[i]) for i, c in enumerate(r)))
+    return 0
+
+
+def cmd_auto_backlog(idx, env, args):
+    import merge_watch
+    as_json = '--json' in args
+    paths = _resolve_repo_paths(idx)
+    now_ms = time.time() * 1000.0
+    prs = []
+    any_ok = False
+    for target in paths:
+        ok, out = merge_watch._gh(
+            ['pr', 'list', '--state', 'open', '--limit', '100',
+             '--json', 'number,title,headRefName,createdAt'],
+            cwd=target, timeout=30)
+        if not ok:
+            continue
+        any_ok = True
+        try:
+            raw = json.loads(out or '[]')
+        except Exception:
+            continue
+        for pr in raw if isinstance(raw, list) else []:
+            if not isinstance(pr, dict):
+                continue
+            pr = dict(pr)
+            pr['branch'] = str(pr.get('headRefName') or pr.get('branch') or '')
+            pr['age_hours'] = merge_watch.age_hours(pr.get('createdAt'), now_ms)
+            prs.append(pr)
+    result = _evaluate_demand(prs)
+    ok = any_ok
+    if as_json:
+        print(json.dumps({
+            'ok': ok, 'prs': prs, 'backlog': result['backlog'],
+            'stale': len(result['stale']), 'writer_allowed': result['writer_allowed'],
+            'reason_code': result['reason_code'],
+        }, ensure_ascii=False))
+        return 0
+    print('auto/* backlog: %d (max %d); gate: %s (%s); stale: %d; gh: %s' % (
+        result['backlog'], MAX_AUTO_PRS,
+        'allow' if result['writer_allowed'] else 'deny', result['reason_code'],
+        len(result['stale']), 'ok' if ok else 'unavailable'))
+    return 0
+
+
+def cmd_merge_watch(idx, env, args):
+    import merge_watch
+    dry = '--dry-run' in args
+    loop = '--loop' in args
+    as_json = '--json' in args
+    ack = _flag_value(args, '--ack-path') or env.get('MERGE_ACK_PATH') or merge_watch.merge_ack_path()
+    paths = _resolve_repo_paths(idx)
+    while True:
+        result = merge_watch.run_merge_watch(roots=paths, env=env, dry_run=dry, ack_path=ack)
+        if as_json:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            print('[%s] outstanding=%s pushed=%s push_ok=%s' % (
+                result['status'], result['outstanding'],
+                ','.join(result['pushed']) or '-', result['push_ok']))
+            if result.get('detail'):
+                print('  ' + result['detail'])
+        if not loop:
+            break
+        time.sleep(900)
+    return 0
+
+
 def parse_opts(argv):
     """
     全局选项只认 <id> 之前的部分；一旦遇到第一个非选项 token（即 id 或子命令名），
@@ -602,6 +743,12 @@ def main(argv):
                 % (PROG, ', '.join(sorted(idx))))
         cmd_which(idx[rest[1]])
         return 0
+    if head == 'merge-status':
+        return cmd_merge_status(idx, dict(os.environ), rest[1:])
+    if head == 'auto-backlog':
+        return cmd_auto_backlog(idx, dict(os.environ), rest[1:])
+    if head == 'merge-watch':
+        return cmd_merge_watch(idx, dict(os.environ), rest[1:])
     if head in ('run', 'exec'):
         head = rest[1] if len(rest) > 1 else ''
         rest = rest[2:] if len(rest) > 2 else []

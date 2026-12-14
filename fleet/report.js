@@ -6,11 +6,10 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { atomic_write } from "./journal.js";
 import { fleetRoot } from "./paths.js";
 import { BudgetLedger } from "./budget.js";
-import { evaluate } from "./demand.js";
 
 const HITL_REASONS = new Set([
   "JUDGE_IS_AUTHOR",
@@ -109,147 +108,70 @@ function ageHours(iso, nowMs) {
   return Math.max(0.0, (nowMs - ts) / 3600000);
 }
 
-export function collectDemand() {
-  const proc = spawnSync(
-    "gh",
-    ["pr", "list", "--state", "open", "--limit", "100", "--json", "number,title,headRefName,createdAt"],
-    { encoding: "utf8", timeout: 30000 },
-  );
-  if (proc.error || proc.status !== 0) {
-    const reason = proc.error?.message || String(proc.stderr ?? "").trim() || "gh failed";
-    return { status: "UNKNOWN", reason: reason.slice(0, 200), backlog: null };
+// ── repo 机械走 CLI（fleet=brain, CLI=hands）────────────────────────────────
+//
+// merge-watch / PR 解释 / gh 查询已移到 tools/nq.fleetcli（Python）。report.js 只
+// 保留治理语义（HITL / spend / 渲染），仓库查询通过 spawn 本 CLI 复用同一实现。
+
+const CLI_CANDIDATES = [["nq.fleetcli"], ["nf"]];
+
+function cliPath() {
+  return join(dirname(fleetRoot()), "tools", "nq.fleetcli", "nq.fleetcli.py");
+}
+
+// 跑 CLI 子命令并解析 stdout JSON。依次尝试已安装调度器（nq.fleetcli / nf），
+// 最后回退到仓库内的 python 入口。CLI 不可用返回 null（调用方据此降级）。
+function cliJson(args) {
+  for (const [cmd] of CLI_CANDIDATES) {
+    const proc = spawnSync(cmd, [...args], {
+      encoding: "utf8",
+      timeout: 30000,
+      env: { ...process.env, NF_QUIET: "1" },
+    });
+    if (proc.error || proc.status !== 0) continue;
+    try {
+      const data = JSON.parse(proc.stdout);
+      if (data && typeof data === "object") return data;
+    } catch {
+      // fall through to the next candidate
+    }
   }
-  let prs;
+  const proc = spawnSync("python3", [cliPath(), ...args], {
+    encoding: "utf8",
+    timeout: 30000,
+    env: { ...process.env, NF_QUIET: "1" },
+  });
+  if (proc.error || proc.status !== 0) return null;
   try {
-    prs = JSON.parse(proc.stdout ?? "[]");
-  } catch (error) {
-    return { status: "UNKNOWN", reason: String(error.message).slice(0, 200), backlog: null };
+    return JSON.parse(proc.stdout);
+  } catch {
+    return null;
   }
-  const now = Date.now();
-  for (const pr of prs) {
-    if (!pr || typeof pr !== "object") continue;
-    pr.branch = String(pr.headRefName ?? pr.branch ?? "");
-    pr.age_hours = ageHours(pr.createdAt, now);
+}
+
+export function collectDemand() {
+  const data = cliJson(["auto-backlog", "--json"]);
+  if (!data || data.ok !== true) {
+    return { status: "UNKNOWN", reason: "cli unavailable", backlog: null };
   }
-  const result = evaluate(prs);
   return {
     status: "OK",
-    writer_allowed: result.writer_allowed,
-    reason_code: result.reason_code,
-    backlog: result.backlog,
-    stale: result.stale.length,
+    writer_allowed: data.writer_allowed,
+    reason_code: data.reason_code,
+    backlog: data.backlog,
+    stale: data.stale,
   };
 }
 
-// ── merge-watch (ported from ontonexus Python fleet_report) ───────────────
-//
-// 把"待你合并"从一次性推送升级为可追踪队列：扫全部开放 PR（不只 auto/*），
-// 冲突=BLOCKED（需 rebase，最高优先），可合并=READY；跳过 draft 与 dependabot/*。
-// mergeable=UNKNOWN（GitHub 异步计算）先有界重试，仍 UNKNOWN 则回落到 sticky
-// （上一轮已知值，避免主干快速移动时的瞬时 UNKNOWN 造成"全部已处理"误判）。
-
-const MERGE_SKIP_BRANCH_PREFIXES = ["dependabot/"];
-const MERGE_BACKOFF_FRESH = 900; // <1h 等待：每 15 分钟提醒一次
-const MERGE_BACKOFF_STALE = 3600; // ≥1h 等待：每小时提醒一次
-
-function ghPrMergeable(number, tries = 3) {
-  // 单 PR mergeable（带界重试，缓解 GitHub 异步计算返回 UNKNOWN）。
-  for (let i = 0; i < tries; i++) {
-    const proc = spawnSync("gh", ["pr", "view", String(number), "--json", "mergeable"], {
-      encoding: "utf8",
-      timeout: 15000,
-    });
-    if (proc.error || proc.status !== 0) return "UNKNOWN";
-    try {
-      const value = String(JSON.parse(proc.stdout ?? "{}").mergeable ?? "").toUpperCase();
-      if (value === "MERGEABLE" || value === "CONFLICTING") return value;
-    } catch {
-      return "UNKNOWN";
-    }
-    // 还没算完，等一下再试（只在 UNKNOWN 时短暂重试）。
-    spawnSync("sleep", ["2"], { encoding: "utf8" });
-  }
-  return "UNKNOWN";
-}
+// 待合并队列：BLOCKED/READY 的开放 PR（跳过 draft 与 dependabot/*，UNKNOWN 先
+// 有界重试再回落 sticky）。扫描与分类已移到 CLI merge-status；这里只 spawn 并解析。
 
 export function collectMergeNeeded({ repo = ".", repos = null, sticky = {} } = {}) {
-  const targets = Array.isArray(repos) && repos.length ? repos : [repo];
-  const now = Date.now();
-  const needed = [];
-  for (const target of targets) {
-    const proc = spawnSync(
-      "gh",
-      [
-        "pr", "list", "--state", "open", "--limit", "100",
-        "--json", "number,title,headRefName,baseRefName,mergeable,createdAt,updatedAt,isDraft,url",
-      ],
-      { cwd: target, encoding: "utf8", timeout: 30000 },
-    );
-    // ok=false 表示 gh 不可用/失败（调用方据此**不剪除台账**，避免 gh 抖动丢跟踪）。
-    if (proc.error || proc.status !== 0) continue;
-    let raw;
-    try {
-      raw = JSON.parse(proc.stdout ?? "[]");
-    } catch {
-      continue;
-    }
-    for (const pr of Array.isArray(raw) ? raw : []) {
-      if (!pr || typeof pr !== "object") continue;
-      const branch = String(pr.headRefName ?? "");
-      if (MERGE_SKIP_BRANCH_PREFIXES.some((p) => branch.startsWith(p))) continue;
-      if (pr.isDraft) continue;
-      let mergeable = String(pr.mergeable ?? "").toUpperCase();
-      if (mergeable === "UNKNOWN") mergeable = ghPrMergeable(pr.number);
-      if (mergeable === "UNKNOWN") {
-        mergeable = String(sticky[`${target}#${pr.number}`] ?? "UNKNOWN").toUpperCase();
-      }
-      let priority;
-      if (mergeable === "CONFLICTING") priority = "BLOCKED";
-      else if (mergeable === "MERGEABLE") priority = "READY";
-      else continue;
-      needed.push({
-        number: pr.number,
-        title: String(pr.title ?? ""),
-        branch,
-        base: String(pr.baseRefName ?? ""),
-        repo: target,
-        url: String(pr.url ?? ""),
-        mergeable,
-        priority,
-        age_hours: ageHours(pr.createdAt, now),
-      });
-    }
+  const data = cliJson(["merge-status", "--json"]);
+  if (!data || data.ok !== true || !Array.isArray(data.prs)) {
+    return { prs: [], ok: false };
   }
-  needed.sort((a, b) => {
-    const pa = a.priority === "BLOCKED" ? 0 : 1;
-    const pb = b.priority === "BLOCKED" ? 0 : 1;
-    return pa - pb || b.age_hours - a.age_hours;
-  });
-  return { prs: needed, ok: true };
-}
-
-// 自定义机器人 @ 只能用 text 内 at 标签：@指定人用 open_id（ou_xxx），
-// @所有人用 user_id="all"；手机号 atMobiles / isAtAll 字段对自定义机器人无效。
-function xmlEscape(s) {
-  return String(s).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
-}
-
-export function mergeAtText(openIds, name, atAll = false) {
-  let tags = "";
-  if (atAll) tags += '<at user_id="all">所有人</at>';
-  if (Array.isArray(openIds) && openIds.length) {
-    const safe = xmlEscape(name);
-    for (const oid of openIds) tags += `<at user_id="${xmlEscape(oid)}">${safe}</at>`;
-  }
-  return tags ? tags + "\n" : "";
-}
-
-export function mergeAtParams(env = process.env) {
-  const mobiles = String(env.FEISHU_AT_MOBILES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const atAll = ["1", "true", "yes", "on"].includes(String(env.FEISHU_AT_ALL ?? "").trim().toLowerCase());
-  const openIds = String(env.FEISHU_AT_OPEN_ID ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const name = String(env.FEISHU_AT_NAME ?? "").trim() || "你";
-  return { mobiles, atAll, openIds, name };
+  return { prs: data.prs, ok: true };
 }
 
 export function buildReport({ root = ".", day = null, fastScorecard = true } = {}) {

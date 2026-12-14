@@ -17,7 +17,28 @@
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mergeAtText, mergeAtParams } from "../fleet/report.js";
+
+// @ 提及渲染（原 fleet/report.js，已随 merge-watch 移到 CLI；此处保留本地副本，
+// cmo-daily 是独立脚本，不跨语言依赖一个纯字符串 helper）。
+function xmlEscape(s) {
+  return String(s).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" }[c]));
+}
+function mergeAtText(openIds, name, atAll = false) {
+  let tags = "";
+  if (atAll) tags += '<at user_id="all">所有人</at>';
+  if (Array.isArray(openIds) && openIds.length) {
+    const safe = xmlEscape(name);
+    for (const oid of openIds) tags += `<at user_id="${xmlEscape(oid)}">${safe}</at>`;
+  }
+  return tags ? tags + "\n" : "";
+}
+function mergeAtParams(env = process.env) {
+  const mobiles = String(env.FEISHU_AT_MOBILES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const atAll = ["1", "true", "yes", "on"].includes(String(env.FEISHU_AT_ALL ?? "").trim().toLowerCase());
+  const openIds = String(env.FEISHU_AT_OPEN_ID ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const name = String(env.FEISHU_AT_NAME ?? "").trim() || "你";
+  return { mobiles, atAll, openIds, name };
+}
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PROGRAM = join(ROOT, "fleet/docs/ops/cmo-program.md");

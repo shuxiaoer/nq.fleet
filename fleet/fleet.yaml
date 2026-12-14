@@ -30,8 +30,8 @@ roles:
     daily_budget_tokens: 240000000
     scorecard_dim: loop
     cadence: [C1, C2]
-playbooks: [feature, bug-fix, shipping, opening-a-pr]
-model: "pangu/deepseek-v4.1-flash"
+    playbooks: [feature, bug-fix, shipping, opening-a-pr]
+    model: "pangu/deepseek-v4.1-flash"
     permissions:
       can_open_pr: true
       can_merge: false
@@ -102,8 +102,8 @@ model: "pangu/deepseek-v4.1-flash"
     daily_budget_tokens: 300000000
     scorecard_dim: harness
     cadence: [C1, C2, C3]
-playbooks: [bug-fix, feature, refactoring, shipping, opening-a-pr, autonomous-run, babysit, session-pickup, pause-safely, autopilot-full, autopilot-stack]
-model: "pangu/deepseek-v4-pro"
+    playbooks: [bug-fix, feature, refactoring, shipping, opening-a-pr, autonomous-run, babysit, session-pickup, pause-safely, autopilot-full, autopilot-stack]
+    model: "pangu/deepseek-v4-pro"
     permissions:
       can_open_pr: true
       can_merge: false
@@ -139,8 +139,8 @@ model: "pangu/deepseek-v4-pro"
     daily_budget_tokens: 240000000
     scorecard_dim: react
     cadence: [C0, C1]
-playbooks: [feature, visual-parity, prototype]
-model: "pangu/deepseek-v4-pro"
+    playbooks: [feature, visual-parity, prototype]
+    model: "pangu/deepseek-v4-pro"
     permissions:
       can_open_pr: true
       can_merge: false
