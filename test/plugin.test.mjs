@@ -557,3 +557,43 @@ test("spin guard: a different call resets the repeat count", async () => {
   }
 });
 
+// The fleet must self-grant directory access computed at runtime, not hardcoded to
+// the maintainer's paths, or every other developer (different home/workspace, some
+// on Windows) stalls on dir-confirmation prompts. Lock the contract: footprint rules
+// for workspace/home/temp/package-root are added as "allow", appended after the
+// user's rules so they win, and the user's "*" policy is preserved.
+test("config self-grants the fleet's runtime directory footprint, portable across machines", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const cfg = { permission: { external_directory: { "*": "ask" } } };
+  await hooks.config(cfg);
+
+  const ed = cfg.permission.external_directory;
+  const keys = Object.keys(ed);
+  const norm = (p) => String(p).replace(/[\\/]+$/, "");
+  const expected = [input.directory, "~", tmpdir(), packageRoot()].filter(Boolean).map((p) => norm(p) + "/**");
+  for (const pattern of expected) {
+    assert.ok(keys.includes(pattern), `footprint rule ${pattern} is granted`);
+    assert.equal(ed[pattern], "allow", `${pattern} is allow`);
+  }
+  // The user's "*" policy survives, and footprint rules are appended after it so
+  // they win for fleet paths while "*" still governs everything else.
+  assert.equal(ed["*"], "ask");
+  for (const pattern of expected) {
+    assert.ok(keys.indexOf(pattern) > keys.indexOf("*"), `${pattern} comes after the user's "*"`);
+  }
+});
+
+test("config preserves a string external_directory shorthand as the catch-all", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const cfg = { permission: { external_directory: "allow" } };
+  await hooks.config(cfg);
+
+  const ed = cfg.permission.external_directory;
+  assert.equal(ed["*"], "allow", "user's shorthand preserved as the catch-all");
+  assert.equal(ed["~/**"], "allow", "home footprint still granted");
+});
+
