@@ -13,7 +13,7 @@ import { SessionRegistry } from "../fleet/sessions.js";
 import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
 import { createFleetTools } from "../fleet/tools.js";
-import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE, PSTACK_AMBITION_BLOCK } from "../fleet/agents.js";
+import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE, PSTACK_AMBITION_BLOCK, NO_IDLE_WAIT_BLOCK } from "../fleet/agents.js";
 import { FLEET_ROLE_METADATA } from "../fleet/metadata.js";
 import { recoverQueue } from "../fleet/recover.js";
 import { buildFleetSkillsCommands, fleetSkillsPath } from "./fleetSkills.js";
@@ -87,6 +87,10 @@ function inferFleetRole(prompt, category) {
   const text = `${String(prompt ?? "")}\n${String(category ?? "")}`;
   for (const [role, re] of FLEET_ROLE_ROUTES) if (re.test(text)) return role;
   return null;
+}
+
+function appendNoIdleWait(prompt) {
+  return prompt.includes("【权限拒绝处置】") ? prompt : `${prompt}\n\n${NO_IDLE_WAIT_BLOCK}`;
 }
 
 function textOfParts(parts) {
@@ -291,7 +295,7 @@ export async function createPlugin(input, options = {}) {
         if (rolePrompt) {
           let prompt = String(args.prompt ?? "");
           if (!prompt.includes(rolePrompt)) prompt = `${rolePrompt}\n\n${prompt}`;
-          output.args.prompt = prompt;
+          output.args.prompt = appendNoIdleWait(prompt);
         }
         recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "inject", promptPreview }, ledgerDir);
         return;
@@ -314,7 +318,7 @@ export async function createPlugin(input, options = {}) {
         if (!prompt.includes("野心框架（Ambition Framework）")) {
           prompt += `\n\n${PSTACK_AMBITION_BLOCK}`;
         }
-        output.args.prompt = prompt;
+        output.args.prompt = appendNoIdleWait(prompt);
         recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "pstack", promptPreview }, ledgerDir);
         return;
       }
@@ -337,7 +341,7 @@ export async function createPlugin(input, options = {}) {
       if (rolePrompt && !prompt.includes(rolePrompt)) {
         prompt = `${rolePrompt}\n\n${prompt}`;
       }
-      output.args.prompt = prompt;
+      output.args.prompt = appendNoIdleWait(prompt);
       recordDispatch({ sessionID: sid, category, subagent_type: "fleet-" + role, guardAction: "rewrite", promptPreview }, ledgerDir);
     },
 

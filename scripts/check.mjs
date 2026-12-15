@@ -201,6 +201,17 @@ for (const [re, label] of LUBAN_PR_CONFLICT_MARKERS) {
     fail("fleet-pr", `fleet/agents.js missing ${label} (鲁班 must resolve conflicts before opening PR)`);
 }
 
+// ------------------------------------------------------- fleet-no-idle-wait
+// 子代理遇权限拒绝必须「报告+跳过+继续」，不空等人类。NO_IDLE_WAIT_BLOCK 是这条
+// 规则的注入载体，marker（【权限拒绝处置】）是幂等锚点；删掉注入，编队会在清理类
+// 权限拒绝上空转等人。
+if (!/export const NO_IDLE_WAIT_BLOCK/.test(agentsSrc)) {
+  fail("fleet-no-idle-wait", "fleet/agents.js must export NO_IDLE_WAIT_BLOCK");
+}
+if (!/NO_IDLE_WAIT_BLOCK/.test(indexSrc) || !/【权限拒绝处置】/.test(indexSrc)) {
+  fail("fleet-no-idle-wait", "src/index.js missing the no-idle-wait injection (NO_IDLE_WAIT_BLOCK + 权限拒绝处置 marker)");
+}
+
 // -------------------------------------------------------------- article-images
 // 公众号 articles must be 图文并茂 and visually distinct: every article needs
 // at least one inline body image, and no two articles may share a cover (by file
