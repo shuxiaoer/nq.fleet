@@ -278,8 +278,8 @@ for (const [rel, content] of [...outputs.entries()].sort(([a], [b]) => (a < b ? 
   write(join(ROOT, rel), content);
 }
 
-// skills-auto mirrors only the model-invocable skills, so opencode's skill
-// catalog stays as small as upstream's disable-model-invocation gate intended.
+// skills-auto mirrors all 60 skills (the merged output strips upstream's
+// disable-model-invocation flag), so every pstack skill is model-invocable.
 for (const s of skillsAuto) {
   write(join(ROOT, "skills-auto", s.name, "SKILL.md"), outputs.get(s.path));
 }
