@@ -157,10 +157,14 @@ for (const rel of outputs.keys()) {
 skills.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 playbooks.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
+// The Fleet role prompts load pstack skills with the skill tool, so the merged
+// output (skillFrontmatter strips the upstream Cursor disable-model-invocation
+// flag) is what decides invocability. Reading the vendor file instead would keep
+// the catalog at setup-pstack only and make every role's `skill(name=...)` fail.
 const skillsAuto = skills.filter((s) => {
-  const original = join(VENDOR, s.path);
-  if (!existsSync(original)) return false;
-  const { data } = splitFrontmatter(normalizeLf(rf(original)));
+  const merged = outputs.get(s.path);
+  if (!merged) return false;
+  const { data } = splitFrontmatter(normalizeLf(merged));
   return data["disable-model-invocation"] !== "true";
 });
 

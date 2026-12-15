@@ -443,7 +443,7 @@ export function checkPermission(
   if (requestedAutonomy === "L3") {
     return { allowed: false, reasonCode: "L3_FORBIDDEN", requiresHuman: false };
   }
-  if (AUTONOMY_RANK[requestedAutonomy] > AUTONOMY_RANK[role.autonomyMax] ?? 0) {
+  if (AUTONOMY_RANK[requestedAutonomy] > (AUTONOMY_RANK[role.autonomyMax] ?? 0)) {
     return { allowed: false, reasonCode: "AUTONOMY_EXCEEDED", requiresHuman: false };
   }
   if (targetPath && isConstraintPlane(targetPath)) {

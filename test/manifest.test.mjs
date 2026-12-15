@@ -13,8 +13,7 @@ test("manifest counts match the port contract", () => {
   assert.equal(manifest.counts.playbooks, 22);
   assert.equal(manifest.counts.agents, 2);
   assert.equal(manifest.counts.guide, 11);
-  assert.equal(manifest.skillsAuto.length, 1);
-  assert.equal(manifest.skillsAuto[0], "setup-pstack");
+  assert.equal(manifest.skillsAuto.length, manifest.counts.skills);
 });
 
 test("every command points at a file that exists", () => {
