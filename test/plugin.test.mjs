@@ -8,6 +8,7 @@ import manifest from "../manifest.json" with { type: "json" };
 import { buildFleetAgents } from "../fleet/agents.js";
 import { addTask, setStatus, listTasks } from "../fleet/queue.js";
 import { packageRoot } from "../src/paths.js";
+import { readDispatches } from "../src/dispatch-ledger.js";
 
 function tempState() {
   const dir = mkdtempSync(join(tmpdir(), "pstack-test-"));
@@ -470,17 +471,83 @@ test("fleet role prompt instructs loading poteto-mode and carries no static play
   }
 });
 
-test("task dispatch with category= (no subagent_type) gets the fleet-dispatch guard", async () => {
+test("task dispatch with category= is rewritten to a fleet role (category stripped)", async () => {
   const state = tempState();
   const { input } = host();
   const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
-  const out = { args: { category: "visual-engineering", prompt: "do frontend work" } };
+  const out = { args: { category: "quick", prompt: "implement the fix" } };
   await hooks["tool.execute.before"]({ tool: "task" }, out);
-  assert.ok(
-    out.args.prompt.includes("[fleet-dispatch-guard]"),
-    "category-based dispatch must be flagged with the fleet-dispatch guard",
-  );
-  assert.ok(out.args.prompt.includes('subagent_type="fleet-'), "guard names the fix");
+  assert.equal(out.args.category, undefined, "category must be deleted so omo cannot override to sisyphus-junior");
+  assert.equal(out.args.subagent_type, "fleet-luban", "code prompt routes to fleet-luban");
+  assert.ok(out.args.prompt.includes("鲁班"), "fleet-luban role prompt is injected");
+  assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "the old warn-only guard is gone");
+});
+
+test("task dispatch with category= routes UI work to fleet-tingtingyuli", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { category: "visual-engineering", prompt: "设计一个登录页面" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.equal(out.args.category, undefined, "category stripped");
+  assert.equal(out.args.subagent_type, "fleet-tingtingyuli", "UI prompt routes to fleet-tingtingyuli");
+});
+
+test("quick + a plain code prompt routes to fleet-luban (ledger-observed gap)", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { category: "quick", prompt: "write a JavaScript function that sorts an array" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.equal(out.args.category, undefined, "category stripped");
+  assert.equal(out.args.subagent_type, "fleet-luban", "a bare code prompt must route to fleet-luban, not xiaomantou");
+});
+
+test("dispatch router records every dispatch to the ledger", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  await hooks["tool.execute.before"]({ tool: "task" }, { args: { category: "quick", prompt: "implement the fix" } });
+  await hooks["tool.execute.before"]({ tool: "task" }, { args: { subagent_type: "explore", prompt: "find x" } });
+  await hooks["tool.execute.before"]({ tool: "task" }, { args: { prompt: "do a thing" } });
+  const rows = readDispatches({ dir: state.dir });
+  assert.equal(rows.length, 3, "one ledger row per dispatch");
+  assert.equal(rows[0].guardAction, "rewrite");
+  assert.equal(rows[0].subagent_type, "fleet-luban");
+  assert.equal(rows[1].guardAction, "allow-foreign");
+  assert.equal(rows[2].guardAction, "allow-default");
+  assert.ok(rows[0].promptPreview.includes("implement the fix"), "prompt preview recorded");
+});
+
+test("task dispatch with an explicit non-fleet agent is left untouched even when the prompt would route", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  // Each prompt WOULD hit a fleet route if the guard were removed; the test fails
+  // if `if (name) return;` is dropped.
+  const cases = [
+    ["explore", "review this PR"],
+    ["momus", "review this PR"],
+    ["metis", "plan the architecture"],
+    ["my-custom-agent", "implement the fix"],
+  ];
+  for (const [agent, prompt] of cases) {
+    const out = { args: { subagent_type: agent, prompt } };
+    await hooks["tool.execute.before"]({ tool: "task" }, out);
+    assert.equal(out.args.subagent_type, agent, `${agent} preserved (not rewritten to fleet)`);
+    assert.ok(!String(out.args.prompt).includes("Fleet 角色"), `${agent} must not get a fleet role prompt`);
+  }
+});
+
+test("task dispatch with subagent_type=fleet-* strips category and injects the prompt", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "fleet-luban", category: "quick", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.equal(out.args.subagent_type, "fleet-luban", "fleet role preserved");
+  assert.equal(out.args.category, undefined, "category stripped so omo cannot override the fleet role");
+  assert.ok(out.args.prompt.includes("鲁班"), "role prompt injected");
 });
 
 test("task dispatch with subagent_type=fleet-* does not get the guard", async () => {

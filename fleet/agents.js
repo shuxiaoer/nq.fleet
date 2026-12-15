@@ -21,6 +21,11 @@ function readWorkerBody(root) {
 
 // Role-specific skill recommendations.
 // Each Fleet role maps to the pstack skills most relevant to its function.
+// Some entries name skills that this package does not ship: opencode built-ins
+// (programming, refactor, review-work, remove-ai-slops) and oh-my-openagent
+// shared skills (git-master, ulw-plan, ulw-execute). They resolve at runtime in
+// a host that loads those, and are kept here because dropping them would lose
+// guidance the role actually uses. Everything else is a nq.fleet skill.
 const ROLE_SKILLS = {
   ningque: {
     primary: ["architect", "blast-radius", "refactor", "arena", "tdd", "interrogate", "correct", "automate-me"],

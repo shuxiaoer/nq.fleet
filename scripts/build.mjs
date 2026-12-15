@@ -157,10 +157,14 @@ for (const rel of outputs.keys()) {
 skills.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 playbooks.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
+// The Fleet role prompts load pstack skills with the skill tool, so the merged
+// output (skillFrontmatter strips the upstream Cursor disable-model-invocation
+// flag) is what decides invocability. Reading the vendor file instead would keep
+// the catalog at setup-pstack only and make every role's `skill(name=...)` fail.
 const skillsAuto = skills.filter((s) => {
-  const original = join(VENDOR, s.path);
-  if (!existsSync(original)) return false;
-  const { data } = splitFrontmatter(normalizeLf(rf(original)));
+  const merged = outputs.get(s.path);
+  if (!merged) return false;
+  const { data } = splitFrontmatter(normalizeLf(merged));
   return data["disable-model-invocation"] !== "true";
 });
 
@@ -274,8 +278,8 @@ for (const [rel, content] of [...outputs.entries()].sort(([a], [b]) => (a < b ? 
   write(join(ROOT, rel), content);
 }
 
-// skills-auto mirrors only the model-invocable skills, so opencode's skill
-// catalog stays as small as upstream's disable-model-invocation gate intended.
+// skills-auto mirrors all 60 skills (the merged output strips upstream's
+// disable-model-invocation flag), so every pstack skill is model-invocable.
 for (const s of skillsAuto) {
   write(join(ROOT, "skills-auto", s.name, "SKILL.md"), outputs.get(s.path));
 }

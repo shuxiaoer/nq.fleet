@@ -88,7 +88,7 @@ Adding a command: add it to `manifest.commands` in `scripts/build.mjs` (and to
 - `scripts/smoke.mjs` is the only test that asks a real opencode binary; run it
   when touching `config`, `command.execute.before`, or the package entry.
 - `scripts/check.mjs` is the port's contract: 60 skills, 22 playbooks, 2 agents,
-  11 guide pages, 1 model-invocable skill, zero unadapted Cursor constructs, a
+  11 guide pages, 60 model-invocable skills, zero unadapted Cursor constructs, a
   byte-identical rebuild.
 
 Do not weaken a test to pass a change. If a test encodes old behavior, change the

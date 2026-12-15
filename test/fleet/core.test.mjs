@@ -241,6 +241,27 @@ test("registry: checkPermission allows valid read", () => {
   assert.equal(result.reasonCode, "ALLOWED");
 });
 
+test("registry: checkPermission fails closed when role.autonomyMax is missing", () => {
+  const fleet = loadFleet(defaultFleetYaml());
+  fleet.roles.push(
+    new Role({
+      id: "noautonomy",
+      name: "No Autonomy",
+      activation: "on-demand",
+      humanOwner: "test",
+      autonomyMax: "",
+      dailyBudgetUsd: 0.5,
+      scorecard_dim: null,
+      cadence: ["C1"],
+    }),
+  );
+  // A missing autonomyMax has no rank, so `AUTONOMY_RANK[""] ?? 0` must yield 0
+  // and any positive requested autonomy must be denied — never fail open.
+  const result = checkPermission(fleet, "noautonomy", "L1", "", "read");
+  assert.equal(result.allowed, false);
+  assert.equal(result.reasonCode, "AUTONOMY_EXCEEDED");
+});
+
 test("registry: isConstraintPlane matches protected paths", () => {
   assert.equal(isConstraintPlane("fleet/fleet.yaml"), true);
   assert.equal(isConstraintPlane("opencode.jsonc"), true);

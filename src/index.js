@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { splitFrontmatter } from "../adapters/frontmatter.mjs";
 import { buildAgents } from "./agents.js";
 import { buildCommands, parseLoopArgs } from "./commands.js";
 import { createLoop, LOOP_MARKER } from "./loop.js";
 import { readModels } from "./models.js";
-import { packageRoot } from "./paths.js";
+import { packageRoot, stateDir } from "./paths.js";
+import { recordDispatch } from "./dispatch-ledger.js";
 import { SessionRegistry } from "../fleet/sessions.js";
 import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
@@ -67,6 +69,26 @@ function fleetBlock() {
   ].join("\n");
 }
 
+// Fleet role inference for the dispatch router (first match wins; null = not a
+// code task, leave to omo's default). The regexes are the routing contract.
+const FLEET_ROLE_ROUTES = [
+  ["panguan", /判官|裁决|回执|独立验证|receipt|verdict/i],
+  ["suanpan", /需求闸|积压|准入|该不该做|backlog|admission/i],
+  ["moke", /\b(spec|prd|sdd|readme|技术文档|规格|公众号|writing)\b/i],
+  ["zhuomuniao", /仓库治理|技术债|代码规范|lint|repo health|历史搜索|git history/i],
+  ["maotouying", /代码审查|审查|审计|风险|隐患|质量评估|insight|\breview\b|\baudit\b/i],
+  ["ningque", /架构|技术选型|耦合|解耦|拆分|模块边界|三系统|decoupl|architect/i],
+  ["huashi", /\b(react|vue|tsx|css|tailwind|frontend|front-end)\b|前端编码|组件实现|前端|组件/i],
+  ["tingtingyuli", /\b(ui|ux|design)\b|视觉|交互|界面|设计|页面|原型/i],
+  ["xiaomantou", /小功能|快速交付|mvp|端到端|全栈小/i],
+  ["luban", /编码|实现|修复|重构|交付|提交|写代码|开发|功能|bug|feature|implement|fix|refactor|deliver|commit|function|脚本|函数|代码|\bpr\b/i],
+];
+function inferFleetRole(prompt, category) {
+  const text = `${String(prompt ?? "")}\n${String(category ?? "")}`;
+  for (const [role, re] of FLEET_ROLE_ROUTES) if (re.test(text)) return role;
+  return null;
+}
+
 function textOfParts(parts) {
   return (parts ?? [])
     .filter((part) => part?.type === "text" && typeof part.text === "string")
@@ -79,6 +101,8 @@ export async function createPlugin(input, options = {}) {
   const root = packageRoot();
   const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
   const store = createStore(options.stateFile);
+  // Dispatch ledger lives beside the state file so tests isolate it for free.
+  const ledgerDir = options.stateFile ? dirname(options.stateFile) : stateDir();
   const models = readModels(options.modelsFile);
   const commands = buildCommands(manifest, root);
   const fleetSkillCommands = buildFleetSkillsCommands(root);
@@ -230,7 +254,12 @@ export async function createPlugin(input, options = {}) {
       if (sid && hookInput.tool) {
         let sig = String(hookInput.tool);
         try {
-          sig += ":" + JSON.stringify(output?.args ?? {}).slice(0, 200);
+          // Hash the FULL args, not a head-slice: oh-my-openagent's non-interactive-env
+          // hook prepends a fixed ~200-char env prefix to every bash command, so a
+          // head-slice is identical across all bash calls and the guard misreads distinct
+          // commands as a spin. Hashing keeps identical-command loops caught.
+          const full = JSON.stringify(output?.args ?? {});
+          sig += ":" + createHash("sha1").update(full).digest("hex").slice(0, 16);
         } catch {
           sig += ":?";
         }
@@ -245,32 +274,31 @@ export async function createPlugin(input, options = {}) {
       if (hookInput.tool !== "task") return;
       const args = output.args ?? {};
       const name = String(args.subagent_type ?? "");
-      // Fleet-dispatch guard: category-based dispatch falls back to Sisyphus-Junior,
-      // not the user's fleet roles. Inject a corrective note before the early return.
-      if (!name) {
-        const category = String(args.category ?? "");
-        if (category) {
+      const category = String(args.category ?? "");
+      const taskPrompt = String(args.prompt ?? "");
+      const promptPreview = taskPrompt.slice(0, 120);
+
+      // Fleet dispatch router. oh-my-openagent's task tool forces
+      // subagent_type="sisyphus-junior" whenever `category` is set, so a
+      // category-based call never reaches a fleet role and Sisyphus-Junior cannot
+      // re-delegate. Rewrite the call here — before omo's execute reads the args —
+      // so a fleet role is pinned and `category` is stripped. Explicit built-in
+      // agents are left untouched.
+      if (name.startsWith("fleet-")) {
+        // Strip category even when explicit: omo overrides subagent_type whenever category is present.
+        delete args.category;
+        const rolePrompt = fleetAgents[name]?.prompt;
+        if (rolePrompt) {
           let prompt = String(args.prompt ?? "");
-          const warn = `[fleet-dispatch-guard] category="${category}" 派发落到 Sisyphus-Junior 通用执行器，不是 AI 编队角色。Fleet 角色必须用 subagent_type="fleet-<roleId>"（fleet-huashi / fleet-luban / fleet-suanpan / fleet-panguan / fleet-ningque / fleet-moke / fleet-zhuomuniao / fleet-maotouying / fleet-tingtingyuli / fleet-xiaomantou）。请改用 subagent_type 重新派发。`;
-          if (!prompt.includes("[fleet-dispatch-guard]")) {
-            prompt = `${warn}\n\n${prompt}`;
-          }
+          if (!prompt.includes(rolePrompt)) prompt = `${rolePrompt}\n\n${prompt}`;
           output.args.prompt = prompt;
         }
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "inject", promptPreview }, ledgerDir);
         return;
       }
-      if (!potetoAgentNames.has(name)) return;
-      let prompt = String(args.prompt ?? "");
-      if (name.startsWith("fleet-")) {
-        // oh-my-openagent's session.create omits `agent`, so the Fleet role prompt
-        // is never applied to the spawned subagent (it runs as opencode's default
-        // agent). Inject the role's full prompt here to restore persona, decision
-        // rights, ambition, and skills; without it the role's specialty is lost.
-        const rolePrompt = fleetAgents[name]?.prompt;
-        if (rolePrompt && !prompt.includes(rolePrompt)) {
-          prompt = `${rolePrompt}\n\n${prompt}`;
-        }
-      } else {
+      if (name && potetoAgentNames.has(name)) {
+        // pstack delegate (poteto-agent / pstack-*): worker rules + skill path.
+        let prompt = String(args.prompt ?? "");
         const lead = `Read ${join(root, manifest.paths.worker)} before anything else.`;
         if (!prompt.startsWith(lead)) prompt = `${lead}\n\n${prompt}`;
         const skill = join(root, manifest.paths.potetoMode);
@@ -286,8 +314,31 @@ export async function createPlugin(input, options = {}) {
         if (!prompt.includes("野心框架（Ambition Framework）")) {
           prompt += `\n\n${PSTACK_AMBITION_BLOCK}`;
         }
+        output.args.prompt = prompt;
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "pstack", promptPreview }, ledgerDir);
+        return;
+      }
+      // Any other explicitly named agent (explore/librarian/momus/metis/custom) is
+      // left to oh-my-openagent; only a call with NO agent is rewritten below.
+      if (name) {
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "allow-foreign", promptPreview }, ledgerDir);
+        return;
+      }
+      // Infer the fleet role and pin it; `delete args.category` stops omo's override.
+      const role = inferFleetRole(taskPrompt, category);
+      if (!role) {
+        recordDispatch({ sessionID: sid, category, subagent_type: "", guardAction: "allow-default", promptPreview }, ledgerDir);
+        return;
+      }
+      delete args.category;
+      args.subagent_type = "fleet-" + role;
+      const rolePrompt = fleetAgents["fleet-" + role]?.prompt;
+      let prompt = String(args.prompt ?? "");
+      if (rolePrompt && !prompt.includes(rolePrompt)) {
+        prompt = `${rolePrompt}\n\n${prompt}`;
       }
       output.args.prompt = prompt;
+      recordDispatch({ sessionID: sid, category, subagent_type: "fleet-" + role, guardAction: "rewrite", promptPreview }, ledgerDir);
     },
 
     event: async ({ event }) => {

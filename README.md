@@ -75,13 +75,13 @@ Every role is a person, not a function name. Its persona, human owner, autonomy 
 
 | Agent | Persona | Activation | Autonomy | Model | $/day | Specialty |
 | --- | --- | --- | --- | --- | --- | --- |
-| `fleet-xiaomantou` | 小馒头, "little steamed bun" | standing | L1 | `pangu/Pangu_505B_ultra` | 0.80 | Full-stack delivery: small features, prototypes, MVPs, end-to-end closure |
+| `fleet-xiaomantou` | 小馒头, "little steamed bun" | standing | L1 | `pangu/deepseek-v4.1-flash` | 0.80 | Full-stack delivery: small features, prototypes, MVPs, end-to-end closure |
 | `fleet-ningque` | 寕缺, the CTO | standing | L2 | `pangu/Pangu_505B_ultra` | 2.50 | Architecture, tech selection, decoupling, three-system fusion |
-| `fleet-tingtingyuli` | 亭亭玉立, "standing graceful" | standing | L1 | `pangu/Pangu_505B_ultra` | 0.80 | UI and UX: visual design, interaction, page layout |
+| `fleet-tingtingyuli` | 亭亭玉立, "standing graceful" | on-demand | L1 | `pangu/Pangu_505B_ultra` | 0.80 | UI and UX: visual design, interaction, page layout |
 | `fleet-zhuomuniao` | 啄木鸟, the woodpecker | standing | L2 | `pangu/Pangu_505B_ultra` | 1.50 | Repository governance: code review, quality, technical debt, lint |
-| `fleet-luban` | 鲁班, Lu Ban the master craftsman | rotating | L2 | `pangu/Pangu_505B_ultra` | 1.00 | Engineering: implementation, refactoring, module splits |
+| `fleet-luban` | 鲁班, Lu Ban the master craftsman | standing | L2 | `pangu/deepseek-v4-pro` | 1.00 | Engineering: implementation, refactoring, module splits |
 | `fleet-moke` | 墨客, "man of letters" | rotating | L1 | `pangu/glm-5.4` | 0.80 | Spec-driven development: OpenSpec changes, PRDs, technical docs |
-| `fleet-huashi` | 画师, the painter | on-demand | L2 | `pangu/Pangu_505B_ultra` | 0.80 | React: components, pages, front-end coding |
+| `fleet-huashi` | 画师, the painter | on-demand | L2 | `pangu/deepseek-v4-pro` | 0.80 | React: components, pages, front-end coding |
 | `fleet-suanpan` | 算盘, the abacus | on-demand | L1 | `pangu/deepseek-v4-pro` | 0.80 | Demand gate: backlog checks, admission, priority |
 | `fleet-maotouying` | 猫头鹰, the owl | on-demand | L0 | `pangu/glm-5.4` | 0.30 | Engineering insight: code review, architecture audit, risk discovery |
 | `fleet-panguan` | 判官, the judge | judge | L0 | `pangu/glm-5.4` | 0.80 | Independent verdicts: receipt verification, ledger checks |
