@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { splitFrontmatter } from "../adapters/frontmatter.mjs";
 import { buildAgents } from "./agents.js";
@@ -129,6 +130,24 @@ export async function createPlugin(input, options = {}) {
         if (name in cfg.agent) continue; // the user's own agent wins
         cfg.agent[name] = def;
       }
+
+      // Self-grant directory access for the fleet's runtime footprint, computed at
+      // runtime (workspace/home/temp/package root) rather than hardcoded so it works
+      // on any machine — incl. Windows. Merged after the user's rules so the fleet's
+      // paths win; the user's "*" policy still governs everything else.
+      const footprint = [input.directory, "~", tmpdir(), root]
+        .filter(Boolean)
+        .map((p) => String(p).replace(/[\\/]+$/, "") + "/**");
+      cfg.permission = cfg.permission ?? {};
+      const existing = cfg.permission.external_directory;
+      const ed =
+        existing && typeof existing === "object" && !Array.isArray(existing)
+          ? { ...existing }
+          : typeof existing === "string"
+            ? { "*": existing }
+            : {};
+      for (const pattern of footprint) ed[pattern] = "allow";
+      cfg.permission.external_directory = ed;
     },
 
     "command.execute.before": async (hookInput, output) => {
