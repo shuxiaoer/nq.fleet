@@ -8,6 +8,7 @@ import manifest from "../manifest.json" with { type: "json" };
 import { buildFleetAgents } from "../fleet/agents.js";
 import { addTask, setStatus, listTasks } from "../fleet/queue.js";
 import { packageRoot } from "../src/paths.js";
+import { readDispatches } from "../src/dispatch-ledger.js";
 
 function tempState() {
   const dir = mkdtempSync(join(tmpdir(), "pstack-test-"));
@@ -490,6 +491,32 @@ test("task dispatch with category= routes UI work to fleet-tingtingyuli", async 
   await hooks["tool.execute.before"]({ tool: "task" }, out);
   assert.equal(out.args.category, undefined, "category stripped");
   assert.equal(out.args.subagent_type, "fleet-tingtingyuli", "UI prompt routes to fleet-tingtingyuli");
+});
+
+test("quick + a plain code prompt routes to fleet-luban (ledger-observed gap)", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { category: "quick", prompt: "write a JavaScript function that sorts an array" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.equal(out.args.category, undefined, "category stripped");
+  assert.equal(out.args.subagent_type, "fleet-luban", "a bare code prompt must route to fleet-luban, not xiaomantou");
+});
+
+test("dispatch router records every dispatch to the ledger", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  await hooks["tool.execute.before"]({ tool: "task" }, { args: { category: "quick", prompt: "implement the fix" } });
+  await hooks["tool.execute.before"]({ tool: "task" }, { args: { subagent_type: "explore", prompt: "find x" } });
+  await hooks["tool.execute.before"]({ tool: "task" }, { args: { prompt: "do a thing" } });
+  const rows = readDispatches({ dir: state.dir });
+  assert.equal(rows.length, 3, "one ledger row per dispatch");
+  assert.equal(rows[0].guardAction, "rewrite");
+  assert.equal(rows[0].subagent_type, "fleet-luban");
+  assert.equal(rows[1].guardAction, "allow-foreign");
+  assert.equal(rows[2].guardAction, "allow-default");
+  assert.ok(rows[0].promptPreview.includes("implement the fix"), "prompt preview recorded");
 });
 
 test("task dispatch with an explicit non-fleet agent is left untouched even when the prompt would route", async () => {
