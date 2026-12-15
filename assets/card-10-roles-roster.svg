@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <!-- nq.fleet · 10 角色编制表 · org chart -->
+  <rect width="1080" height="1350" fill="#060812"/>
+
+  <!-- logo -->
+  <g transform="translate(64,60)">
+    <rect width="80" height="80" rx="18" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <circle cx="40" cy="40" r="16" fill="#1d445b" stroke="#f7faff" stroke-width="1.5"/>
+    <text x="40" y="47" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" font-weight="800" fill="#f7faff">nq</text>
+    <g fill="#7fd1c0">
+      <circle cx="40" cy="16" r="4"/><circle cx="63" cy="28" r="4"/><circle cx="63" cy="52" r="4"/>
+      <circle cx="40" cy="64" r="4"/><circle cx="17" cy="52" r="4"/><circle cx="17" cy="28" r="4"/>
+    </g>
+  </g>
+  <text x="160" y="112" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="24" fill="#848691" letter-spacing="5">nq.fleet · 编制表</text>
+
+  <!-- headline -->
+  <text x="64" y="240" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="60" font-weight="800" fill="#f7faff">10 个 AI 同事</text>
+  <text x="64" y="310" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="30" fill="#7fd1c0">每个有编制 · 有预算 · 有边界</text>
+
+  <!-- roster table -->
+  <rect x="64" y="370" width="952" height="700" rx="18" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+
+  <!-- header row -->
+  <g font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#848691">
+    <text x="92" y="420">角色</text>
+    <text x="300" y="420">人设</text>
+    <text x="620" y="420">专责</text>
+    <text x="900" y="420">自治</text>
+    <text x="990" y="420">$/天</text>
+  </g>
+  <line x1="92" y1="440" x2="988" y2="440" stroke="#1d445b" stroke-width="1.5"/>
+
+  <!-- rows -->
+  <g font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="21" fill="#f7faff">
+    <!-- row 1 -->
+    <text x="92" y="490" fill="#7fd1c0" font-weight="700">小馒头</text>
+    <text x="300" y="490" fill="#c8cadb">全栈交付</text>
+    <text x="620" y="490" fill="#c8cadb" font-size="19">小功能 / 原型 / MVP</text>
+    <text x="900" y="490">L1</text>
+    <text x="990" y="490">0.80</text>
+    <line x1="92" y1="510" x2="988" y2="510" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 2 -->
+    <text x="92" y="560" fill="#7fd1c0" font-weight="700">寕缺</text>
+    <text x="300" y="560" fill="#c8cadb">CTO</text>
+    <text x="620" y="560" fill="#c8cadb" font-size="19">架构 / 选型 / 解耦</text>
+    <text x="900" y="560">L2</text>
+    <text x="990" y="560">2.50</text>
+    <line x1="92" y1="580" x2="988" y2="580" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 3 -->
+    <text x="92" y="630" fill="#7fd1c0" font-weight="700">亭亭玉立</text>
+    <text x="300" y="630" fill="#c8cadb">UI/UX</text>
+    <text x="620" y="630" fill="#c8cadb" font-size="19">视觉 / 交互 / 布局</text>
+    <text x="900" y="630">L1</text>
+    <text x="990" y="630">0.80</text>
+    <line x1="92" y1="650" x2="988" y2="650" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 4 -->
+    <text x="92" y="700" fill="#7fd1c0" font-weight="700">啄木鸟</text>
+    <text x="300" y="700" fill="#c8cadb">仓库治理</text>
+    <text x="620" y="700" fill="#c8cadb" font-size="19">审查 / 技术债 / lint</text>
+    <text x="900" y="700">L2</text>
+    <text x="990" y="700">1.50</text>
+    <line x1="92" y1="720" x2="988" y2="720" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 5 -->
+    <text x="92" y="770" fill="#7fd1c0" font-weight="700">鲁班</text>
+    <text x="300" y="770" fill="#c8cadb">工程</text>
+    <text x="620" y="770" fill="#c8cadb" font-size="19">编码 / 重构 / 模块拆分</text>
+    <text x="900" y="770">L2</text>
+    <text x="990" y="770">1.00</text>
+    <line x1="92" y1="790" x2="988" y2="790" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 6 -->
+    <text x="92" y="840" fill="#7fd1c0" font-weight="700">墨客</text>
+    <text x="300" y="840" fill="#c8cadb">规格驱动</text>
+    <text x="620" y="840" fill="#c8cadb" font-size="19">PRD / OpenSpec / 文档</text>
+    <text x="900" y="840">L1</text>
+    <text x="990" y="840">0.80</text>
+    <line x1="92" y1="860" x2="988" y2="860" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 7 -->
+    <text x="92" y="910" fill="#7fd1c0" font-weight="700">画师</text>
+    <text x="300" y="910" fill="#c8cadb">React</text>
+    <text x="620" y="910" fill="#c8cadb" font-size="19">组件 / 页面 / 前端</text>
+    <text x="900" y="910">L2</text>
+    <text x="990" y="910">0.80</text>
+    <line x1="92" y1="930" x2="988" y2="930" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 8 -->
+    <text x="92" y="980" fill="#7fd1c0" font-weight="700">算盘</text>
+    <text x="300" y="980" fill="#c8cadb">需求闸</text>
+    <text x="620" y="980" fill="#c8cadb" font-size="19">积压 / 准入 / 优先级</text>
+    <text x="900" y="980">L1</text>
+    <text x="990" y="980">0.80</text>
+    <line x1="92" y1="1000" x2="988" y2="1000" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 9 -->
+    <text x="92" y="1030" fill="#7fd1c0" font-weight="700">猫头鹰</text>
+    <text x="300" y="1030" fill="#c8cadb">工程洞察</text>
+    <text x="620" y="1030" fill="#c8cadb" font-size="19">审查 / 审计 / 风险</text>
+    <text x="900" y="1030">L0</text>
+    <text x="990" y="1030">0.30</text>
+    <line x1="92" y1="1050" x2="988" y2="1050" stroke="#1d445b" stroke-width="0.8" opacity="0.5"/>
+
+    <!-- row 10 -->
+    <text x="92" y="1080" fill="#7fd1c0" font-weight="700">判官</text>
+    <text x="300" y="1080" fill="#c8cadb">独立裁决</text>
+    <text x="620" y="1080" fill="#c8cadb" font-size="19">回执 / 账本 / 验证</text>
+    <text x="900" y="1080">L0</text>
+    <text x="990" y="1080">0.80</text>
+  </g>
+
+  <!-- footer note -->
+  <text x="64" y="1130" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#848691">自治上限 L0 观察 · L1 建议 · L2 批准执行 · L3 谁都没有</text>
+  <text x="64" y="1164" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#848691">舰队日上限 $10 · 验证占比 ≥20% · 九个人类专属动作</text>
+
+  <rect x="64" y="1210" width="952" height="2" fill="#1d445b"/>
+  <text x="64" y="1266" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#7fd1c0">github.com/shuxiaoer/nq.fleet · MIT</text>
+  <text x="1016" y="1266" text-anchor="end" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#848691">一个人，活成一个团队</text>
+</svg>
