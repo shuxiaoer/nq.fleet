@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { splitFrontmatter } from "../adapters/frontmatter.mjs";
 import { buildAgents } from "./agents.js";
 import { buildCommands, parseLoopArgs } from "./commands.js";
 import { createLoop, LOOP_MARKER } from "./loop.js";
 import { readModels } from "./models.js";
-import { packageRoot } from "./paths.js";
+import { packageRoot, stateDir } from "./paths.js";
+import { recordDispatch } from "./dispatch-ledger.js";
 import { SessionRegistry } from "../fleet/sessions.js";
 import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
@@ -79,7 +80,7 @@ const FLEET_ROLE_ROUTES = [
   ["huashi", /\b(react|vue|tsx|css|tailwind|frontend|front-end)\b|前端编码|组件实现|前端|组件/i],
   ["tingtingyuli", /\b(ui|ux|design)\b|视觉|交互|界面|设计|页面|原型/i],
   ["xiaomantou", /小功能|快速交付|mvp|端到端|全栈小/i],
-  ["luban", /编码|实现|修复|重构|交付|提交|写代码|开发|功能|bug|feature|implement|fix|refactor|deliver|commit|\bpr\b/i],
+  ["luban", /编码|实现|修复|重构|交付|提交|写代码|开发|功能|bug|feature|implement|fix|refactor|deliver|commit|function|脚本|函数|代码|\bpr\b/i],
 ];
 function inferFleetRole(prompt, category) {
   const text = `${String(prompt ?? "")}\n${String(category ?? "")}`;
@@ -99,6 +100,8 @@ export async function createPlugin(input, options = {}) {
   const root = packageRoot();
   const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
   const store = createStore(options.stateFile);
+  // Dispatch ledger lives beside the state file so tests isolate it for free.
+  const ledgerDir = options.stateFile ? dirname(options.stateFile) : stateDir();
   const models = readModels(options.modelsFile);
   const commands = buildCommands(manifest, root);
   const fleetSkillCommands = buildFleetSkillsCommands(root);
@@ -254,6 +257,7 @@ export async function createPlugin(input, options = {}) {
       const name = String(args.subagent_type ?? "");
       const category = String(args.category ?? "");
       const taskPrompt = String(args.prompt ?? "");
+      const promptPreview = taskPrompt.slice(0, 120);
 
       // Fleet dispatch router. oh-my-openagent's task tool forces
       // subagent_type="sisyphus-junior" whenever `category` is set, so a
@@ -270,6 +274,7 @@ export async function createPlugin(input, options = {}) {
           if (!prompt.includes(rolePrompt)) prompt = `${rolePrompt}\n\n${prompt}`;
           output.args.prompt = prompt;
         }
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "inject", promptPreview }, ledgerDir);
         return;
       }
       if (name && potetoAgentNames.has(name)) {
@@ -291,14 +296,21 @@ export async function createPlugin(input, options = {}) {
           prompt += `\n\n${PSTACK_AMBITION_BLOCK}`;
         }
         output.args.prompt = prompt;
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "pstack", promptPreview }, ledgerDir);
         return;
       }
       // Any other explicitly named agent (explore/librarian/momus/metis/custom) is
       // left to oh-my-openagent; only a call with NO agent is rewritten below.
-      if (name) return;
+      if (name) {
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "allow-foreign", promptPreview }, ledgerDir);
+        return;
+      }
       // Infer the fleet role and pin it; `delete args.category` stops omo's override.
       const role = inferFleetRole(taskPrompt, category);
-      if (!role) return;
+      if (!role) {
+        recordDispatch({ sessionID: sid, category, subagent_type: "", guardAction: "allow-default", promptPreview }, ledgerDir);
+        return;
+      }
       delete args.category;
       args.subagent_type = "fleet-" + role;
       const rolePrompt = fleetAgents["fleet-" + role]?.prompt;
@@ -307,6 +319,7 @@ export async function createPlugin(input, options = {}) {
         prompt = `${rolePrompt}\n\n${prompt}`;
       }
       output.args.prompt = prompt;
+      recordDispatch({ sessionID: sid, category, subagent_type: "fleet-" + role, guardAction: "rewrite", promptPreview }, ledgerDir);
     },
 
     event: async ({ event }) => {

@@ -12,6 +12,7 @@ import { evaluate } from "./demand.js";
 import { buildReport, renderMarkdown } from "./report.js";
 import { defaultFleetYaml } from "./paths.js";
 import { JudgeRequest, judge } from "./judge.js";
+import { summarizeDispatches } from "../src/dispatch-ledger.js";
 
 function fmtTokens(value) {
   const n = Number(value ?? 0);
@@ -290,6 +291,29 @@ export function createFleetTools({ directory, deps }) {
           `missing: ${result.missing.length ? result.missing.join(", ") : "none"}`,
           result.reason ? `reason: ${result.reason}` : "",
         ].filter(Boolean).join("\n");
+      },
+    },
+
+    fleet_dispatches: {
+      description:
+        "Read the fleet dispatch ledger: guard actions and resolved roles, for the observe->optimize loop.",
+      args: {
+        limit: { type: "string", optional: true, describe: "How many recent rows to show (default 30)." },
+      },
+      async execute(args) {
+        const requested = Number(args.limit ?? 30);
+        const limit = Number.isFinite(requested) && requested > 0 ? requested : 30;
+        const summary = summarizeDispatches({ limit });
+        if (!summary.total) return "dispatch ledger empty";
+        const actions = Object.entries(summary.byAction).map(([k, v]) => `${k}=${v}`).join(", ");
+        const roles = Object.entries(summary.byRole).map(([k, v]) => `${k}=${v}`).join(", ");
+        return [
+          `dispatches: ${summary.total}`,
+          `by action: ${actions}`,
+          `by role: ${roles}`,
+          "",
+          ...summary.recent.map((r) => `${r.ts} ${r.guardAction} ${r.subagent_type || r.category || "-"}`),
+        ].join("\n");
       },
     },
 
