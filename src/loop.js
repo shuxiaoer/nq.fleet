@@ -37,6 +37,7 @@ export function createLoop({
   heartbeatMs = Number(process.env.PSTACK_LOOP_HEARTBEAT_MS) || 60_000,
 }) {
   const inFlight = new Set();
+  const localArmed = new Set();
   let heartbeat = null;
 
   function arm(sessionID, parsed) {
@@ -49,11 +50,13 @@ export function createLoop({
       lastAt: 0,
     };
     store.setLoop(sessionID, loop);
+    localArmed.add(sessionID);
     return loop;
   }
 
   function cancel(sessionID) {
     store.clearLoop(sessionID);
+    localArmed.delete(sessionID);
   }
 
   function status(sessionID) {
@@ -120,15 +123,14 @@ export function createLoop({
   function startHeartbeat({ directory: dir = directory } = {}) {
     if (heartbeat) return;
     heartbeat = setIntervalFn(async () => {
-      const armed = Object.keys(store.get().loops);
-      for (const sessionID of armed) {
+      for (const sessionID of localArmed) {
         try {
           await tick(sessionID, dir);
         } catch {
           // One failed tick must not break the heartbeat; the next fire retries.
         }
       }
-      if (Object.keys(store.get().loops).length === 0) stopHeartbeat();
+      if (localArmed.size === 0) stopHeartbeat();
     }, heartbeatMs);
   }
 

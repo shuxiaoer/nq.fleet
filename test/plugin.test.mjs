@@ -284,7 +284,7 @@ test("arming starts the heartbeat; canceling the last loop stops it", async () =
   }
 });
 
-test("a restart resumes the heartbeat for armed loops", async () => {
+test("a restart does not tick pre-existing loops via heartbeat (only session.idle ticks them)", async () => {
   const previous = process.env.PSTACK_LOOP_HEARTBEAT_MS;
   process.env.PSTACK_LOOP_HEARTBEAT_MS = "25";
   const state = tempState();
@@ -304,11 +304,8 @@ test("a restart resumes the heartbeat for armed loops", async () => {
   };
   const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
   try {
-    const deadline = Date.now() + 2000;
-    while (messagesCalls.length === 0 && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    assert.ok(messagesCalls.length > 0, "the heartbeat ticked the resumed loop without an idle event");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(messagesCalls.length, 0, "the heartbeat must not tick loops it did not arm");
   } finally {
     await hooks["command.execute.before"]({ command: "pstack-loop-cancel", sessionID: "s1", arguments: "" });
     if (previous === undefined) delete process.env.PSTACK_LOOP_HEARTBEAT_MS;
@@ -343,6 +340,24 @@ test("session.idle recovers a stalled queue task whose deliverable landed", asyn
 
   const task = listTasks(queuePath).find((t) => t.id === added.id);
   assert.equal(task.status, "done", "the stalled task is marked done after the disk-check");
+});
+
+test("session.idle skips recovery when another session is still active", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pstack-idle-"));
+  const queuePath = join(dir, ".fleet", "queue", "overnight-queue.yaml");
+  const fleet = { roles: [{ id: "luban", name: "鲁班" }] };
+  const added = addTask({ title: "Fix the thing", role: "luban", paths: ["out/missing.md"], accepts: ["tests pass"], path: queuePath, fleet });
+  setStatus(queuePath, added.id, "running");
+
+  const state = tempState();
+  const { input } = host();
+  input.client.session.status = async () => ({ data: { s2: { type: "busy" } } });
+  input.directory = dir;
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+
+  const task = listTasks(queuePath).find((t) => t.id === added.id);
+  assert.equal(task.status, "running", "the running task is not stolen when another session is busy");
 });
 
 test("fleet-luban prompt carries decision rights, autonomy, and the escalation list", () => {

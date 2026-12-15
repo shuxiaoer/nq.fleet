@@ -354,9 +354,18 @@ export async function createPlugin(input, options = {}) {
         // Stall recovery: a queue task left "running" whose run died is
         // recovered by disk-check (deliverable on disk + acceptance pass) and
         // marked done, or re-queued when the deliverable never landed.
+        // Skip recovery when other sessions are still active — a running task
+        // may belong to them and resetting it would steal their work.
         try {
           const dir = input.directory || process.cwd();
-          recoverQueue(join(dir, ".fleet", "queue", "overnight-queue.yaml"), { root: dir });
+          const statusResp = await input.client.session.status({ query: { directory: dir } });
+          const statusMap = statusResp?.data ?? statusResp ?? {};
+          const othersActive = Object.entries(statusMap).some(
+            ([sid, s]) => sid !== sessionID && (s.type === "busy" || s.type === "running" || s.type === "retry"),
+          );
+          if (!othersActive) {
+            recoverQueue(join(dir, ".fleet", "queue", "overnight-queue.yaml"), { root: dir });
+          }
         } catch {
           // Recovery failure must never break the session.
         }
