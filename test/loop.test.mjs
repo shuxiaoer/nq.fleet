@@ -172,3 +172,76 @@ test("the heartbeat stops itself when no loops remain", async () => {
   await fire(); // no armed sessions -> the heartbeat stops itself
   assert.equal(cleared, 9);
 });
+
+test("the heartbeat does not tick loops armed by another process", async () => {
+  let fire = null;
+  const dir = mkdtempSync(join(tmpdir(), "pstack-loop-"));
+  const store = createStore(join(dir, "state.json"));
+  const prompts = [];
+  const client = {
+    session: {
+      messages: async () => ({ data: [assistant("working")] }),
+      status: async () => ({ data: {} }),
+      promptAsync: async (payload) => {
+        prompts.push(payload);
+        return { data: {} };
+      },
+    },
+  };
+  let clock = 1_000_000;
+  const loop = createLoop({
+    store,
+    client,
+    directory: dir,
+    now: () => clock,
+    cooldownMs: 8000,
+    setIntervalFn: (fn) => {
+      fire = fn;
+      return 1;
+    },
+    clearIntervalFn: () => {},
+    heartbeatMs: 5000,
+  });
+  store.setLoop("s-other", { goal: "other", max: 3, until: "DONE", iterations: 0, armedAt: clock, lastAt: 0 });
+  loop.startHeartbeat({ directory: dir });
+  await fire();
+  assert.equal(prompts.length, 0, "must not tick loops from other processes");
+});
+
+test("the heartbeat only ticks locally armed loops, not global store loops", async () => {
+  let fire = null;
+  const dir = mkdtempSync(join(tmpdir(), "pstack-loop-"));
+  const store = createStore(join(dir, "state.json"));
+  const prompts = [];
+  const client = {
+    session: {
+      messages: async () => ({ data: [assistant("working")] }),
+      status: async () => ({ data: {} }),
+      promptAsync: async (payload) => {
+        prompts.push(payload);
+        return { data: {} };
+      },
+    },
+  };
+  let clock = 1_000_000;
+  const loop = createLoop({
+    store,
+    client,
+    directory: dir,
+    now: () => clock,
+    cooldownMs: 8000,
+    setIntervalFn: (fn) => {
+      fire = fn;
+      return 1;
+    },
+    clearIntervalFn: () => {},
+    heartbeatMs: 5000,
+  });
+  loop.arm("s-mine", { goal: "mine", max: 3, until: "DONE" });
+  store.setLoop("s-other", { goal: "other", max: 3, until: "DONE", iterations: 0, armedAt: clock, lastAt: 0 });
+  clock += 9000;
+  loop.startHeartbeat({ directory: dir });
+  await fire();
+  assert.equal(prompts.length, 1);
+  assert.equal(prompts[0].path.id, "s-mine");
+});
