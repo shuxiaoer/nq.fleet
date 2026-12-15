@@ -605,6 +605,54 @@ test("a dispatched fleet role keeps its ambition framework in the registered age
   assert.ok(out.args.prompt.includes("implement the fix"), "the task brief survives the hook");
 });
 
+test("fleet-* dispatch injects the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "fleet-luban", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(out.args.prompt.includes("【权限拒绝处置】"), "explicit fleet dispatch gets the no-idle-wait clause");
+  assert.ok(out.args.prompt.includes("不要空等"), "the clause forbids idle-waiting");
+});
+
+test("inferred fleet rewrite injects the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { category: "quick", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.equal(out.args.subagent_type, "fleet-luban", "code prompt rewrites to fleet-luban");
+  assert.ok(out.args.prompt.includes("【权限拒绝处置】"), "the inferred fleet dispatch also gets the clause");
+});
+
+test("pstack delegate dispatch injects the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "poteto-agent", prompt: "do the thing" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(out.args.prompt.includes("【权限拒绝处置】"), "pstack delegate gets the no-idle-wait clause");
+});
+
+test("foreign agent dispatch does not get the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "explore", prompt: "find x" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(!out.args.prompt.includes("【权限拒绝处置】"), "foreign agents are left untouched");
+});
+
+test("no-idle-wait clause is not duplicated on a re-dispatch", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "fleet-luban", prompt: "【权限拒绝处置】\nimplement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  const n = (out.args.prompt.match(/【权限拒绝处置】/g) || []).length;
+  assert.equal(n, 1, "the marker must not be injected twice");
+});
+
 test("spin guard: identical tool call repeated is blocked by throwing", async () => {
   const state = tempState();
   const { input } = host();
