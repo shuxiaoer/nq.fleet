@@ -25,7 +25,7 @@ test("buildFleetSkillsCommands does not collide with pstack commands", () => {
   // deterministic build. Their names are fixed by the fleet skill catalog;
   // any new native skill must be added here AND checked for collision with
   // the pstack command set (manifest.commands).
-  const NATIVE = new Set(["ste100", "diagram", "html-explain", "explainer-video", "search-optimize", "ambition"]);
+  const NATIVE = new Set(["ste100", "diagram", "html-explain", "explainer-video", "search-optimize", "ambition", "wechat-publish", "free-first-model-config"]);
   for (const name of Object.keys(cmds)) {
     assert.ok(NATIVE.has(name), `unexpected native skill ${name}`);
   }
