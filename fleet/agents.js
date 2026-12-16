@@ -470,7 +470,7 @@ export function buildFleetAgents(root, fleetYamlPath) {
 
   for (const role of fleet.roles) {
     const agentName = `fleet-${role.id}`;
-    const model = role.model || "pangu/Pangu_505B_ultra";
+    const model = role.model || "H/Pangu_505B_ultra";
     const prompt = buildFleetRolePrompt(role, root);
 
     agents[agentName] = {
