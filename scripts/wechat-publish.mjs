@@ -20,6 +20,9 @@
  *   --draft     do the real API calls and create a draft (needs .env credentials).
  *   --html      convert md -> WeChat-compatible HTML and print it (no API call);
  *               for manual paste into the backend editor when API is unavailable.
+ *   --list-drafts            print the draft box (media_id / title / thumb).
+ *   --delete-draft <media_id>       remove a draft.
+ *   --update-cover <media_id> <path>  swap a draft's cover, other fields unchanged.
  *
  * Env (in .env, gitignored):
  *   WECHAT_APPID        required for --draft
@@ -30,6 +33,9 @@
  *   node scripts/wechat-publish.mjs --article fleet/docs/公众号/G1-...md --dry-run
  *   node scripts/wechat-publish.mjs --article fleet/docs/公众号/G1-...md --draft
  *   node scripts/wechat-publish.mjs --article fleet/docs/公众号/G1-...md --html
+ *   node scripts/wechat-publish.mjs --list-drafts
+ *   node scripts/wechat-publish.mjs --delete-draft <media_id>
+ *   node scripts/wechat-publish.mjs --update-cover <media_id> assets/cover-1.png
  */
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, dirname } from "node:path";
@@ -48,6 +54,11 @@ const DRY_RUN = hasFlag("--dry-run");
 const HTML_ONLY = hasFlag("--html");
 const DO_DRAFT = hasFlag("--draft");
 const DELETE_DRAFT = argValue("--delete-draft");
+const LIST_DRAFTS = hasFlag("--list-drafts");
+const UPDATE_COVER_MEDIA = argValue("--update-cover");
+const UPDATE_COVER_PATH = UPDATE_COVER_MEDIA
+  ? argv[argv.indexOf("--update-cover") + 2] || null
+  : null;
 
 // Load .env (gitignored) into process.env for --draft. Node does not auto-load
 // .env, and we want zero external deps, so parse KEY=VALUE lines ourselves.
@@ -65,28 +76,34 @@ loadEnvFile(join(ROOT, ".env"));
 
 const API = "https://api.weixin.qq.com";
 
-// --delete-draft <media_id>: remove a draft (e.g. the old ugly version before a
-// re-push). Needs credentials; does not need an article. Runs before any article
-// parsing so it can be invoked standalone.
-if (DELETE_DRAFT) {
+// Shared helpers for the standalone (no-article) modes below.
+function creds() {
   const APPID = process.env.WECHAT_APPID || "";
   const APPSECRET = process.env.WECHAT_APPSECRET || "";
   if (!APPID || !APPSECRET) {
     console.error("WECHAT_APPID / WECHAT_APPSECRET not set in .env");
     process.exit(1);
   }
-  async function tokenOnce() {
-    const r = await fetch(`${API}/cgi-bin/stable_token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ grant_type: "client_credential", appid: APPID, secret: APPSECRET, force_refresh: false }),
-    });
-    const j = await r.json();
-    if (!j.access_token) throw new Error(`stable_token failed: ${JSON.stringify(j)}`);
-    return j.access_token;
-  }
+  return { APPID, APPSECRET };
+}
+async function getToken(APPID, APPSECRET) {
+  const r = await fetch(`${API}/cgi-bin/stable_token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ grant_type: "client_credential", appid: APPID, secret: APPSECRET, force_refresh: false }),
+  });
+  const j = await r.json();
+  if (!j.access_token) throw new Error(`stable_token failed: ${JSON.stringify(j)}`);
+  return j.access_token;
+}
+
+// --delete-draft <media_id>: remove a draft (e.g. the old ugly version before a
+// re-push). Needs credentials; does not need an article. Runs before any article
+// parsing so it can be invoked standalone.
+if (DELETE_DRAFT) {
+  const { APPID, APPSECRET } = creds();
   try {
-    const token = await tokenOnce();
+    const token = await getToken(APPID, APPSECRET);
     const resp = await fetch(`${API}/cgi-bin/draft/delete?access_token=${token}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -97,6 +114,82 @@ if (DELETE_DRAFT) {
     console.log(`draft deleted: ${DELETE_DRAFT} (errcode ${j.errcode ?? 0})`);
   } catch (e) {
     console.error(`delete failed: ${e.message}`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+// --list-drafts: print the draft box (media_id, title, thumb_media_id, cover flag).
+// Needs credentials; does not need an article.
+if (LIST_DRAFTS) {
+  const { APPID, APPSECRET } = creds();
+  try {
+    const token = await getToken(APPID, APPSECRET);
+    const resp = await fetch(`${API}/cgi-bin/draft/batchget?access_token=${token}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offset: 0, count: 20, no_content: 1 }),
+    });
+    const j = await resp.json().catch(() => ({}));
+    if (j.errcode && j.errcode !== 0) throw new Error(`errcode ${j.errcode} ${j.errmsg}`);
+    console.log(`drafts: ${j.total_count ?? (j.item || []).length}`);
+    for (const it of j.item || []) {
+      const c = (it.content && it.content.news_item && it.content.news_item[0]) || {};
+      console.log(`${it.media_id}\t${c.title}\tthumb=${c.thumb_media_id}\tcover=${c.show_cover_pic}`);
+    }
+  } catch (e) {
+    console.error(`list failed: ${e.message}`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+// --update-cover <media_id> <cover_path>: swap a draft's cover image while keeping
+// every other field identical. Uploads the cover as a permanent material, then
+// draft/update with the new thumb_media_id. Needs credentials; no article needed.
+if (UPDATE_COVER_MEDIA) {
+  if (!UPDATE_COVER_PATH) {
+    console.error("--update-cover needs <media_id> <cover_path>");
+    process.exit(2);
+  }
+  const { APPID, APPSECRET } = creds();
+  try {
+    const token = await getToken(APPID, APPSECRET);
+    const buf = readFileSync(join(ROOT, UPDATE_COVER_PATH));
+    const form = new FormData();
+    form.append("media", new Blob([buf], { type: "image/png" }), basename(UPDATE_COVER_PATH));
+    form.append("type", "image");
+    const ur = await fetch(`${API}/cgi-bin/material/add_material?access_token=${token}&type=image`, { method: "POST", body: form });
+    const uj = await ur.json().catch(() => ({}));
+    if (uj.errcode && uj.errcode !== 0) throw new Error(`add_material errcode ${uj.errcode} ${uj.errmsg}`);
+    const newThumb = uj.media_id;
+    const g = await fetch(`${API}/cgi-bin/draft/get?access_token=${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ media_id: UPDATE_COVER_MEDIA }) });
+    const gj = await g.json();
+    const art = gj.news_item && gj.news_item[0];
+    if (!art) throw new Error(`draft/get: ${JSON.stringify(gj)}`);
+    const payload = {
+      media_id: UPDATE_COVER_MEDIA,
+      index: 0,
+      articles: {
+        article_type: art.article_type || "news",
+        title: art.title,
+        author: art.author,
+        digest: art.digest,
+        content: art.content,
+        content_source_url: art.content_source_url,
+        thumb_media_id: newThumb,
+        show_cover_pic: art.show_cover_pic ?? 0,
+        need_open_comment: art.need_open_comment ?? 1,
+        only_fans_can_comment: art.only_fans_can_comment ?? 0,
+      },
+    };
+    const u = await fetch(`${API}/cgi-bin/draft/update?access_token=${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const uj2 = await u.json().catch(() => ({}));
+    if (uj2.errcode && uj2.errcode !== 0) throw new Error(`draft/update errcode ${uj2.errcode} ${uj2.errmsg}`);
+    console.log(`cover swapped: ${UPDATE_COVER_MEDIA} -> thumb_media_id ${newThumb}`);
+    console.log(`title: ${art.title}`);
+  } catch (e) {
+    console.error(`update-cover failed: ${e.message}`);
     process.exit(1);
   }
   process.exit(0);
