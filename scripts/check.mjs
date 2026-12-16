@@ -170,11 +170,19 @@ if (manifest.gaps.length !== GAPS.length) fail("counts", "gap list drifted");
 // agents in the potetoAgentNames set (regression guard for issue #1). Both are
 // load-bearing for the fleet dispatch contract; removing either fails the check.
 const indexSrc = readFileSync(join(ROOT, "src", "index.js"), "utf8");
-if (!indexSrc.includes("inferFleetRole") || !indexSrc.includes("delete args.category")) {
-  fail("fleet-dispatch", "src/index.js missing the fleet dispatch router (inferFleetRole + delete args.category)");
+if (!indexSrc.includes("routeFleetRole") || !indexSrc.includes("delete args.category")) {
+  fail("fleet-dispatch", "src/index.js missing the fleet dispatch router (routeFleetRole + delete args.category)");
 }
 if (!/potetoAgentNames[\s\S]{0,400}fleetAgents/.test(indexSrc)) {
   fail("fleet-dispatch", "src/index.js potetoAgentNames must include fleetAgents (regression guard for issue #1)");
+}
+// issue #130: the router must run before the allow-foreign short-circuit. omo
+// forces subagent_type="sisyphus-junior" whenever `category` is set, so a
+// category call that hits allow-foreign first never reaches a fleet role.
+const routeIdx = indexSrc.indexOf("routeFleetRole(");
+const foreignIdx = indexSrc.indexOf('guardAction: "allow-foreign"');
+if (routeIdx === -1 || foreignIdx === -1 || routeIdx >= foreignIdx) {
+  fail("fleet-dispatch", "src/index.js must call routeFleetRole( before the allow-foreign short-circuit (issue #130)");
 }
 // The Fleet role prompt must be injected into the task prompt, because
 // oh-my-openagent's session.create omits `agent` from the body, so the subagent
@@ -199,6 +207,17 @@ const LUBAN_PR_CONFLICT_MARKERS = [
 for (const [re, label] of LUBAN_PR_CONFLICT_MARKERS) {
   if (!re.test(agentsSrc))
     fail("fleet-pr", `fleet/agents.js missing ${label} (鲁班 must resolve conflicts before opening PR)`);
+}
+
+// ------------------------------------------------------- fleet-no-idle-wait
+// 子代理遇权限拒绝必须「报告+跳过+继续」，不空等人类。NO_IDLE_WAIT_BLOCK 是这条
+// 规则的注入载体，marker（【权限拒绝处置】）是幂等锚点；删掉注入，编队会在清理类
+// 权限拒绝上空转等人。
+if (!/export const NO_IDLE_WAIT_BLOCK/.test(agentsSrc)) {
+  fail("fleet-no-idle-wait", "fleet/agents.js must export NO_IDLE_WAIT_BLOCK");
+}
+if (!/NO_IDLE_WAIT_BLOCK/.test(indexSrc) || !/【权限拒绝处置】/.test(indexSrc)) {
+  fail("fleet-no-idle-wait", "src/index.js missing the no-idle-wait injection (NO_IDLE_WAIT_BLOCK + 权限拒绝处置 marker)");
 }
 
 // -------------------------------------------------------------- article-images

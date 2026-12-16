@@ -204,6 +204,17 @@ export const PSTACK_AMBITION_BLOCK = `
   → pstack: swarm（并行分工）/arena（多方案竞争）/interrogate（对抗式审查）。
 `;
 
+// Every dispatched subagent must report + skip + continue on a permission denial,
+// never idle-wait for a human. The marker doubles as the idempotency anchor.
+export const NO_IDLE_WAIT_BLOCK = `
+【权限拒绝处置】
+遇权限拒绝（如 rm -r* / find -delete 被工作区规则禁）：
+1. 不要用别的命令绕过（绕过=违规）。
+2. 标 skipped/blocked，报告哪一步、哪个命令、被什么规则拒。
+3. 继续完成其余核心交付，不要空等人类授权。
+4. 编排者会按你的报告自行收尾。
+`;
+
 // Inter-role collaboration guidance.
 const COLLAB_GUIDE = `
 ## Fleet 角色协作
@@ -459,7 +470,7 @@ export function buildFleetAgents(root, fleetYamlPath) {
 
   for (const role of fleet.roles) {
     const agentName = `fleet-${role.id}`;
-    const model = role.model || "pangu/Pangu_505B_ultra";
+    const model = role.model || "H/Pangu_505B_ultra";
     const prompt = buildFleetRolePrompt(role, root);
 
     agents[agentName] = {

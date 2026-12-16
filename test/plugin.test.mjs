@@ -518,6 +518,31 @@ test("quick + a plain code prompt routes to fleet-luban (ledger-observed gap)", 
   assert.equal(out.args.subagent_type, "fleet-luban", "a bare code prompt must route to fleet-luban, not xiaomantou");
 });
 
+test("category-forced sisyphus-junior reaches the fleet router (issue #130)", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+
+  // omo forces subagent_type="sisyphus-junior" whenever `category` is set; the
+  // router must still rewrite it to the inferred fleet role.
+  const writing = { args: { category: "writing", subagent_type: "sisyphus-junior", prompt: "I am the CMO of nq.fleet, write the 公众号 article" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, writing);
+  assert.equal(writing.args.category, undefined, "category stripped so omo cannot override to sisyphus-junior");
+  assert.equal(writing.args.subagent_type, "fleet-moke", "CMO/article prompt routes to fleet-moke");
+
+  // A host-only category must fall back to the prompt text: a build/monitor task
+  // is coding, so it routes to fleet-luban.
+  const coding = { args: { category: "unspecified-low", subagent_type: "sisyphus-junior", prompt: "Build a server monitor tool that aggregates metrics" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, coding);
+  assert.equal(coding.args.category, undefined, "category stripped");
+  assert.equal(coding.args.subagent_type, "fleet-luban", "a build/monitor prompt routes to fleet-luban");
+
+  // A category name passed as subagent_type (no `category` field) must route too.
+  const visual = { args: { subagent_type: "visual-engineering", prompt: "Redesign the UI" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, visual);
+  assert.equal(visual.args.subagent_type, "fleet-tingtingyuli", "a category name in subagent_type routes to a fleet role");
+});
+
 test("dispatch router records every dispatch to the ledger", async () => {
   const state = tempState();
   const { input } = host();
@@ -603,6 +628,54 @@ test("a dispatched fleet role keeps its ambition framework in the registered age
   await hooks["tool.execute.before"]({ tool: "task", sessionID: "s1", callID: "c1" }, out);
   assert.ok(!out.args.prompt.includes("[fleet-dispatch-guard]"), "fleet dispatch is not flagged");
   assert.ok(out.args.prompt.includes("implement the fix"), "the task brief survives the hook");
+});
+
+test("fleet-* dispatch injects the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "fleet-luban", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(out.args.prompt.includes("【权限拒绝处置】"), "explicit fleet dispatch gets the no-idle-wait clause");
+  assert.ok(out.args.prompt.includes("不要空等"), "the clause forbids idle-waiting");
+});
+
+test("inferred fleet rewrite injects the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { category: "quick", prompt: "implement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.equal(out.args.subagent_type, "fleet-luban", "code prompt rewrites to fleet-luban");
+  assert.ok(out.args.prompt.includes("【权限拒绝处置】"), "the inferred fleet dispatch also gets the clause");
+});
+
+test("pstack delegate dispatch injects the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "poteto-agent", prompt: "do the thing" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(out.args.prompt.includes("【权限拒绝处置】"), "pstack delegate gets the no-idle-wait clause");
+});
+
+test("foreign agent dispatch does not get the no-idle-wait clause", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "explore", prompt: "find x" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  assert.ok(!out.args.prompt.includes("【权限拒绝处置】"), "foreign agents are left untouched");
+});
+
+test("no-idle-wait clause is not duplicated on a re-dispatch", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { subagent_type: "fleet-luban", prompt: "【权限拒绝处置】\nimplement the fix" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, out);
+  const n = (out.args.prompt.match(/【权限拒绝处置】/g) || []).length;
+  assert.equal(n, 1, "the marker must not be injected twice");
 });
 
 test("spin guard: identical tool call repeated is blocked by throwing", async () => {
