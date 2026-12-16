@@ -15,6 +15,7 @@
 | [AI编队Dispatch错误案例](./AI编队Dispatch错误案例) | category vs subagent_type 派发案例与修复 |
 | [Configuration-Principles](./Configuration-Principles) | 免费模型（pangu）vs 付费（go）两种配置档案原理 |
 | [Model-Config-Optimization](./Model-Config-Optimization) | 模型配置优化案例（2026-12-16）：实测诊断、六条原则、改动内容、监控脚本 |
+| [Free-First-Model-Config](./Free-First-Model-Config) | 方案：free-first-model-config — 免费优先的模型配置七步法，可复用于任何有免费来源的舰队 |
 | [Case-Study-CMO-Long-Task](./Case-Study-CMO-Long-Task) | 案例：用 nq.fleet 派发 AI 编队跑 CMO 长任务（活案例 + 诚实边界） |
 | [Multi-Repo-Workspace](./Multi-Repo-Workspace) | 多仓工作区基础方案（nq.fleetcli）：一个 terminal 管多个仓库，写保护 + 不可逆护栏 |
 
