@@ -67,7 +67,7 @@ roles:
     scorecard_dim: multi_party
     cadence: [C1, C2]
     playbooks: [prototype, visual-parity, feature]
-    model: "H/glm-5.4"
+    model: "Go/gemini-4-argon"
     permissions:
       can_open_pr: true
       can_merge: false
@@ -122,7 +122,7 @@ roles:
     cadence: [C1, C2]
     playbook: "fleet/playbooks/moke.md"
     playbooks: [authoring-a-skill, eval, multi-phase-plan, investigation]
-    model: "H/glm-5.4"
+    model: "H/glm-5.3"
     permissions:
       can_open_pr: true
       can_merge: false
@@ -140,7 +140,7 @@ roles:
     scorecard_dim: react
     cadence: [C0, C1]
     playbooks: [feature, visual-parity, prototype]
-    model: "H/deepseek-v4-pro"
+    model: "Go/gemini-4-argon"
     permissions:
       can_open_pr: true
       can_merge: false
@@ -176,7 +176,7 @@ roles:
     scorecard_dim: loop
     cadence: [C1, C2]
     playbooks: [interrogate, investigation, runtime-forensics, trace-forensics]
-    model: "H/glm-5.4"
+    model: "H/glm-5.3"
     permissions:
       can_open_pr: true
       can_merge: false
@@ -194,7 +194,7 @@ roles:
     scorecard_dim: null
     cadence: [C1]
     playbooks: [eval, shipping, babysit, interrogate]
-    model: "H/glm-5.4"
+    model: "H/glm-5.3"
     permissions:
       can_open_pr: false
       can_merge: false

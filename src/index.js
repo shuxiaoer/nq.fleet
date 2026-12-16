@@ -14,7 +14,7 @@ import { createStore } from "./store.js";
 import { createTools } from "./tools.js";
 import { createFleetTools } from "../fleet/tools.js";
 import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE, PSTACK_AMBITION_BLOCK, NO_IDLE_WAIT_BLOCK } from "../fleet/agents.js";
-import { FLEET_ROLE_METADATA } from "../fleet/metadata.js";
+import { FLEET_ROLE_METADATA, routeFleetRole, OMO_CATEGORY_NAMES } from "../fleet/metadata.js";
 import { recoverQueue } from "../fleet/recover.js";
 import { buildFleetSkillsCommands, fleetSkillsPath } from "./fleetSkills.js";
 
@@ -67,26 +67,6 @@ function fleetBlock() {
     "派发 Fleet 角色：`task(subagent_type=\"fleet-<roleId>\", ...)`",
     "</fleet-delegation-table>",
   ].join("\n");
-}
-
-// Fleet role inference for the dispatch router (first match wins; null = not a
-// code task, leave to omo's default). The regexes are the routing contract.
-const FLEET_ROLE_ROUTES = [
-  ["panguan", /判官|裁决|回执|独立验证|receipt|verdict/i],
-  ["suanpan", /需求闸|积压|准入|该不该做|backlog|admission/i],
-  ["moke", /\b(spec|prd|sdd|readme|技术文档|规格|公众号|writing)\b/i],
-  ["zhuomuniao", /仓库治理|技术债|代码规范|lint|repo health|历史搜索|git history/i],
-  ["maotouying", /代码审查|审查|审计|风险|隐患|质量评估|insight|\breview\b|\baudit\b/i],
-  ["ningque", /架构|技术选型|耦合|解耦|拆分|模块边界|三系统|decoupl|architect/i],
-  ["huashi", /\b(react|vue|tsx|css|tailwind|frontend|front-end)\b|前端编码|组件实现|前端|组件/i],
-  ["tingtingyuli", /\b(ui|ux|design)\b|视觉|交互|界面|设计|页面|原型/i],
-  ["xiaomantou", /小功能|快速交付|mvp|端到端|全栈小/i],
-  ["luban", /编码|实现|修复|重构|交付|提交|写代码|开发|功能|bug|feature|implement|fix|refactor|deliver|commit|function|脚本|函数|代码|\bpr\b/i],
-];
-function inferFleetRole(prompt, category) {
-  const text = `${String(prompt ?? "")}\n${String(category ?? "")}`;
-  for (const [role, re] of FLEET_ROLE_ROUTES) if (re.test(text)) return role;
-  return null;
 }
 
 function appendNoIdleWait(prompt) {
@@ -322,14 +302,32 @@ export async function createPlugin(input, options = {}) {
         recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "pstack", promptPreview }, ledgerDir);
         return;
       }
+      // Router (issue #130): run BEFORE the allow-foreign short-circuit. omo forces
+      // subagent_type="sisyphus-junior" whenever `category` is set, and the model
+      // may pass a category name as subagent_type (e.g. "visual-engineering").
+      // Route when either signals a category, so the call reaches a fleet role.
+      const routeCategory = category || (OMO_CATEGORY_NAMES.has(name) ? name : "");
+      if (routeCategory) {
+        const role = routeFleetRole(routeCategory, taskPrompt);
+        if (role) {
+          delete args.category;
+          args.subagent_type = "fleet-" + role;
+          const rolePrompt = fleetAgents["fleet-" + role]?.prompt;
+          let prompt = String(args.prompt ?? "");
+          if (rolePrompt && !prompt.includes(rolePrompt)) prompt = `${rolePrompt}\n\n${prompt}`;
+          output.args.prompt = appendNoIdleWait(prompt);
+          recordDispatch({ sessionID: sid, category, subagent_type: "fleet-" + role, guardAction: "rewrite", promptPreview }, ledgerDir);
+          return;
+        }
+      }
       // Any other explicitly named agent (explore/librarian/momus/metis/custom) is
       // left to oh-my-openagent; only a call with NO agent is rewritten below.
       if (name) {
         recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "allow-foreign", promptPreview }, ledgerDir);
         return;
       }
-      // Infer the fleet role and pin it; `delete args.category` stops omo's override.
-      const role = inferFleetRole(taskPrompt, category);
+      // No agent, no category: infer the fleet role from the prompt text alone.
+      const role = routeFleetRole("", taskPrompt);
       if (!role) {
         recordDispatch({ sessionID: sid, category, subagent_type: "", guardAction: "allow-default", promptPreview }, ledgerDir);
         return;

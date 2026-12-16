@@ -170,11 +170,19 @@ if (manifest.gaps.length !== GAPS.length) fail("counts", "gap list drifted");
 // agents in the potetoAgentNames set (regression guard for issue #1). Both are
 // load-bearing for the fleet dispatch contract; removing either fails the check.
 const indexSrc = readFileSync(join(ROOT, "src", "index.js"), "utf8");
-if (!indexSrc.includes("inferFleetRole") || !indexSrc.includes("delete args.category")) {
-  fail("fleet-dispatch", "src/index.js missing the fleet dispatch router (inferFleetRole + delete args.category)");
+if (!indexSrc.includes("routeFleetRole") || !indexSrc.includes("delete args.category")) {
+  fail("fleet-dispatch", "src/index.js missing the fleet dispatch router (routeFleetRole + delete args.category)");
 }
 if (!/potetoAgentNames[\s\S]{0,400}fleetAgents/.test(indexSrc)) {
   fail("fleet-dispatch", "src/index.js potetoAgentNames must include fleetAgents (regression guard for issue #1)");
+}
+// issue #130: the router must run before the allow-foreign short-circuit. omo
+// forces subagent_type="sisyphus-junior" whenever `category` is set, so a
+// category call that hits allow-foreign first never reaches a fleet role.
+const routeIdx = indexSrc.indexOf("routeFleetRole(");
+const foreignIdx = indexSrc.indexOf('guardAction: "allow-foreign"');
+if (routeIdx === -1 || foreignIdx === -1 || routeIdx >= foreignIdx) {
+  fail("fleet-dispatch", "src/index.js must call routeFleetRole( before the allow-foreign short-circuit (issue #130)");
 }
 // The Fleet role prompt must be injected into the task prompt, because
 // oh-my-openagent's session.create omits `agent` from the body, so the subagent

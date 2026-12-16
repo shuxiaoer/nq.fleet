@@ -121,3 +121,52 @@ export const FLEET_ROLE_METADATA = {
     avoidWhen: ["实现代码", "修改文件"],
   },
 };
+
+// Host categories that carry no fleet-role meaning of their own. When omo passes
+// one (as `category` or as `subagent_type`), the prompt text must decide the role.
+export const HOST_ONLY_CATEGORIES = new Set(["ultrabrain", "unspecified-high", "deep", "artistry"]);
+
+// Every category name omo routes through the task tool. Used to tell a category
+// name sitting in `subagent_type` apart from a real agent name, so the router
+// fires on task(subagent_type="visual-engineering") with no separate `category`.
+export const OMO_CATEGORY_NAMES = new Set([
+  "quick",
+  "advisor",
+  "visual-engineering",
+  "writing",
+  "unspecified-low",
+  ...HOST_ONLY_CATEGORIES,
+]);
+
+// Fleet role inference for the dispatch router (first match wins; null = not a
+// code task, leave to omo's default). The regexes are the routing contract.
+const FLEET_ROLE_ROUTES = [
+  ["panguan", /判官|裁决|回执|独立验证|receipt|verdict/i],
+  ["suanpan", /需求闸|积压|准入|该不该做|backlog|admission/i],
+  ["moke", /\b(spec|prd|sdd|readme|技术文档|规格|公众号|writing)\b/i],
+  ["zhuomuniao", /仓库治理|技术债|代码规范|lint|repo health|历史搜索|git history/i],
+  ["maotouying", /代码审查|审查|审计|风险|隐患|质量评估|insight|\breview\b|\baudit\b/i],
+  ["ningque", /架构|技术选型|耦合|解耦|拆分|模块边界|三系统|decoupl|architect/i],
+  ["huashi", /\b(react|vue|tsx|css|tailwind|frontend|front-end)\b|前端编码|组件实现|前端|组件/i],
+  ["tingtingyuli", /\b(ui|ux|design)\b|视觉|交互|界面|设计|页面|原型/i],
+  ["xiaomantou", /小功能|快速交付|mvp|端到端|全栈小/i],
+  ["luban", /编码|实现|修复|重构|交付|提交|写代码|开发|功能|bug|feature|implement|fix|refactor|deliver|commit|function|脚本|函数|代码|\bpr\b|\bcod(e|ing)\b|\bbuild\b/i],
+];
+
+// Prompt-text matcher. The category string (when present) is appended to the
+// prompt so a category like "writing" also resolves on its own name.
+export function inferFleetRole(prompt, category) {
+  const text = `${String(prompt ?? "")}\n${String(category ?? "")}`;
+  for (const [role, re] of FLEET_ROLE_ROUTES) if (re.test(text)) return role;
+  return null;
+}
+
+// Category-aware routing. Deterministic single-role categories pin by name;
+// multi-role categories (visual-engineering / quick / advisor / unspecified-low)
+// and host-only categories fall back to the prompt text. issue #130: a host-only
+// category must fall back to the prompt instead of returning null.
+export function routeFleetRole(category, prompt) {
+  const cat = String(category ?? "").trim();
+  if (cat === "writing") return "moke";
+  return inferFleetRole(prompt, cat);
+}
