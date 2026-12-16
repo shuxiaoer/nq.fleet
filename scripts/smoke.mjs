@@ -65,11 +65,12 @@ if (useTarball) {
     const cfg = {};
     await hooks.config(cfg);
     const checks = {
-      // 97 come from manifest.json; the 6 fleet-native skills under fleet/skills/
-      // (ambition, diagram, html-explain, explainer-video, search-optimize, ste100)
-      // are registered at runtime by buildFleetSkillsCommands, so 103 is the real
-      // total. Pinning the manifest count alone would hide a broken fleet-skills path.
-      "103 commands": Object.keys(cfg.command ?? {}).length === 103,
+      // 97 come from manifest.json; the 8 fleet-native skills under fleet/skills/
+      // (ambition, diagram, explainer-video, free-first-model-config, html-explain,
+      // search-optimize, ste100, wechat-publish) are registered at runtime by
+      // buildFleetSkillsCommands, so 105 is the real total. Pinning the manifest
+      // count alone would hide a broken fleet-skills path.
+      "105 commands": Object.keys(cfg.command ?? {}).length === 105,
       "fleet-native commands": ["ambition", "diagram", "ste100"].every((n) => n in (cfg.command ?? {})),
       "base agents": Boolean(cfg.agent?.["poteto-agent"] && cfg.agent?.["comment-sicko"]),
       "skills-auto path": (cfg.skills?.paths ?? []).some((path) => path.endsWith("skills-auto")),
