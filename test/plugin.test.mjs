@@ -518,6 +518,31 @@ test("quick + a plain code prompt routes to fleet-luban (ledger-observed gap)", 
   assert.equal(out.args.subagent_type, "fleet-luban", "a bare code prompt must route to fleet-luban, not xiaomantou");
 });
 
+test("category-forced sisyphus-junior reaches the fleet router (issue #130)", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+
+  // omo forces subagent_type="sisyphus-junior" whenever `category` is set; the
+  // router must still rewrite it to the inferred fleet role.
+  const writing = { args: { category: "writing", subagent_type: "sisyphus-junior", prompt: "I am the CMO of nq.fleet, write the 公众号 article" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, writing);
+  assert.equal(writing.args.category, undefined, "category stripped so omo cannot override to sisyphus-junior");
+  assert.equal(writing.args.subagent_type, "fleet-moke", "CMO/article prompt routes to fleet-moke");
+
+  // A host-only category must fall back to the prompt text: a build/monitor task
+  // is coding, so it routes to fleet-luban.
+  const coding = { args: { category: "unspecified-low", subagent_type: "sisyphus-junior", prompt: "Build a server monitor tool that aggregates metrics" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, coding);
+  assert.equal(coding.args.category, undefined, "category stripped");
+  assert.equal(coding.args.subagent_type, "fleet-luban", "a build/monitor prompt routes to fleet-luban");
+
+  // A category name passed as subagent_type (no `category` field) must route too.
+  const visual = { args: { subagent_type: "visual-engineering", prompt: "Redesign the UI" } };
+  await hooks["tool.execute.before"]({ tool: "task" }, visual);
+  assert.equal(visual.args.subagent_type, "fleet-tingtingyuli", "a category name in subagent_type routes to a fleet role");
+});
+
 test("dispatch router records every dispatch to the ledger", async () => {
   const state = tempState();
   const { input } = host();
