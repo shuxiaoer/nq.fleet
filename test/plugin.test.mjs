@@ -752,3 +752,43 @@ test("config preserves a string external_directory shorthand as the catch-all", 
   assert.equal(ed["~/**"], "allow", "home footprint still granted");
 });
 
+test("vision gate: an image-bearing look_at is redirected to a batched vision call", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { file_path: "/tmp/shot.png", goal: "describe" } };
+  await assert.rejects(
+    () => hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s1" }, out),
+    /fleet-vision-gate/,
+    "an image look_at must be redirected to a vision agent",
+  );
+  // The redirect must teach batching, not one-agent-per-image.
+  await assert.rejects(
+    () => hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s1b" }, out),
+    /Batch[\s\S]*ONE task/,
+    "the redirect must tell the model to batch images into ONE vision task",
+  );
+  const ok = { args: { file_path: "/tmp/notes.txt", goal: "read" } };
+  await hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s2" }, ok);
+});
+
+test("vision dispatch cap: the 9th multimodal-looker task in a session is blocked", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const sid = "cap1";
+  // Distinct prompts so the spin guard (identical-arg hashing) does not trip first.
+  for (let i = 1; i <= 8; i++) {
+    const out = { args: { subagent_type: "multimodal-looker", prompt: `analyze image batch ${i}` } };
+    await hooks["tool.execute.before"]({ tool: "task", sessionID: sid, callID: `c${i}` }, out);
+  }
+  const ninth = { args: { subagent_type: "multimodal-looker", prompt: "analyze image batch 9" } };
+  await assert.rejects(
+    () => hooks["tool.execute.before"]({ tool: "task", sessionID: sid, callID: "c9" }, ninth),
+    /vision dispatch cap/,
+    "the 9th vision dispatch in a session must be blocked",
+  );
+  const persisted = JSON.parse(readFileSync(state.file, "utf8"));
+  assert.equal(persisted.sessions[sid].visionCount, 9, "the counter records all 9 dispatches");
+});
+

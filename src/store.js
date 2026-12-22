@@ -102,5 +102,23 @@ export function createStore(file = stateFile()) {
       delete s.spinCount;
       persist();
     },
+    // Vision dispatch cap: count multimodal-looker task dispatches per session.
+    // The vision gate redirects every image-bearing look_at to a vision agent; a
+    // session that iterates over dozens of rendered images (a deck review) would
+    // otherwise fan out one paid vision child per image. The cap is a hard
+    // per-session budget with no mid-session reset (reset-on-batch is gameable).
+    noteVision(sessionID) {
+      if (!sessionID) return 0;
+      const s = (state.sessions[sessionID] ??= {});
+      s.visionCount = (s.visionCount ?? 0) + 1;
+      persist();
+      return s.visionCount;
+    },
+    clearVision(sessionID) {
+      const s = state.sessions[sessionID];
+      if (!s || s.visionCount == null) return;
+      delete s.visionCount;
+      persist();
+    },
   };
 }

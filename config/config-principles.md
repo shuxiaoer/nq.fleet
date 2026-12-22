@@ -16,8 +16,8 @@ opencode 的用户级配置（`~/.config/opencode/opencode.jsonc`）决定三件
 
 - **适用**：公司/实验室提供免费模型网关（如 CANNBOT / 盘古网关），对员工相当于免费。
 - **策略**：质量优先，高阶模型（Pangu_505B_ultra）作链首；付费档只做链尾容灾。
-- **主模型**：`pangu/Pangu_505B_ultra`
-- **小模型**：`pangu/glm-5.3-flash`
+- **主模型**：`H/Pangu_505B_ultra`
+- **小模型**：`H/glm-5.3-flash`
 - **实测依据**（2026-12-08，原始网关 API 同 prompt 对比）：
   - Pangu_505B_ultra vs qwen3.8-max：质量持平（推理/代码/中文/工具调用 4/4 全对）
   - 延迟：Pangu 低 2.5–3.5×（推理 2.97s vs 8.50s、代码 2.46s vs 9.72s、工具调用 0.75s vs 1.91s）
@@ -28,8 +28,8 @@ opencode 的用户级配置（`~/.config/opencode/opencode.jsonc`）决定三件
 
 - **适用**：只有个人付费订阅（如 OpenCode Go Plus），按配额计费，需要省着用。
 - **策略**：成本优先，高频 lane 走 flash 档（deepseek-v4.1-flash / glm-5.3-flash），决策 lane 保留高配（qwen3.8-max / kimi-k3）。
-- **主模型**：`opencode-go-ningque/deepseek-v4.1-flash`
-- **小模型**：`opencode-go-ningque/glm-5.3-flash`
+- **主模型**：`Go/deepseek-v4.1-flash`
+- **小模型**：`Go/glm-5.3-flash`
 - **链路语义**：与 pangu 相同——models[0]=主用，其后 fallback；付费档按配额消耗排序。
 
 ## 切换方式

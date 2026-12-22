@@ -290,10 +290,20 @@
 | 12-15 | 策略文档 + KOL 外联手册 + 竞品/趋势研究回填 | ✅ 提交 `dev/cmo-campaign`（7 个原子提交） |
 | 12-15 | 内容生产：掘金 J1-J3、知乎 Z3-Z4、视频 V1、3 张社交卡 | ✅ 已过诚实门 |
 | 12-15 | 公众号草稿箱：G4/G5/G6/G7/G8/G9 六篇推入 | ✅ 草稿箱 6 篇，待人工发表 |
-| 12-15 | 第二波内容：掘金 J4-J8、知乎 Z5-Z9 | ⏳ 进行中 |
-| 12-15 | KOL 外联话术 + 社区帖（V2EX/即刻） | ⏳ 进行中 |
-| 12-15 | 创意资产：翻车博物馆 / 判官表情包 / 入职体检卡 | ⏳ 进行中 |
+| 12-15 | 第二波内容：掘金 J4-J8、知乎 Z5-Z9 | ✅ 已完成 |
+| 12-15 | KOL 外联话术 + 社区帖（V2EX/即刻） | ✅ 已完成 |
+| 12-15 | 创意资产：翻车博物馆 / 判官表情包 / 入职体检卡 | ✅ 已完成（card-scrapyard / card-judge-memes / card-onboarding-checklist） |
+| 12-16 | 主理人确认 G1-G9 全部发表，草稿箱清空 | ✅ 完成 |
+| 12-16 | 自动化核验：launchd `com.nq.fleet.cmo-daily` 加载、`cmo-daily.mjs` 出今日任务 | ✅ 运行中 |
+| 12-16 | 分发资产补齐：GitHub 门面包 / 朋友圈 star 请求 / 国际渠道帖 / 1280×640 社交图 / 一页纸执行手册 | ✅ 完成（见下） |
 
-**下一步（人工）**：公众号后台逐篇发表 G4-G9；用 `kol-messages.md` 逐人联系 KOL；V2EX/即刻发真实使用帖；找前 100-300 star 自有渠道。
+**12-16 新增分发资产**（GitHub 从本机连不通：api.github.com 与 gh 均超时，仓库面与账号发表均主理人人工）：
+- `fleet/docs/ops/repo-surface.md` —— GitHub About：Description / Homepage / Topics / Social preview，一次贴好。
+- `fleet/docs/ops/community-posts.md` §四 —— 朋友圈/微信 star 请求（关键路径：0→100–300 star 来自主理人圈子）。
+- `fleet/docs/ops/intl-distribution.md` —— Show HN / Reddit ×2 / X thread，英文、诚实、可直接粘贴。
+- `assets/nq.fleet-social-preview.png` + `assets/gen-social-preview.py` —— 1280×640 社交分享图，匹配卡片风格。
+- `fleet/docs/ops/launch-runbook.md` —— 一页纸执行顺序 0→7，主理人按序做一遍。
 
-**下一步（自动化）**：`cmo-daily` 每天提醒；数据回填 §四；第二波内容接上。
+**下一步（人工）**：按 `launch-runbook.md` 顺序执行——先 §0 仓库门面，再 §1 第一批 star，§2 社区帖，§3 掘金/知乎铺量，§4 Tier A KOL，§5 国际渠道。
+
+**下一步（自动化）**：`cmo-daily` 每天提醒；数据回填 §四；门面/star 就绪后发国际渠道。

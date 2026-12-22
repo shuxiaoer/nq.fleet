@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <rect width="1080" height="1080" fill="#060812"/>
+  <g transform="translate(64,60)">
+    <rect width="80" height="80" rx="18" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <circle cx="40" cy="40" r="16" fill="#1d445b" stroke="#f7faff" stroke-width="1.5"/>
+    <text x="40" y="47" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" font-weight="800" fill="#f7faff">nq</text>
+    <g fill="#7fd1c0"><circle cx="40" cy="16" r="4"/><circle cx="63" cy="28" r="4"/><circle cx="63" cy="52" r="4"/><circle cx="40" cy="64" r="4"/><circle cx="17" cy="52" r="4"/><circle cx="17" cy="28" r="4"/></g>
+  </g>
+  <text x="160" y="112" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="24" fill="#848691" letter-spacing="5">nq.fleet</text>
+  <!-- step path -->
+    <circle cx="150" cy="360" r="46" fill="#11131c" stroke="#7fd1c0" stroke-width="3"/>
+    <text x="150" y="368" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" font-weight="700" fill="#f7faff">1</text>
+    <text x="150" y="440" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" font-weight="700" fill="#f7faff">空机器</text>
+    <text x="150" y="472" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="17" fill="#848691">什么都没装</text>
+    <circle cx="410" cy="360" r="46" fill="#11131c" stroke="#7fd1c0" stroke-width="3"/>
+    <text x="410" y="368" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" font-weight="700" fill="#f7faff">2</text>
+    <text x="410" y="440" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" font-weight="700" fill="#f7faff">npm install</text>
+    <text x="410" y="472" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="17" fill="#848691">一行装好</text>
+    <circle cx="670" cy="360" r="46" fill="#11131c" stroke="#7fd1c0" stroke-width="3"/>
+    <text x="670" y="368" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" font-weight="700" fill="#f7faff">3</text>
+    <text x="670" y="440" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" font-weight="700" fill="#f7faff">点名派活</text>
+    <text x="670" y="472" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="17" fill="#848691">fleet-luban</text>
+    <circle cx="930" cy="360" r="46" fill="#11131c" stroke="#e0a450" stroke-width="3"/>
+    <text x="930" y="368" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" font-weight="700" fill="#f7faff">4</text>
+    <text x="930" y="440" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" font-weight="700" fill="#f7faff">跑起来</text>
+    <text x="930" y="472" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="17" fill="#848691">回执落地</text>
+
+    <line x1="196" y1="360" x2="318" y2="360" stroke="#2d4167" stroke-width="3"/>
+    <polygon points="308,352 318,360 308,368" fill="#2d4167"/>
+    <line x1="456" y1="360" x2="578" y2="360" stroke="#2d4167" stroke-width="3"/>
+    <polygon points="568,352 578,360 568,368" fill="#2d4167"/>
+    <line x1="716" y1="360" x2="838" y2="360" stroke="#2d4167" stroke-width="3"/>
+    <polygon points="828,352 838,360 828,368" fill="#2d4167"/>
+
+  <rect x="250" y="540" width="580" height="90" rx="14" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+  <text x="282" y="578" font-family="Menlo,Consolas,monospace" font-size="22" fill="#7fd1c0">$ opencode plugin nq.fleet</text>
+  <text x="282" y="612" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#c8cadb">从空机器到第一次派活 · 今天就能跑</text>
+  <text x="64" y="880" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="50" font-weight="700" fill="#f7faff">nq.fleet 完整教程</text>
+  <text x="64" y="940" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="50" font-weight="700" fill="#f7faff">从空机器到第一次派活</text>
+  <rect x="64" y="975" width="320" height="56" rx="28" fill="#11131c" stroke="#484281" stroke-width="2"/>
+  <text x="88" y="1011" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="21" fill="#7fd1c0">教程篇</text>
+  <text x="316" y="1011" text-anchor="end" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="21" font-weight="700" fill="#f7faff">No.14</text>
+  <text x="1010" y="1040" text-anchor="end" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="17" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>

@@ -26,6 +26,11 @@ function skillBody(root, relPath) {
 // different call between) is treated as a spin and blocked. 3 tolerates a
 // legitimate retry (e.g. a transient gh failure), then stops the loop.
 const SPIN_LIMIT = 3;
+// Hard per-session budget on multimodal-looker dispatches. The vision gate
+// redirects every image-bearing look_at to a vision agent; a session iterating
+// over dozens of rendered images (a deck review) would otherwise fan out one
+// vision child per image. 8 covers a batched review; the 9th is blocked.
+const VISION_LIMIT = 8;
 
 function stickyBlock(root, manifest, mode) {
   const header = [
@@ -255,6 +260,22 @@ export async function createPlugin(input, options = {}) {
       } else if (sid) {
         store.clearSpin(sid);
       }
+      // Vision gate: the main model is text-only, so an image-bearing look_at must
+      // be redirected to a vision agent instead of failing on the parent model.
+      if (hookInput.tool === "look_at") {
+        const a = output.args ?? {};
+        const isImage = (p) => typeof p === "string" && /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(p);
+        const hasImage =
+          Boolean(a.image_data || (Array.isArray(a.image_data_list) && a.image_data_list.length)) ||
+          isImage(a.file_path) ||
+          (Array.isArray(a.file_paths) && a.file_paths.some(isImage));
+        if (hasImage) {
+          throw new Error(
+            '[fleet-vision-gate] look_at carries image input but the main model is text-only. Do NOT dispatch one vision agent per image. Batch: collect every image path you need, then ONE task(subagent_type="multimodal-looker", prompt="analyze: <p1> <p2> ..."). Cap: 8 vision dispatches per session. For follow-ups on the same images, reuse the existing vision session with background_output(session_id=...) — that read is free.',
+          );
+        }
+        return;
+      }
       if (hookInput.tool !== "task") return;
       const args = output.args ?? {};
       const name = String(args.subagent_type ?? "");
@@ -319,6 +340,21 @@ export async function createPlugin(input, options = {}) {
           recordDispatch({ sessionID: sid, category, subagent_type: "fleet-" + role, guardAction: "rewrite", promptPreview }, ledgerDir);
           return;
         }
+      }
+      // Vision dispatch cap: a multimodal-looker task is the cost-bearing call
+      // (the image look_at itself is already blocked above). Allow up to
+      // VISION_LIMIT per session, then block so a deck review cannot fan out one
+      // vision child per image. The model is told to batch instead.
+      if (name === "multimodal-looker") {
+        delete args.category;
+        const n = store.noteVision(sid);
+        if (n > VISION_LIMIT) {
+          throw new Error(
+            "[fleet-vision-gate] vision dispatch cap reached (8/session). No new multimodal-looker task. Batch remaining images into a dispatch you have not used yet, or reuse the existing vision session via background_output. Per-image fan-out is a cost defect.",
+          );
+        }
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "vision", promptPreview }, ledgerDir);
+        return;
       }
       // Any other explicitly named agent (explore/librarian/momus/metis/custom) is
       // left to oh-my-openagent; only a call with NO agent is rewritten below.

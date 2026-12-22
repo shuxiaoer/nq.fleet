@@ -10,6 +10,19 @@
 2. `swarm workers` 和 `fleet-tingtingyuli` 从旗舰模型 `Pangu_505B_ultra` 换成 `H/glm-5.4`。
 3. 两个提供方改了名字。`pangu` 改成 `H`，表示免费。`opencode-go-ningque` 改成 `Go`，表示付费。
 
+> **当前配置已偏离这次优化（2026-12-16 后续提交 #131）。** 合并时 Fleet 角色表里 10 个角色全是免费 `H` 模型；后来又有一次改动把 5 个 Fleet 角色调离了原位，其中 2 个改回付费 `Go`。下表是当前值，和这次优化的结论不一致，是否回退待定。
+
+| Fleet 角色 | 这次优化的值 | 当前值 |
+|---|---|---|
+| `tingtingyuli` | `H/glm-5.4` | `Go/gemini-4-argon`（付费） |
+| `huashi` | `H/deepseek-v4-pro` | `Go/gemini-4-argon`（付费） |
+| `moke` | `H/glm-5.4` | `H/glm-5.3` |
+| `maotouying` | `H/glm-5.4` | `H/glm-5.3` |
+| `panguan` | `H/glm-5.4` | `H/glm-5.3` |
+
+其余 5 个角色（`xiaomantou`/`ningque`/`zhuomuniao`/`luban`/`suanpan`）和 `pstack-models.json`、`omo.jsonc` 仍是这次优化的值。
+
+
 nq.fleet 用两个模型提供方。`H` 是公司网关，开发者可以免费使用。`Go` 是个人付费订阅。这两个名字是这次优化改出来的。之前的文档把它们叫作 `pangu` 和 `opencode-go-ningque`。
 
 做这次优化时，先读了一周的会话记录，找出用错模型的地方，再改配置。决策由寕缺做出。寕缺是 Fleet 的 CTO 角色。决策文档在 `fleet/docs/decisions/2026-12-16-model-configuration.md`。本页的数字都来自这份文档和第一份监控报告 `fleet/docs/decisions/model-usage-2026-12-16.md`。
@@ -79,7 +92,7 @@ nq.fleet 用两个模型提供方。`H` 是公司网关，开发者可以免费�
 |---|---|---|---|
 | `multimodal-looker`，看图 | `opencode-go-ningque/glm-5.3-flash`，付费 | `H/glm-5.3-flash`，免费 | 同一个模型，免费网关上也有 |
 | `swarm workers`，并行校验 | `pangu/Pangu_505B_ultra` | `H/glm-5.4` | 校验类任务。`glm-5.4` 的工具调用出错率是 1.60%，旗舰模型是 2.47% |
-| `fleet-tingtingyuli`，前端设计 | `pangu/Pangu_505B_ultra` | `H/glm-5.4` | 设计和中文文案类任务。`glm-5.4` 在这两类任务上更强 |
+| `fleet-tingtingyuli`，前端设计 | `pangu/Pangu_505B_ultra` | `H/glm-5.4`（**当前已改回 `Go/gemini-4-argon`，见上表**） | 设计和中文文案类任务。`glm-5.4` 在这两类任务上更强 |
 
 其他角色的模型不变。下表是它们按任务类型的分配，提供方名字用改名后的写法。
 
@@ -117,7 +130,7 @@ nq.fleet 用两个模型提供方。`H` 是公司网关，开发者可以免费�
 
 已经确认的有两件。
 
-- 配置已经改好。`fleet/fleet.yaml` 和 `pstack-models.json` 里没有付费的主模型。`omo.jsonc` 里 `multimodal-looker` 的主模型是 `H/glm-5.3-flash`。
+- 配置已经改好。`pstack-models.json` 里没有付费的主模型，`omo.jsonc` 里 `multimodal-looker` 的主模型是 `H/glm-5.3-flash`。`fleet/fleet.yaml` 合并时也没有付费主模型，但后续提交 #131 把 `tingtingyuli`、`huashi` 改回了付费 `Go/gemini-4-argon`（见「这次优化做了什么」的偏离表）。
 - 监控脚本已经生成了第一份报告。
 
 还没有确认的有四件。

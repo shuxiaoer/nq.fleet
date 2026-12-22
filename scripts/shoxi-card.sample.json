@@ -1,0 +1,14 @@
+{
+  "title": "【命名建议】懂鞋帝评估 · 仓库命名",
+  "template": "orange",
+  "sections": [
+    { "label": "结论", "text": "懂鞋帝可作占位名，不宜作正式品牌" },
+    { "label": "理由", "text": "「帝」自称权威，与科普定位不符；调性偏旧；易与懂鞋系应用混淆" },
+    { "label": "推荐品牌", "text": "鞋析（谐音「分析」，编码拆解功能）" },
+    { "label": "备选品牌", "text": "真鞋相 / 知鞋 / 透视鞋" },
+    { "label": "推荐仓库", "text": "shoxi（独立个人仓，随 watchface/niuma-box 模式）" },
+    { "label": "备选仓库", "text": "dongxiedi（沿用懂鞋帝）· sneaker-xray / shoe-deconstruct" },
+    { "label": "待定", "text": "独立仓 vs ningque 域内 shoes/，取决于 harness 是否为核心" }
+  ],
+  "footer": "来源：3D噜妹 · 命名分析（PRD v0.1 + references/3D 样例）· 命名属 human-only 决策"
+}

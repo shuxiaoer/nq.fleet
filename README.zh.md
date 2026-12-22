@@ -10,16 +10,19 @@
 
 nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈）提供技能和 playbook。**Fleet 层**增加 10 个带人设的角色，每个有权限边界、自主度上限和日预算。**Sisyphus**（oh-my-openagent 的调度器）读取 Fleet 派发表，按语义意图将任务派发给匹配的角色。本项目是独立开源移植，MIT 协议，与 Cursor 无关。
 
-## 两个能力，两个工具
+## 两个安装，三个能力
 
-nq.fleet 一个仓里放两样东西，分别安装：
+nq.fleet 一个仓里放三样东西。前两样分别安装；第三样是可选的高级功能。
 
 | 能力 | 工具 | 安装 |
 |---|---|---|
 | AI 编队治理（opencode 插件） | `nq.fleet`（npm） | `opencode plugin nq.fleet` |
 | 多仓工作区 CLI | `nq.fleetcli` | `node scripts/install-cli.mjs`（clone 后） |
+| 运营看板（可选，高级） | `fleet/ontology.py`（Python） | clone 后；需要 ontoloom + Postgres |
 
-插件保持纯 Node；CLI 是 Python+zsh 终端工具，不打包进 npm。两者共享同一套治理哲学——不可逆动作仍由人来按。详见 [CLI README](./tools/nq.fleetcli/README.md) 与分步 [教程](./tutorial/tutorial.md)。
+插件保持纯 Node；CLI 是 Python+zsh 终端工具，不打包进 npm。三者共享同一套治理哲学——不可逆动作仍由人来按。详见 [CLI README](./tools/nq.fleetcli/README.md) 与分步 [教程](./tutorial/tutorial.md)。
+
+**看板是可选的。** 没有它，舰队插件仍然完整：`opencode plugin nq.fleet` 给你全部 10 个角色、60 个技能、22 本 playbook、15 个工具、`/pstack-loop`、判官和预算引擎。看板是一个只读的运营观察面，它不运行舰队，舰队也不导入它。它需要 Python 3.11+、`ontoloom` 包和一个 Postgres `ontoloom` 库（默认 `127.0.0.1:6436`）；这些都不在 npm 安装里。详见 [fleet/docs/ontology/README.md](./fleet/docs/ontology/README.md)。只要舰队功能，就跳过 `python3 fleet/ontology.py` 和 `test:ontology`。
 
 <a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet 发布海报" width="520"></a>
 
@@ -231,6 +234,15 @@ Loop 在 session idle 时重新提示，直到回复携带完成短语，你的�
 | `/fleet-report` | 每日报告：人类队列、花费、需求状态 |
 
 Cursor 到 opencode 移植的缺口清单（替代了 Cursor 独有的清理命令、定时自动化、云 agent 等）在 [`docs/harness/opencode.md`](./docs/harness/opencode.md)。
+
+## 可选运营看板（高级）
+
+看板是一个只读 HTML 页面，由 fleet 本体加载进 ontoloom、再通过 OLDK 查询生成。它是可选的：上面的插件舰队功能不依赖它。
+
+- 运行：`python3 fleet/ontology.py --all`。本工作区的解释器是 `/Volumes/codebase/ontonexus/.venv/bin/python`；需要 `pyyaml`、`psycopg2`、`ontoloom`，以及 `127.0.0.1:6436` 上的 Postgres（库 `ontoloom`）。
+- 产物：`.fleet/ontology/dashboard.html`、`queries.json`、`counts.json`；优化报告是 `fleet/docs/ops/ontology-optimization-2026-12-19.md`。
+- 只读：不写 `.fleet/` 或 `fleet.yaml`，不在插件核心加服务，页面无 JavaScript。
+- 只要舰队，就不需要这些。`npm run verify`（Node check + 测试 + smoke）不碰看板。
 
 ## 开发
 

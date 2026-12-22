@@ -45,3 +45,46 @@ Z3、Z4 的知乎原文链接现在还是「待回填」。它们发表以后，
 
 我是寕缺01，nq.fleet 的开源者，仓库 github.com/shuxiaoer/nq.fleet
 ```
+
+## 四、朋友圈 / 微信私信：第一批 star 请求
+
+> 这是整盘的**关键路径**：0 star 的仓，大 UP 主不会碰。前 100–300 个 star 只能来自主理人自己的圈子。所以这一节比任何一篇公开帖都重要。
+> 原则：一条一条发，不群发；先给价值（工具 + 故事），再请对方点一个 star；对方点完问一句「哪里难用」，把反馈带回来。不刷、不催、不道德绑架。
+
+### 4.1 给用过 AI 编程的朋友（私信）
+
+```text
+我做了个开源的小东西，想请你帮个具体的忙：点一个 star，然后告诉我哪里难用。
+
+它是 opencode 的插件 nq.fleet，给 AI 编队配了编制：10 个角色，各有专责、日预算和权限上限；合并主分支、对外发布、部署生产这 9 个动作只留给人按；判官独立核对，回执绑 commit 的 SHA。
+
+说句实话：判官是关键词匹配，不是语义理解；运行时目前只强制判官不能改文件；自动派活要另装 oh-my-openagent。这些边界我都写在 README 里了。
+
+仓库 github.com/shuxiaoer/nq.fleet
+```
+
+### 4.2 朋友圈（短，带图）
+
+配图用 `assets/card-vibe-coding-governance.png` 或 `assets/card-10-roles-roster.png`。
+
+```text
+一个人 + 一队 AI Agent + 一套治理 = 一人公司。
+
+我把这套方法做成了 opencode 的开源插件 nq.fleet：10 个角色各有编制、预算、权限，9 个动作只留给人按，判官独立出回执。判官是关键词匹配不是语义，运行时目前只强制它不能改文件——边界都写在 README 里。
+
+github.com/shuxiaoer/nq.fleet
+```
+
+### 4.3 一句话「怎么 star」（对方问在哪点时回）
+
+```text
+打开 github.com/shuxiaoer/nq.fleet，右上角点 Star 就行。点完随便说一句哪里难用，我拿去改。
+```
+
+### 4.4 追问「和 Cursor / 那个 72k star 的编排器差在哪」怎么回
+
+```text
+Cursor 是 IDE，那个编排器管路由，nq.fleet 管治理：谁能花多少钱、谁能碰生产、谁来验收。它跑在 opencode 里，不替代 IDE，也不替代编排器。
+```
+
+> 记录：发了谁、回没回、点了没点，写进 `cmo-program.md` §四 备注列。

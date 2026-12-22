@@ -19,5 +19,5 @@
   <!-- core -->
   <circle cx="120" cy="120" r="34" fill="#1d445b"/>
   <circle cx="120" cy="120" r="34" fill="none" stroke="#f7faff" stroke-width="2" opacity="0.6"/>
-  <text x="120" y="130" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="800" fill="#f7faff">nq</text>
+  <text x="120" y="130" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="30" font-weight="800" fill="#f7faff">nq</text>
 </svg>
