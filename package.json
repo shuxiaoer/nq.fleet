@@ -44,7 +44,9 @@
     "test:fleet": "node --test test/fleet/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
     "smoke:pack": "node scripts/smoke.mjs --tarball",
-    "verify": "node scripts/check.mjs && node --test test/*.test.mjs && node scripts/smoke.mjs && node scripts/smoke.mjs --tarball"
+    "verify": "node scripts/check.mjs && node --test test/*.test.mjs && node scripts/smoke.mjs && node scripts/smoke.mjs --tarball",
+    "shoxi:card": "node scripts/shoxi-card.mjs",
+    "test:ontology": "python3 fleet/ontology.py --verify"
   },
   "keywords": [
     "opencode",
