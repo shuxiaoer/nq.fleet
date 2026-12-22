@@ -12,16 +12,19 @@
 
 nq.fleet is three systems in one plugin. **pstack**, Lauren Tan's engineering rigor stack, brings the skills and playbooks. The **Fleet layer** adds ten roles with personas, permission boundaries, autonomy ceilings, and daily budgets. **Sisyphus**, the orchestrator from oh-my-openagent, reads the Fleet delegation table and sends each task to the role whose domain matches. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
 
-## Two tools, two installs
+## Two installs, three capabilities
 
-nq.fleet ships two capabilities in one repo, installed separately:
+nq.fleet ships three capabilities in one repo. Two are installed separately; the third is optional and advanced.
 
 | Capability | Tool | Install |
 |---|---|---|
 | AI fleet governance (opencode plugin) | `nq.fleet` (npm) | `opencode plugin nq.fleet` |
 | Multi-repo workspace CLI | `nq.fleetcli` | `node scripts/install-cli.mjs` (from a clone) |
+| Operational dashboard (optional, advanced) | `fleet/ontology.py` (Python) | from a clone; needs ontoloom + Postgres |
 
 The plugin stays pure Node; the CLI is a Python+zsh terminal tool, not bundled into the npm package. Both share one governance philosophy — irreversible actions stay human-only. See the [CLI README](./tools/nq.fleetcli/README.md) and the step-by-step [Tutorial](./tutorial/tutorial.md).
+
+**The dashboard is optional.** The fleet plugin is complete without it: `opencode plugin nq.fleet` gives you all 10 roles, 60 skills, 22 playbooks, the 15 tools, `/pstack-loop`, the judge, and the budget engine. The dashboard is a read-only operational surface for inspecting the fleet; it does not run the fleet, and the fleet does not import it. It needs Python 3.11+, the `ontoloom` package, and a Postgres `ontoloom` database (default `127.0.0.1:6436`); those are not part of the npm install. See [fleet/docs/ontology/README.md](./fleet/docs/ontology/README.md). To use only the fleet, skip `python3 fleet/ontology.py` and the `test:ontology` script.
 
 <a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet launch poster" width="520"></a>
 
@@ -240,6 +243,17 @@ Type a slash command in the opencode TUI. Playbooks are `/pstack-<slug>`, princi
 | `/fleet-report` | Daily report: items for a human, spend, demand status |
 
 The gap list for the Cursor-to-opencode port (what replaced the Cursor-only cleanup command, scheduled automations, cloud agents, and the rest) is in [`docs/harness/opencode.md`](./docs/harness/opencode.md).
+
+## Optional operational dashboard (advanced)
+
+The dashboard is a read-only HTML surface generated from a fleet ontology loaded into ontoloom and queried through OLDK. It is optional: the plugin's fleet functionality above does not depend on it.
+
+- Run: `python3 fleet/ontology.py --all`. In this workspace the interpreter is `/Volumes/codebase/ontonexus/.venv/bin/python`; it needs `pyyaml`, `psycopg2`, and `ontoloom`, plus Postgres on `127.0.0.1:6436` (db `ontoloom`).
+- The ontology explorer is `/ontology.html` (class graph + real instances); quick queries use `python3 fleet/ontology.py --find/--get/--links/--traverse`.
+- The showcase deck is `/deck.html` (16 slides, FDE-deck style; ← → to navigate, O for overview, F for fullscreen). It includes the G1–G15 公众号 article index.
+- Artifacts: `.fleet/ontology/dashboard.html`, `queries.json`, `counts.json`; the optimization report is `fleet/docs/ops/ontology-optimization-2026-12-19.md`.
+- It is read-only: no writes to `.fleet/` or `fleet.yaml`, no server in the plugin core, no JavaScript in the page.
+- If you only want the fleet, you do not need any of this. `npm run verify` (Node check + tests + smoke) does not touch the dashboard.
 
 ## Development
 
