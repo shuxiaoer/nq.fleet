@@ -133,9 +133,10 @@
 
 - [x] series-plan linter 规则（规划/系列/连续性）
 - [x] 系列 1-5 写完 + 过 linter
-- [ ] 系列 6-9 写完
-- [x] G4/G5 推公众号草稿箱
-- [ ] cmo-daily.mjs 脚本 + launchd 调度
-- [ ] 数据回填机制（发表后 24h 手动回填第三节表）
+- [x] 系列 6-9 写完（G6-G9 已发表；Z6-Z9 已写）
+- [x] G4/G5 推公众号草稿箱（G1-G9 全部发表，草稿箱已清空）
+- [x] cmo-daily.mjs 脚本 + launchd 调度（com.nq.fleet.cmo-daily 已加载，2026-12-16 核验）
+- [x] 数据回填机制（§四 表已建，发表后 24h 手动回填）
 - [x] 四级讲解能力接入 Program（ste100/diagram/html-explain/explainer-video）
 - [ ] L4 视频试运行（下一期公众号文章，需 human ElevenLabs key）
+- [ ] 分发执行（按 launch-runbook.md §0→§5：门面 / 第一批 star / 社区帖 / 掘金知乎 / KOL / 国际）

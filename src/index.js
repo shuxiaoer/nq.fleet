@@ -255,6 +255,22 @@ export async function createPlugin(input, options = {}) {
       } else if (sid) {
         store.clearSpin(sid);
       }
+      // Vision gate: the main model is text-only, so an image-bearing look_at must
+      // be redirected to a vision agent instead of failing on the parent model.
+      if (hookInput.tool === "look_at") {
+        const a = output.args ?? {};
+        const isImage = (p) => typeof p === "string" && /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(p);
+        const hasImage =
+          Boolean(a.image_data || (Array.isArray(a.image_data_list) && a.image_data_list.length)) ||
+          isImage(a.file_path) ||
+          (Array.isArray(a.file_paths) && a.file_paths.some(isImage));
+        if (hasImage) {
+          throw new Error(
+            '[fleet-vision-gate] look_at carries image input but the main model is text-only. Dispatch a vision agent instead: task(subagent_type="multimodal-looker", prompt="analyze the image at <path>").',
+          );
+        }
+        return;
+      }
       if (hookInput.tool !== "task") return;
       const args = output.args ?? {};
       const name = String(args.subagent_type ?? "");

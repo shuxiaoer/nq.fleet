@@ -1,0 +1,817 @@
+version: 1
+realm: fleet
+classes:
+- key: Fleet
+  display_name: Fleet
+  description: 'nq.fleet root: budget policy, cost model, token envelope.'
+  properties:
+  - id: name
+    name: name
+    base_type: String
+    required: true
+  - id: version
+    name: version
+    base_type: String
+    required: false
+  - id: cost_model
+    name: cost model
+    base_type: String
+    required: false
+  - id: fleet_daily_usd
+    name: fleet daily USD
+    base_type: Float
+    required: false
+  - id: standing_daily_usd
+    name: standing daily USD
+    base_type: Float
+    required: false
+  - id: verification_share_min
+    name: verification share min
+    base_type: Float
+    required: false
+  - id: fleet_daily_tokens
+    name: fleet daily tokens
+    base_type: Long
+    required: false
+  - id: standing_daily_tokens
+    name: standing daily tokens
+    base_type: Long
+    required: false
+  - id: updated_at
+    name: updated at
+    base_type: String
+    required: false
+  link_types:
+  - id: has_role
+    source: Fleet
+    target: FleetRole
+    name: has role
+    cardinality: one_to_many
+  - id: has_run
+    source: Fleet
+    target: FleetRun
+    name: has run
+    cardinality: one_to_many
+  - id: has_task
+    source: Fleet
+    target: FleetTask
+    name: has task
+    cardinality: one_to_many
+  - id: has_session
+    source: Fleet
+    target: FleetSession
+    name: has session
+    cardinality: one_to_many
+  - id: has_token_usage
+    source: Fleet
+    target: FleetTokenUsage
+    name: has token usage
+    cardinality: one_to_many
+  - id: has_budget
+    source: Fleet
+    target: FleetBudget
+    name: has budget
+    cardinality: one_to_many
+  - id: has_model
+    source: Fleet
+    target: FleetModel
+    name: has model
+    cardinality: one_to_many
+  - id: has_wave
+    source: Fleet
+    target: FleetWave
+    name: has wave
+    cardinality: one_to_many
+  - id: has_queue_item
+    source: Fleet
+    target: FleetQueueItem
+    name: has queue item
+    cardinality: one_to_many
+  - id: has_issue
+    source: Fleet
+    target: FleetIssue
+    name: has issue
+    cardinality: one_to_many
+  - id: has_dispatch
+    source: Fleet
+    target: FleetDispatch
+    name: has dispatch
+    cardinality: one_to_many
+- key: FleetRole
+  display_name: Role
+  description: 'A Fleet persona: activation, autonomy, model, budget, permissions.'
+  properties:
+  - id: name
+    name: name
+    base_type: String
+    required: true
+  - id: activation
+    name: activation
+    base_type: String
+    required: false
+  - id: human_owner
+    name: human owner
+    base_type: String
+    required: false
+  - id: autonomy_max
+    name: autonomy max
+    base_type: String
+    required: false
+  - id: daily_budget_usd
+    name: daily budget USD
+    base_type: Float
+    required: false
+  - id: daily_budget_tokens
+    name: daily budget tokens
+    base_type: Long
+    required: false
+  - id: scorecard_dim
+    name: scorecard dimension
+    base_type: String
+    required: false
+  - id: model_id
+    name: model
+    base_type: String
+    required: false
+  - id: permissions
+    name: permissions
+    base_type: Struct
+    required: false
+  - id: cadence
+    name: cadence
+    base_type: Array
+    required: false
+  - id: playbooks
+    name: playbooks
+    base_type: Array
+    required: false
+  - id: plan
+    name: plan
+    base_type: String
+    required: false
+  - id: billing_unit
+    name: billing unit
+    base_type: String
+    required: false
+  - id: estimated_cost_usd
+    name: estimated cost USD
+    base_type: Float
+    required: false
+  link_types:
+  - id: has_run
+    source: FleetRole
+    target: FleetRun
+    name: has run
+    cardinality: one_to_many
+  - id: has_dispatch
+    source: FleetRole
+    target: FleetDispatch
+    name: has dispatch
+    cardinality: one_to_many
+  - id: uses_model
+    source: FleetRole
+    target: FleetModel
+    name: uses model
+    cardinality: many_to_one
+  - id: has_token_usage
+    source: FleetRole
+    target: FleetTokenUsage
+    name: has token usage
+    cardinality: one_to_many
+  - id: has_budget
+    source: FleetRole
+    target: FleetBudget
+    name: has budget
+    cardinality: many_to_one
+  - id: has_task
+    source: FleetRole
+    target: FleetTask
+    name: has task
+    cardinality: one_to_many
+- key: FleetRun
+  display_name: Run
+  description: 'One fleet run: goal, verdict, cost presence, criteria.'
+  properties:
+  - id: name
+    name: run id
+    base_type: String
+    required: true
+  - id: role_id
+    name: role
+    base_type: String
+    required: false
+  - id: trigger
+    name: trigger
+    base_type: String
+    required: false
+  - id: base
+    name: base
+    base_type: String
+    required: false
+  - id: head
+    name: head
+    base_type: String
+    required: false
+  - id: commit_sha
+    name: commit
+    base_type: String
+    required: false
+  - id: author
+    name: author
+    base_type: String
+    required: false
+  - id: author_family
+    name: author family
+    base_type: String
+    required: false
+  - id: verdict
+    name: verdict
+    base_type: String
+    required: false
+  - id: reason_code
+    name: reason code
+    base_type: String
+    required: false
+  - id: degraded_independence
+    name: degraded independence
+    base_type: Boolean
+    required: false
+  - id: judge_id
+    name: judge
+    base_type: String
+    required: false
+  - id: has_cost
+    name: has cost
+    base_type: Boolean
+    required: false
+  - id: criteria_passed
+    name: criteria passed
+    base_type: Integer
+    required: false
+  - id: criteria_total
+    name: criteria total
+    base_type: Integer
+    required: false
+  - id: created_at
+    name: created at
+    base_type: String
+    required: false
+  link_types:
+  - id: by_role
+    source: FleetRun
+    target: FleetRole
+    name: by role
+    cardinality: many_to_one
+  - id: has_issue
+    source: FleetRun
+    target: FleetIssue
+    name: has issue
+    cardinality: one_to_many
+  - id: has_token_usage
+    source: FleetRun
+    target: FleetTokenUsage
+    name: has token usage
+    cardinality: one_to_many
+  - id: uses_model
+    source: FleetRun
+    target: FleetModel
+    name: uses model
+    cardinality: many_to_one
+  - id: has_session
+    source: FleetRun
+    target: FleetSession
+    name: has session
+    cardinality: one_to_many
+  - id: has_dispatch
+    source: FleetRun
+    target: FleetDispatch
+    name: has dispatch
+    cardinality: one_to_many
+- key: FleetTask
+  display_name: Task
+  description: A queued or dispatched task with acceptance criteria.
+  properties:
+  - id: name
+    name: title
+    base_type: String
+    required: true
+  - id: role_id
+    name: role
+    base_type: String
+    required: false
+  - id: status
+    name: status
+    base_type: String
+    required: false
+  - id: acceptance
+    name: acceptance
+    base_type: Array
+    required: false
+  - id: priority
+    name: priority
+    base_type: String
+    required: false
+  - id: source
+    name: source
+    base_type: String
+    required: false
+  link_types:
+  - id: by_role
+    source: FleetTask
+    target: FleetRole
+    name: by role
+    cardinality: many_to_one
+  - id: in_wave
+    source: FleetTask
+    target: FleetWave
+    name: in wave
+    cardinality: many_to_one
+  - id: has_issue
+    source: FleetTask
+    target: FleetIssue
+    name: has issue
+    cardinality: one_to_many
+- key: FleetSession
+  display_name: Session
+  description: An opencode session with token/cost accounting.
+  properties:
+  - id: name
+    name: session id
+    base_type: String
+    required: true
+  - id: agent
+    name: agent
+    base_type: String
+    required: false
+  - id: model_id
+    name: model
+    base_type: String
+    required: false
+  - id: provider
+    name: provider
+    base_type: String
+    required: false
+  - id: tokens_input
+    name: tokens in
+    base_type: Long
+    required: false
+  - id: tokens_output
+    name: tokens out
+    base_type: Long
+    required: false
+  - id: tokens_cache_read
+    name: tokens cache read
+    base_type: Long
+    required: false
+  - id: cost
+    name: cost USD
+    base_type: Float
+    required: false
+  - id: time_created
+    name: created at
+    base_type: String
+    required: false
+  - id: time_updated
+    name: updated at
+    base_type: String
+    required: false
+  - id: avg_duration_s
+    name: avg duration s
+    base_type: Float
+    required: false
+  - id: reverts
+    name: reverts
+    base_type: Integer
+    required: false
+  - id: source
+    name: source
+    base_type: String
+    required: false
+  link_types:
+  - id: by_role
+    source: FleetSession
+    target: FleetRole
+    name: by role
+    cardinality: many_to_one
+  - id: uses_model
+    source: FleetSession
+    target: FleetModel
+    name: uses model
+    cardinality: many_to_one
+  - id: has_token_usage
+    source: FleetSession
+    target: FleetTokenUsage
+    name: has token usage
+    cardinality: many_to_one
+- key: FleetTokenUsage
+  display_name: TokenUsage
+  description: Aggregated token/cost usage per provider/model window.
+  properties:
+  - id: name
+    name: id
+    base_type: String
+    required: true
+  - id: model_id
+    name: model
+    base_type: String
+    required: false
+  - id: provider
+    name: provider
+    base_type: String
+    required: false
+  - id: window_start
+    name: window start
+    base_type: String
+    required: false
+  - id: window_end
+    name: window end
+    base_type: String
+    required: false
+  - id: session_count
+    name: sessions
+    base_type: Integer
+    required: false
+  - id: tokens_input
+    name: tokens in
+    base_type: Long
+    required: false
+  - id: tokens_output
+    name: tokens out
+    base_type: Long
+    required: false
+  - id: tokens_cache_read
+    name: tokens cache read
+    base_type: Long
+    required: false
+  - id: cost_usd
+    name: cost USD
+    base_type: Float
+    required: false
+  - id: avg_session_s
+    name: avg session s
+    base_type: Float
+    required: false
+  - id: reverts
+    name: reverts
+    base_type: Integer
+    required: false
+  - id: tool_errors
+    name: tool errors
+    base_type: Integer
+    required: false
+  - id: tool_calls
+    name: tool calls
+    base_type: Integer
+    required: false
+  - id: err_pct
+    name: error pct
+    base_type: Float
+    required: false
+  - id: plan
+    name: plan
+    base_type: String
+    required: false
+  - id: billing_unit
+    name: billing unit
+    base_type: String
+    required: false
+  - id: input_price
+    name: input $/1M
+    base_type: Float
+    required: false
+  - id: output_price
+    name: output $/1M
+    base_type: Float
+    required: false
+  - id: cache_read_price
+    name: cache read $/1M
+    base_type: Float
+    required: false
+  - id: monthly_limit_usd
+    name: monthly limit USD
+    base_type: Float
+    required: false
+  - id: pricing_source
+    name: pricing source
+    base_type: String
+    required: false
+  - id: estimated_cost_usd
+    name: estimated cost USD
+    base_type: Float
+    required: false
+  - id: allowance_pct
+    name: allowance pct
+    base_type: Float
+    required: false
+  link_types:
+  - id: by_model
+    source: FleetTokenUsage
+    target: FleetModel
+    name: by model
+    cardinality: many_to_one
+  - id: by_role
+    source: FleetTokenUsage
+    target: FleetRole
+    name: by role
+    cardinality: many_to_one
+- key: FleetBudget
+  display_name: Budget
+  description: Budget policy row plus any daily snapshots.
+  properties:
+  - id: name
+    name: id
+    base_type: String
+    required: true
+  - id: day
+    name: day
+    base_type: String
+    required: false
+  - id: fleet_usd
+    name: fleet USD
+    base_type: Float
+    required: false
+  - id: verification_usd
+    name: verification USD
+    base_type: Float
+    required: false
+  - id: fleet_tokens
+    name: fleet tokens
+    base_type: Long
+    required: false
+  - id: verification_tokens
+    name: verification tokens
+    base_type: Long
+    required: false
+  - id: verification_share
+    name: verification share
+    base_type: Float
+    required: false
+  - id: agents
+    name: agents
+    base_type: Struct
+    required: false
+  - id: source
+    name: source
+    base_type: String
+    required: false
+  link_types:
+  - id: by_role
+    source: FleetBudget
+    target: FleetRole
+    name: by role
+    cardinality: many_to_one
+- key: FleetModel
+  display_name: Model
+  description: A provider/model lane with reliability and recommendation.
+  properties:
+  - id: name
+    name: id
+    base_type: String
+    required: true
+  - id: provider
+    name: provider
+    base_type: String
+    required: false
+  - id: paid
+    name: paid
+    base_type: Boolean
+    required: false
+  - id: sessions
+    name: sessions
+    base_type: Integer
+    required: false
+  - id: tokens_input
+    name: tokens in
+    base_type: Long
+    required: false
+  - id: tokens_output
+    name: tokens out
+    base_type: Long
+    required: false
+  - id: tokens_cache_read
+    name: tokens cache read
+    base_type: Long
+    required: false
+  - id: cost_usd
+    name: cost USD
+    base_type: Float
+    required: false
+  - id: err_pct
+    name: error pct
+    base_type: Float
+    required: false
+  - id: recommendation
+    name: recommendation
+    base_type: String
+    required: false
+  - id: plan
+    name: plan
+    base_type: String
+    required: false
+  - id: billing_unit
+    name: billing unit
+    base_type: String
+    required: false
+  - id: input_price
+    name: input $/1M
+    base_type: Float
+    required: false
+  - id: output_price
+    name: output $/1M
+    base_type: Float
+    required: false
+  - id: cache_read_price
+    name: cache read $/1M
+    base_type: Float
+    required: false
+  - id: monthly_limit_usd
+    name: monthly limit USD
+    base_type: Float
+    required: false
+  - id: pricing_source
+    name: pricing source
+    base_type: String
+    required: false
+  - id: estimated_cost_usd
+    name: estimated cost USD
+    base_type: Float
+    required: false
+  - id: allowance_pct
+    name: allowance pct
+    base_type: Float
+    required: false
+  link_types:
+  - id: used_by_role
+    source: FleetModel
+    target: FleetRole
+    name: used by role
+    cardinality: one_to_many
+  - id: has_token_usage
+    source: FleetModel
+    target: FleetTokenUsage
+    name: has token usage
+    cardinality: one_to_many
+  - id: has_session
+    source: FleetModel
+    target: FleetSession
+    name: has session
+    cardinality: one_to_many
+- key: FleetWave
+  display_name: Wave
+  description: A wave groups queue tasks with dependency gates.
+  properties:
+  - id: name
+    name: wave id
+    base_type: String
+    required: true
+  - id: title
+    name: title
+    base_type: String
+    required: false
+  - id: status
+    name: status
+    base_type: String
+    required: false
+  - id: tasks
+    name: tasks
+    base_type: Array
+    required: false
+  - id: depends_on
+    name: depends on
+    base_type: Array
+    required: false
+  link_types:
+  - id: has_task
+    source: FleetWave
+    target: FleetTask
+    name: has task
+    cardinality: one_to_many
+  - id: depends_on
+    source: FleetWave
+    target: FleetWave
+    name: depends on
+    cardinality: many_to_many
+- key: FleetQueueItem
+  display_name: QueueItem
+  description: An overnight queue task.
+  properties:
+  - id: name
+    name: title
+    base_type: String
+    required: true
+  - id: role_id
+    name: role
+    base_type: String
+    required: false
+  - id: status
+    name: status
+    base_type: String
+    required: false
+  - id: acceptance
+    name: acceptance
+    base_type: Array
+    required: false
+  - id: priority
+    name: priority
+    base_type: String
+    required: false
+  link_types:
+  - id: by_role
+    source: FleetQueueItem
+    target: FleetRole
+    name: by role
+    cardinality: many_to_one
+  - id: in_wave
+    source: FleetQueueItem
+    target: FleetWave
+    name: in wave
+    cardinality: many_to_one
+- key: FleetIssue
+  display_name: Issue
+  description: A verdict finding or HITL blocker.
+  properties:
+  - id: name
+    name: id
+    base_type: String
+    required: true
+  - id: run_id
+    name: run
+    base_type: String
+    required: false
+  - id: criterion
+    name: criterion
+    base_type: String
+    required: false
+  - id: severity
+    name: severity
+    base_type: String
+    required: false
+  - id: finding
+    name: finding
+    base_type: String
+    required: false
+  - id: evidence
+    name: evidence
+    base_type: String
+    required: false
+  - id: fix
+    name: fix
+    base_type: String
+    required: false
+  - id: source
+    name: source
+    base_type: String
+    required: false
+  link_types:
+  - id: from_run
+    source: FleetIssue
+    target: FleetRun
+    name: from run
+    cardinality: many_to_one
+- key: FleetDispatch
+  display_name: Dispatch
+  description: A dispatch ledger row (task call), outcome unknown.
+  properties:
+  - id: name
+    name: id
+    base_type: String
+    required: true
+  - id: ts
+    name: timestamp
+    base_type: String
+    required: false
+  - id: session_id
+    name: session
+    base_type: String
+    required: false
+  - id: category
+    name: category
+    base_type: String
+    required: false
+  - id: subagent_type
+    name: subagent type
+    base_type: String
+    required: false
+  - id: guard_action
+    name: guard action
+    base_type: String
+    required: false
+  - id: prompt_preview
+    name: prompt preview
+    base_type: String
+    required: false
+  - id: outcome
+    name: outcome
+    base_type: String
+    required: false
+  link_types:
+  - id: by_role
+    source: FleetDispatch
+    target: FleetRole
+    name: by role
+    cardinality: many_to_one
+  - id: in_session
+    source: FleetDispatch
+    target: FleetSession
+    name: in session
+    cardinality: many_to_one

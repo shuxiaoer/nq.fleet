@@ -79,8 +79,8 @@ const CARD = {
       text: {
         tag: "lark_md",
         content:
-          "**⚡ 开箱即用**：97 命令 · 12 个 agent · 10 个治理工具\n" +
-          "**一行安装**：`opencode plugin nq.fleet`（npm 上线后）",
+          "**⚡ 能力**：97 命令 · 12 个 agent · 10 个治理工具\n" +
+          "**安装**：`opencode plugin nq.fleet`（npm v0.2.0 已上线）",
       },
     },
     {
@@ -105,7 +105,7 @@ const CARD = {
       elements: [
         {
           tag: "plain_text",
-          content: "nq.fleet v0.1.0 · MIT 开源 · pstack 独立移植，非 Cursor 官方",
+          content: "nq.fleet v0.2.0 · MIT 开源 · pstack 独立移植，非 Cursor 官方。判官是关键词匹配，不是语义；运行时目前只强制判官 edit: deny，其余边界在收窄中。",
         },
       ],
     },

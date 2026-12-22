@@ -752,3 +752,17 @@ test("config preserves a string external_directory shorthand as the catch-all", 
   assert.equal(ed["~/**"], "allow", "home footprint still granted");
 });
 
+test("vision gate: an image-bearing look_at is redirected to multimodal-looker", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { file_path: "/tmp/shot.png", goal: "describe" } };
+  await assert.rejects(
+    () => hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s1" }, out),
+    /fleet-vision-gate/,
+    "an image look_at must be redirected to a vision agent",
+  );
+  const ok = { args: { file_path: "/tmp/notes.txt", goal: "read" } };
+  await hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s2" }, ok);
+});
+
