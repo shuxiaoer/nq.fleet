@@ -134,6 +134,10 @@ node scripts/install-plugin.mjs --global   # 所有项目 (~/.config/opencode/op
 
 每个命令的附件和类型（skill/playbook/plugin）索引在 [`commands/README.md`](./commands/README.md)。
 
+## HarmonyOS / ArkTS 能力
+
+检测到 HarmonyOS 工程（根目录 `build-profile.json5` 含 `app` 段）时，插件自动注入官方 ArkTS 规则包、随包附带的 7 个 `deveco-*`/`hmos-*` skill、`deveco-mcp` 与 `harmonyos_developer_knowledge` 两个 MCP，以及说明如何编写与验证 `.ets` 的系统提示块。普通仓库不注入；用户自己的 MCP 配置始终优先。细节见 [`fleet/docs/harmonyos-capability.md`](./fleet/docs/harmonyos-capability.md)。
+
 ## 模型角色
 
 opencode 的 `task` 工具不支持调用时指定模型，所以 pstack 的每角色映射变成每角色一个 agent。`/setup-pstack` 写 `pstack-models.json`；插件启动时读取并注册 agent。
