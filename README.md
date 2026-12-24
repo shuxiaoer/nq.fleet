@@ -139,6 +139,10 @@ Loading the plugin gives you, with no other setup:
 
 Every command, what it attaches, and whether it is a skill, playbook, or plugin command is indexed in [`commands/README.md`](./commands/README.md).
 
+## HarmonyOS & ArkTS capability
+
+Opening a HarmonyOS project (detected by an `app`-declaring `build-profile.json5`) automatically wires the official ArkTS rule pack, the bundled `deveco-*`/`hmos-*` skills, the `deveco-mcp` and `harmonyos_developer_knowledge` servers, and a system-prompt block that says how to write and verify `.ets`. A general repo receives nothing, and a user's own MCP entry always wins. Details in [`fleet/docs/harmonyos-capability.md`](./fleet/docs/harmonyos-capability.md).
+
 ## Model Roles
 
 opencode's `task` tool has no per-call model, so pstack's per-role mapping becomes one agent per role. `/setup-pstack` writes `pstack-models.json`; the plugin reads it at startup and registers agents from it.

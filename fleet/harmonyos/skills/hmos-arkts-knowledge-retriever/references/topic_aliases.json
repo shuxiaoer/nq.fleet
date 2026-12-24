@@ -1,0 +1,339 @@
+{
+  "enum": [
+    "enumeration",
+    "enumerations",
+    "const enum",
+    "enum value",
+    "enum member",
+    "枚举"
+  ],
+  "class": [
+    "classes",
+    "constructor",
+    "inheritance",
+    "property",
+    "properties",
+    "method",
+    "methods",
+    "类的定义",
+    "定义类",
+    "构造函数",
+    "继承",
+    "字段",
+    "方法",
+    "属性",
+    "实例属性",
+    "静态属性"
+  ],
+  "interface": [
+    "interfaces",
+    "structural typing",
+    "接口"
+  ],
+  "generic": [
+    "generics",
+    "type parameter",
+    "generic constraint",
+    "泛型",
+    "泛型约束",
+    "类型参数"
+  ],
+  "type-casting": [
+    "cast",
+    "type cast",
+    "assertion",
+    "narrowing",
+    "类型转换",
+    "类型断言",
+    "类型守卫",
+    "非空断言",
+    "可空类型",
+    "空安全",
+    "类型别名",
+    "联合类型"
+  ],
+  "function": [
+    "functions",
+    "rest parameter",
+    "arrow function",
+    "callback",
+    "函数",
+    "箭头函数",
+    "匿名函数",
+    "函数参数",
+    "返回值"
+  ],
+  "collection": [
+    "array",
+    "set",
+    "map",
+    "collection types",
+    "container",
+    "集合",
+    "数组",
+    "集合类型",
+    "数组字面量"
+  ],
+  "string": [
+    "strings",
+    "template string",
+    "字符串",
+    "模板字符串",
+    "字符串拼接"
+  ],
+  "error-handling": [
+    "throw",
+    "try catch",
+    "error",
+    "exception",
+    "错误处理",
+    "异常处理",
+    "抛出异常",
+    "错误码"
+  ],
+  "json": [
+    "json parse",
+    "json stringify"
+  ],
+  "xml": [
+    "xml parsing",
+    "xml generation",
+    "xml conversion"
+  ],
+  "buffer": [
+    "arraybuffer",
+    "fastbuffer",
+    "uint8array"
+  ],
+  "collections": [
+    "@arkts.collections",
+    "array",
+    "map",
+    "set",
+    "typedarray",
+    "bitvector"
+  ],
+  "taskpool": [
+    "@concurrent",
+    "task pool",
+    "taskgroup",
+    "task group",
+    "任务池",
+    "taskpool调度"
+  ],
+  "worker": [
+    "workers",
+    "mainthread",
+    "main thread",
+    "postmessage",
+    "worker线程",
+    "工作线程"
+  ],
+  "api-reference": [
+    "@kit.arkts",
+    "@ohos",
+    "导入模块",
+    "参数",
+    "返回值",
+    "错误码",
+    "系统能力"
+  ],
+  "sendable": [
+    "@sendable",
+    "sendable object",
+    "sendable class",
+    "可共享对象",
+    "共享对象"
+  ],
+  "runtime": [
+    "dynamic import",
+    "lazy import",
+    "module side effects",
+    "native module"
+  ],
+  "toolchain": [
+    "es2abc",
+    "abc",
+    "bytecode",
+    "obfuscation",
+    "arkoptions"
+  ],
+  "migration": [
+    "typescript to arkts",
+    "swift to arkts",
+    "java to arkts"
+  ],
+  "validation": [
+    "snippet",
+    "compile",
+    "syntax check",
+    "verify"
+  ],
+  "debugging": [
+    "debug",
+    "diagnostic",
+    "diagnostics",
+    "error message"
+  ],
+  "linter": [
+    "lint",
+    "linter-cli",
+    "lightweight lint",
+    "lightweight linter",
+    "轻量 lint",
+    "轻量 linter",
+    "轻量lint工具",
+    "轻量 linter 工具",
+    "rule",
+    "rules",
+    "constraint",
+    "constraints",
+    "限制",
+    "约束",
+    "规则",
+    "静态检查",
+    "语法检查"
+  ],
+  "var": [
+    "let instead of var",
+    "arkts-no-var",
+    "禁止 var",
+    "不能用 var",
+    "var 声明"
+  ],
+  "destructuring": [
+    "destructuring declaration",
+    "destructuring",
+    "arkts-no-destruct-decls",
+    "解构",
+    "解构声明",
+    "解构赋值"
+  ],
+  "object-literal": [
+    "object literal",
+    "arkts-no-untyped-obj-literals",
+    "arkts-no-obj-literals-as-types",
+    "对象字面量",
+    "无上下文对象字面量"
+  ],
+  "sendable-rule": [
+    "sendable constraint",
+    "sendable rule",
+    "共享约束",
+    "并发约束",
+    "sendable 字段"
+  ],
+  "typeof": [
+    "type query",
+    "typeof expression",
+    "arkts-no-type-query",
+    "typeof"
+  ],
+  "delete": [
+    "arkts-no-delete",
+    "delete operator",
+    "delete 表达式",
+    "delete 操作符"
+  ],
+  "in-operator": [
+    "arkts-no-in",
+    "for in",
+    "for..in",
+    "for-in",
+    "in operator",
+    "in 表达式"
+  ],
+  "lightweight-linter-cli": [
+    "linter-cli",
+    "lightweight lint",
+    "lightweight linter",
+    "single-file lint",
+    "轻量 lint",
+    "轻量 linter",
+    "轻量lint工具",
+    "轻量检查工具"
+  ],
+  "module-system": [
+    "module system",
+    "模块",
+    "模块系统",
+    "导入",
+    "导出",
+    "静态导入",
+    "动态导入"
+  ],
+  "basics": [
+    "basic syntax",
+    "variable",
+    "constant",
+    "identifier",
+    "comment",
+    "scope",
+    "基础语法",
+    "基础知识",
+    "变量",
+    "常量",
+    "标识符",
+    "注释",
+    "分号",
+    "类型推断",
+    "作用域"
+  ],
+  "operators": [
+    "operator",
+    "bitwise",
+    "bitwise operation",
+    "assignment operator",
+    "comparison operator",
+    "logical operator",
+    "运算符",
+    "操作符",
+    "基本运算符",
+    "高级运算符",
+    "位运算",
+    "赋值运算符",
+    "比较运算符",
+    "逻辑运算符"
+  ],
+  "control-statements": [
+    "control flow",
+    "loop",
+    "branch",
+    "控制语句",
+    "控制流",
+    "循环",
+    "分支语句",
+    "跳转语句",
+    "break",
+    "continue"
+  ],
+  "annotations": [
+    "annotation",
+    "decorator",
+    "装饰器",
+    "注解",
+    "标注"
+  ],
+  "async-concurrency": [
+    "async",
+    "concurrency",
+    "promise",
+    "async await",
+    "异步",
+    "并发",
+    "异步编程",
+    "单线程并发"
+  ],
+  "types": [
+    "type system",
+    "data type",
+    "union type",
+    "type alias",
+    "literal type",
+    "类型系统",
+    "数据类型",
+    "number",
+    "boolean",
+    "字面量类型"
+  ]
+}
