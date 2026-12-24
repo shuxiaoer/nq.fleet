@@ -15,6 +15,7 @@ import { createTools } from "./tools.js";
 import { createFleetTools } from "../fleet/tools.js";
 import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE, PSTACK_AMBITION_BLOCK, NO_IDLE_WAIT_BLOCK } from "../fleet/agents.js";
 import { FLEET_ROLE_METADATA, routeFleetRole, OMO_CATEGORY_NAMES } from "../fleet/metadata.js";
+import { detectHarmonyContext, applyHarmonyConfig, harmonyBlock } from "../fleet/harmonyos.js";
 import { recoverQueue } from "../fleet/recover.js";
 import { buildFleetSkillsCommands, fleetSkillsPath } from "./fleetSkills.js";
 
@@ -112,6 +113,7 @@ export async function createPlugin(input, options = {}) {
   });
   const fleetTools = createFleetTools({ directory: input.directory });
   const fleetAgents = buildFleetAgents(root);
+  const harmony = detectHarmonyContext(input.directory);
   const allTools = { ...tools, ...fleetTools };
   const stickyInjection = options.stickyInjection === "brief" ? "brief" : "full";
   const potetoAgentNames = new Set(["poteto-agent", ...Object.keys(agents).filter((n) => n.startsWith("pstack-")), ...Object.keys(fleetAgents).filter((n) => n.startsWith("fleet-"))]);
@@ -161,6 +163,8 @@ export async function createPlugin(input, options = {}) {
             : {};
       for (const pattern of footprint) ed[pattern] = "allow";
       cfg.permission.external_directory = ed;
+
+      applyHarmonyConfig(cfg, root, harmony);
     },
 
     "command.execute.before": async (hookInput, output) => {
@@ -212,6 +216,8 @@ export async function createPlugin(input, options = {}) {
     "experimental.chat.system.transform": async (hookInput, output) => {
       const sessionID = hookInput.sessionID;
       output.system.push(fleetBlock());
+      const harmonyPrompt = harmonyBlock(harmony, root);
+      if (harmonyPrompt) output.system.push(harmonyPrompt);
       if (!sessionID || !store.sticky(sessionID)) return;
       output.system.push(stickyBlock(root, manifest, stickyInjection));
     },

@@ -36,8 +36,9 @@ export const FLEET_ROLE_METADATA = {
     triggers: [
       { domain: "前端设计", trigger: "UI/UX、视觉设计、前端组件、界面怎么设计、交互设计" },
       { domain: "用户体验", trigger: "用户体验、交互流程、页面布局、视觉风格" },
+      { domain: "鸿蒙 UI", trigger: "鸿蒙界面、ArkUI 视觉、鸿蒙 UX 设计、HarmonyOS 界面" },
     ],
-    useWhen: ["UI 设计", "前端组件", "视觉设计", "交互设计", "用户体验"],
+    useWhen: ["UI 设计", "前端组件", "视觉设计", "交互设计", "用户体验", "鸿蒙 UI 设计"],
     avoidWhen: ["后端逻辑", "架构设计", "纯算法"],
   },
   "fleet-zhuomuniao": {
@@ -62,8 +63,9 @@ export const FLEET_ROLE_METADATA = {
       { domain: "多终端提交", trigger: "多终端并行开发、跨终端文件归属、脏文件处理、并行终端提交、其他终端的文件" },
       { domain: "接手交付", trigger: "其他 agent 编码完成后接手 commit+PR、poteto-agent 完成后接手、Fleet 角色交付" },
       { domain: "自主 PR", trigger: "验收标准满足自动开 PR、编码完成自动开 PR、自审通过自动开 PR、会话空闲自动开 PR" },
+      { domain: "鸿蒙/ArkTS 交付", trigger: "鸿蒙、HarmonyOS、ArkTS、.ets 编码实现、修鸿蒙 bug、deveco 工程交付" },
     ],
-    useWhen: ["任何涉及代码的任务", "功能开发完成", "编码完成", "开 PR", "git commit", "提交代码", "多终端并行开发后的提交", "跨终端文件归属", "脏文件清理提交", "接手其他 agent 的交付", "验收标准满足自动开 PR", "编码完成自动开 PR"],
+    useWhen: ["任何涉及代码的任务", "功能开发完成", "编码完成", "开 PR", "git commit", "提交代码", "多终端并行开发后的提交", "跨终端文件归属", "脏文件清理提交", "接手其他 agent 的交付", "验收标准满足自动开 PR", "编码完成自动开 PR", "鸿蒙 ArkTS 编码"],
     avoidWhen: ["纯架构设计（无代码）", "纯技术选型（无代码）", "合并 PR（人类决策）"],
   },
   "fleet-moke": {
@@ -80,12 +82,13 @@ export const FLEET_ROLE_METADATA = {
   "fleet-huashi": {
     category: "visual-engineering",
     cost: "EXPENSIVE",
-    keyTrigger: "React/组件/前端开发/页面实现 → fleet-huashi",
+    keyTrigger: "React/组件/前端开发/页面实现/ArkUI → fleet-huashi",
     triggers: [
       { domain: "React 开发", trigger: "React 组件、前端开发、UI 实现、页面开发" },
       { domain: "前端编码", trigger: "写前端、写页面、组件实现、样式编码" },
+      { domain: "ArkUI 页面", trigger: "ArkUI、鸿蒙页面、@Component/struct、ArkTS 页面实现、.ets 组件" },
     ],
-    useWhen: ["React 组件", "前端开发", "UI 实现", "页面编码"],
+    useWhen: ["React 组件", "前端开发", "UI 实现", "页面编码", "ArkUI 页面"],
     avoidWhen: ["后端逻辑", "架构设计"],
   },
   "fleet-suanpan": {
@@ -147,10 +150,10 @@ const FLEET_ROLE_ROUTES = [
   ["zhuomuniao", /仓库治理|技术债|代码规范|lint|repo health|历史搜索|git history/i],
   ["maotouying", /代码审查|审查|审计|风险|隐患|质量评估|insight|\breview\b|\baudit\b/i],
   ["ningque", /架构|技术选型|耦合|解耦|拆分|模块边界|三系统|decoupl|architect/i],
-  ["huashi", /\b(react|vue|tsx|css|tailwind|frontend|front-end)\b|前端编码|组件实现|前端|组件/i],
+  ["huashi", /\b(react|vue|tsx|css|tailwind|frontend|front-end|arkui)\b|前端编码|组件实现|前端|组件|ArkUI/i],
   ["tingtingyuli", /\b(ui|ux|design)\b|视觉|交互|界面|设计|页面|原型/i],
   ["xiaomantou", /小功能|快速交付|mvp|端到端|全栈小/i],
-  ["luban", /编码|实现|修复|重构|交付|提交|写代码|开发|功能|bug|feature|implement|fix|refactor|deliver|commit|function|脚本|函数|代码|\bpr\b|\bcod(e|ing)\b|\bbuild\b/i],
+  ["luban", /编码|实现|修复|重构|交付|提交|写代码|开发|功能|bug|feature|implement|fix|refactor|deliver|commit|function|脚本|函数|代码|\bpr\b|\bcod(e|ing)\b|\bbuild\b|arkts|harmonyos|鸿蒙|\.ets\b/i],
 ];
 
 // Prompt-text matcher. The category string (when present) is appended to the
