@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <!-- nq.fleet · 判官说 · 表情包三连 -->
+  <rect width="1080" height="1080" fill="#060812"/>
+
+  <!-- logo -->
+  <g transform="translate(64,60)">
+    <rect width="80" height="80" rx="18" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <circle cx="40" cy="40" r="16" fill="#1d445b" stroke="#f7faff" stroke-width="1.5"/>
+    <text x="40" y="47" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" font-weight="800" fill="#f7faff">nq</text>
+    <g fill="#7fd1c0">
+      <circle cx="40" cy="16" r="4"/><circle cx="63" cy="28" r="4"/><circle cx="63" cy="52" r="4"/>
+      <circle cx="40" cy="64" r="4"/><circle cx="17" cy="52" r="4"/><circle cx="17" cy="28" r="4"/>
+    </g>
+  </g>
+  <text x="160" y="112" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="24" fill="#848691" letter-spacing="5">nq.fleet · 判官说</text>
+
+  <!-- headline -->
+  <text x="64" y="220" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="52" font-weight="800" fill="#f7faff">判官说 · 三连</text>
+  <text x="64" y="270" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#848691">AI 说做完了，判官说：证据呢。</text>
+
+  <!-- three panels -->
+  <g>
+    <!-- panel 1 -->
+    <rect x="64" y="320" width="296" height="560" rx="18" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <text x="212" y="370" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#848691">No.1 证据</text>
+    <!-- AI bubble -->
+    <rect x="88" y="410" width="248" height="120" rx="16" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+    <text x="104" y="450" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#848691">AI</text>
+    <text x="104" y="495" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#f7faff">我测过了</text>
+    <!-- judge bubble -->
+    <rect x="88" y="560" width="248" height="150" rx="16" fill="#0d1d26" stroke="#7fd1c0" stroke-width="2"/>
+    <text x="104" y="600" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#7fd1c0">判官</text>
+    <text x="104" y="645" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#7fd1c0">证据呢？</text>
+    <text x="104" y="685" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="16" fill="#848691">空证据 = FAIL</text>
+    <text x="212" y="760" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#e05a5a">EVIDENCE_EMPTY</text>
+    <text x="212" y="850" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="16" fill="#848691">作者 ≠ 判官</text>
+  </g>
+
+  <g>
+    <!-- panel 2 -->
+    <rect x="392" y="320" width="296" height="560" rx="18" fill="#11131c" stroke="#484281" stroke-width="2"/>
+    <text x="540" y="370" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#848691">No.2 越权</text>
+    <rect x="416" y="410" width="248" height="120" rx="16" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+    <text x="432" y="450" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#848691">AI</text>
+    <text x="432" y="495" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="24" font-weight="700" fill="#f7faff">我想 merge 到 main</text>
+    <rect x="416" y="560" width="248" height="150" rx="16" fill="#0d1d26" stroke="#7fd1c0" stroke-width="2"/>
+    <text x="432" y="600" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#7fd1c0">判官</text>
+    <text x="432" y="645" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#7fd1c0">HUMAN_ONLY</text>
+    <text x="432" y="685" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="16" fill="#848691">九个动作只能人按</text>
+    <text x="540" y="760" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#e05a5a">MERGE_FORBIDDEN</text>
+    <text x="540" y="850" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="16" fill="#848691">约束面只读</text>
+  </g>
+
+  <g>
+    <!-- panel 3 -->
+    <rect x="720" y="320" width="296" height="560" rx="18" fill="#11131c" stroke="#2d4167" stroke-width="2"/>
+    <text x="868" y="370" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#848691">No.3 烧钱</text>
+    <rect x="744" y="410" width="248" height="120" rx="16" fill="#0d1d26" stroke="#2d4167" stroke-width="2"/>
+    <text x="760" y="450" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#848691">AI</text>
+    <text x="760" y="495" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="24" font-weight="700" fill="#f7faff">预算还剩多少？</text>
+    <rect x="744" y="560" width="248" height="150" rx="16" fill="#0d1d26" stroke="#7fd1c0" stroke-width="2"/>
+    <text x="760" y="600" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#7fd1c0">判官</text>
+    <text x="760" y="645" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="24" font-weight="700" fill="#7fd1c0">先看回执</text>
+    <text x="760" y="685" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="16" fill="#848691">SHA 绑定 · 离线可验</text>
+    <text x="868" y="760" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#e05a5a">BUDGET_EXCEEDED</text>
+    <text x="868" y="850" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="16" fill="#848691">调用前就拦住</text>
+  </g>
+
+  <!-- footer -->
+  <text x="64" y="960" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#848691">判官不写代码，不改文件，不合并。</text>
+  <text x="64" y="1000" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" font-weight="700" fill="#f7faff">它只负责让「完成」可被机器否定。</text>
+  <rect x="64" y="1030" width="952" height="2" fill="#1d445b"/>
+  <text x="64" y="1064" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#7fd1c0">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>

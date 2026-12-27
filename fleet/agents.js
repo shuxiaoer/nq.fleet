@@ -105,6 +105,15 @@ const ROLE_SKILLS = {
     ambition:
       "Altitude：不只验证这个主张——验证产出本身；不只判 PASS——保证证据可复现。\nDepth：用判官硬方法（SHA 绑定、回执、输入摘要、作者≠判官），不是自评。",
   },
+  yanzhe: {
+    primary: ["ulw-plan", "probe", "evaluate"],
+    context: "视觉分析用 probe 建立视觉基准、evaluate 做多方案对比；ulw-plan 用于探索优先的分析路径。\n\nplaybook 选择：feature 用于实现分析目标；visual-parity 用于跨实现一致性；prototype 用于视觉验证（throwaway）。",
+    ambition:
+      "Altitude：不只看这一张图——设计一套可复用的视觉判定标准；不只描述看到了什么——建立可量化的对比基线。\nDepth：用视觉分析硬工具（探针、像素级一致性、对比度/构图/信息层级判定），不是感觉。",
+    deai:
+      "1. 说人话：给可读的观察（是什么、为什么、下一步做什么），不写术语堆。\n" +
+      "2. 具体：给坐标、给颜色、给文件、给证据；不给“强大的视觉理解”这类空形容词。",
+  },
 };
 
 // Ambition framework (Felix Rieseberg, Anthropic engineering lead, "How to be
@@ -124,8 +133,7 @@ Fleet 角色用 AI 不只完成任务，要按三种野心工作（Speed 已成�
 每种野心回答一个不同的问题，按 Altitude → Depth → Range 的顺序自检——
 目标错了，方法和组队都无意义。
 
-**加载完整框架**：\`skill(name="ambition")\` 获取野心框架 skill（含 pstack 映射和检查清单）。
-下面的 prompt 是速查版，运行时先加载 ambition skill 再执行。
+下面的速查版已完整内联；用它执行即可，不需要再加载 ambition skill。
 
 ### Altitude（高度）—— 目标之上的目标
 - 它回答的问题：**目标本身对不对？**
@@ -427,12 +435,11 @@ export function buildFleetRolePrompt(role, root) {
     "## pstack 使用方法",
     "",
     "1. **第一个动作**：`skill(name=\"poteto-mode\")` 加载 poteto-mode skill。",
-    "2. `skill(name=\"ambition\")` 加载野心框架 skill（Altitude/Depth/Range 透镜）。",
-    "3. 用野心透镜分析任务：Altitude（目标对不对）、Depth（方法对不对）、Range（组队对不对）。",
-    "4. 根据任务类型匹配 playbook，打开 `skills/poteto-mode/playbooks/<title>.md` 读步骤。",
-    "5. 复制步骤到 todowrite，按步骤执行。执行时用野心原则指导（Altitude→build the lever, Depth→expert tools + external judge, Range→request crew）。",
-    "6. 执行时遵守 worker.md 规则 + 本角色决策权边界。",
-    "7. 完成后用 unslop 清理回复，在真实 surface 验证。",
+    "2. 用内联的野心框架（Altitude/Depth/Range）分析任务：目标对不对、方法对不对、组队对不对。",
+    "3. 根据任务类型匹配 playbook，打开 `skills/poteto-mode/playbooks/<title>.md` 读步骤。",
+    "4. 复制步骤到 todowrite，按步骤执行。执行时用野心原则指导（Altitude→build the lever, Depth→expert tools + external judge, Range→request crew）。",
+    "5. 执行时遵守 worker.md 规则 + 本角色决策权边界。",
+    "6. 完成后用 unslop 清理回复，在真实 surface 验证。",
     "",
     "注意：poteto-mode 的 Subagents 节不适用于你——你不能派发子 agent，需要组队时在输出中请求，由编排器派发。",
     "",
@@ -470,7 +477,7 @@ export function buildFleetAgents(root, fleetYamlPath) {
 
   for (const role of fleet.roles) {
     const agentName = `fleet-${role.id}`;
-    const model = role.model || "H/Pangu_505B_ultra";
+    const model = role.model || "cannbot/Pangu_505B_ultra";
     const prompt = buildFleetRolePrompt(role, root);
 
     agents[agentName] = {

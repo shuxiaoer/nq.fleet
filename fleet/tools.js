@@ -1,14 +1,16 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { homedir } from "node:os";
 import { loadFleet, validateFleet, standingCount, judgeCount, FleetError } from "./registry.js";
 import { loadRun, checkComplete, writeCheckpoint, loadCheckpoint, resumeRun } from "./ledger.js";
 import { listTasks, setStatus, summaryRows } from "./queue.js";
 import { loadWaves, checkWaveGates, nextReadyWave, detectCycle } from "./waves.js";
 import { precheckWave } from "./deps.js";
-import { BudgetLedger } from "./budget.js";
+import { BudgetLedger, verificationSummary } from "./budget.js";
+import { collectNeedsYou, renderNeedsYou } from "./needs_you.js";
 import { evaluate } from "./demand.js";
+import { collectOpenPrs } from "./pr-source.js";
 import { buildReport, renderMarkdown } from "./report.js";
 import { defaultFleetYaml } from "./paths.js";
 import { JudgeRequest, judge } from "./judge.js";
@@ -25,6 +27,24 @@ function fmtTokens(value) {
 
 export function createFleetTools({ directory, deps }) {
   return {
+    fleet_progress: {
+      description:
+        "Fleet dispatch panorama: how many fleet agents are running right now (recent heartbeat), overnight queue status, dispatched per role (fleet vs omo), and recent dispatch trail. Read-only — answers 'what is running / dispatched / finished?'.",
+      args: {},
+      async execute() {
+        try {
+          const fr = join(directory ?? process.cwd(), ".fleet");
+          const sd = join(deps?.stateDir ?? join(homedir(), ".local", "state", "nq.fleet"));
+          const { panorama, renderPanorama } = await import("./panorama.js");
+          const { report } = await import("./progress.js");
+          const p = panorama({ stateDir: sd, fleetRoot: fr });
+          const live = report({ fleetRoot: fr, stateDir: sd });
+          return `${renderPanorama(p)}\n\n${live}`;
+        } catch (error) {
+          return `fleet progress error: ${String(error?.message ?? error)}`;
+        }
+      },
+    },
     fleet_registry: {
       description:
         "Load and validate the AI alien fleet registry. Returns role table, standing/judge counts, and validation errors.",
@@ -119,7 +139,7 @@ export function createFleetTools({ directory, deps }) {
           `cost model: ${ledger.costModel || "usd"} (usd_per_token=${ledger.costUsdPerToken ?? 0})`,
           `fleet spend: $${fleetUsd.toFixed(2)} / $${ledger.fleetDailyUsd.toFixed(2)}`,
           `fleet tokens: ${fmtTokens(fleetTokens)} / ${fmtTokens(ledger.fleetDailyTokens)}`,
-          `verification: $${verificationUsd.toFixed(2)} (${(share * 100).toFixed(0)}%), tokens ${fmtTokens(verificationTokens)} (${(tokenShare * 100).toFixed(0)}%), target >=${(ledger.verificationShareMin * 100 || 20)}%`,
+          `verification: ${verificationSummary(ledger.costModel, { usd: verificationUsd, shareUsd: share, tokensLabel: fmtTokens(verificationTokens), shareTokens: tokenShare, target: ledger.verificationShareMin })}`,
           `agents: ${agents || "none"}`,
         ].join("\n");
       },
@@ -130,29 +150,49 @@ export function createFleetTools({ directory, deps }) {
         "Evaluate the demand-side gate: writer_allowed, backlog, and stale auto/* PRs.",
       args: {},
       async execute() {
-        let prs;
-        try {
-          const out = execFileSync(
-            "gh",
-            ["pr", "list", "--state", "open", "--limit", "100", "--json", "number,title,headRefName,createdAt"],
-            { encoding: "utf8", timeout: 30000 },
-          );
-          prs = JSON.parse(out);
-        } catch (error) {
-          return `demand status: UNKNOWN (${error.message})`;
+        const collected = deps?.collectPrs
+          ? await deps.collectPrs()
+          : await collectOpenPrs({ cwd: directory || process.cwd() });
+        if (!collected.ok) {
+          return `demand status: UNKNOWN (${collected.reason})`;
         }
         const now = Date.now() / 1000;
-        const enriched = prs.map((pr) => ({
+        const enriched = collected.prs.map((pr) => ({
           branch: pr.headRefName || "",
-          age_hours: (now - new Date(pr.createdAt).getTime() / 1000) / 3600,
+          repo: pr.repo || "",
+          age_hours: (now - Date.parse(pr.createdAt) / 1000) / 3600,
         }));
         const result = evaluate(enriched);
-        return [
+        const lines = [
           `writer_allowed: ${result.writer_allowed}`,
           `reason: ${result.reason_code}`,
-          `backlog: ${result.backlog} auto/* PRs (max ${result.maxAutoPrs})`,
-          `stale: ${result.stale.length} PRs (>${result.staleHours}h)`,
-        ].join("\n");
+          `backlog: ${result.backlog} auto/* PRs (max ${result.max_auto_prs})`,
+          `stale: ${result.stale.length} PRs (>${result.stale_hours}h)`,
+          `repos: ${collected.sources.join(", ")}`,
+        ];
+        if (collected.notes && collected.notes.length) {
+          lines.push(`notes: ${collected.notes.join("; ")}`);
+        }
+        return lines.join("\n");
+      },
+    },
+
+    fleet_needs_you: {
+      description:
+        "One prioritised list of everything awaiting a human decision: verdict-blocked runs, incomplete runs, PR backlog over the demand cap, stale auto PRs, failed overnight tasks, and degraded agents.",
+      args: {},
+      async execute() {
+        const collected = deps?.collectPrs
+          ? await deps.collectPrs()
+          : await collectOpenPrs({ cwd: directory || process.cwd() });
+        const prs = collected.ok
+          ? collected.prs.map((pr) => ({
+              branch: pr.headRefName || "",
+              repo: pr.repo || "",
+              age_hours: (Date.now() / 1000 - Date.parse(pr.createdAt) / 1000) / 3600,
+            }))
+          : null;
+        return renderNeedsYou(collectNeedsYou(directory, { prs }));
       },
     },
 

@@ -15,8 +15,13 @@ import { createTools } from "./tools.js";
 import { createFleetTools } from "../fleet/tools.js";
 import { buildFleetAgents, buildDecisionRightsSection, PSTACK_DELEGATE_ROLE, PSTACK_AMBITION_BLOCK, NO_IDLE_WAIT_BLOCK } from "../fleet/agents.js";
 import { FLEET_ROLE_METADATA, routeFleetRole, OMO_CATEGORY_NAMES } from "../fleet/metadata.js";
+import { detectHarmonyContext, applyHarmonyConfig, harmonyBlock } from "../fleet/harmonyos.js";
 import { recoverQueue } from "../fleet/recover.js";
 import { buildFleetSkillsCommands, fleetSkillsPath } from "./fleetSkills.js";
+import { BudgetLedger } from "../fleet/budget.js";
+import { defaultFleetYaml } from "../fleet/paths.js";
+import { loadFleet } from "../fleet/registry.js";
+import { assistantTotals, spendDeltas, fleetRecords, budgetKey, isVerificationAgent } from "./spend.js";
 
 function skillBody(root, relPath) {
   return splitFrontmatter(readFileSync(join(root, relPath), "utf8")).body.trim();
@@ -26,6 +31,11 @@ function skillBody(root, relPath) {
 // different call between) is treated as a spin and blocked. 3 tolerates a
 // legitimate retry (e.g. a transient gh failure), then stops the loop.
 const SPIN_LIMIT = 3;
+// Hard per-session budget on multimodal-looker dispatches. The vision gate
+// redirects every image-bearing look_at to a vision agent; a session iterating
+// over dozens of rendered images (a deck review) would otherwise fan out one
+// vision child per image. 8 covers a batched review; the 9th is blocked.
+const VISION_LIMIT = 8;
 
 function stickyBlock(root, manifest, mode) {
   const header = [
@@ -107,6 +117,7 @@ export async function createPlugin(input, options = {}) {
   });
   const fleetTools = createFleetTools({ directory: input.directory });
   const fleetAgents = buildFleetAgents(root);
+  const harmony = detectHarmonyContext(input.directory);
   const allTools = { ...tools, ...fleetTools };
   const stickyInjection = options.stickyInjection === "brief" ? "brief" : "full";
   const potetoAgentNames = new Set(["poteto-agent", ...Object.keys(agents).filter((n) => n.startsWith("pstack-")), ...Object.keys(fleetAgents).filter((n) => n.startsWith("fleet-"))]);
@@ -156,6 +167,8 @@ export async function createPlugin(input, options = {}) {
             : {};
       for (const pattern of footprint) ed[pattern] = "allow";
       cfg.permission.external_directory = ed;
+
+      applyHarmonyConfig(cfg, root, harmony);
     },
 
     "command.execute.before": async (hookInput, output) => {
@@ -207,6 +220,8 @@ export async function createPlugin(input, options = {}) {
     "experimental.chat.system.transform": async (hookInput, output) => {
       const sessionID = hookInput.sessionID;
       output.system.push(fleetBlock());
+      const harmonyPrompt = harmonyBlock(harmony, root);
+      if (harmonyPrompt) output.system.push(harmonyPrompt);
       if (!sessionID || !store.sticky(sessionID)) return;
       output.system.push(stickyBlock(root, manifest, stickyInjection));
     },
@@ -254,6 +269,22 @@ export async function createPlugin(input, options = {}) {
         }
       } else if (sid) {
         store.clearSpin(sid);
+      }
+      // Vision gate: the main model is text-only, so an image-bearing look_at must
+      // be redirected to a vision agent instead of failing on the parent model.
+      if (hookInput.tool === "look_at") {
+        const a = output.args ?? {};
+        const isImage = (p) => typeof p === "string" && /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(p);
+        const hasImage =
+          Boolean(a.image_data || (Array.isArray(a.image_data_list) && a.image_data_list.length)) ||
+          isImage(a.file_path) ||
+          (Array.isArray(a.file_paths) && a.file_paths.some(isImage));
+        if (hasImage) {
+          throw new Error(
+            '[fleet-vision-gate] look_at carries image input but the main model is text-only. Do NOT dispatch one vision agent per image. Batch: collect every image path you need, then ONE task(subagent_type="multimodal-looker", prompt="analyze: <p1> <p2> ..."). Cap: 8 vision dispatches per session. For follow-ups on the same images, reuse the existing vision session with background_output(session_id=...) — that read is free.',
+          );
+        }
+        return;
       }
       if (hookInput.tool !== "task") return;
       const args = output.args ?? {};
@@ -320,6 +351,21 @@ export async function createPlugin(input, options = {}) {
           return;
         }
       }
+      // Vision dispatch cap: a multimodal-looker task is the cost-bearing call
+      // (the image look_at itself is already blocked above). Allow up to
+      // VISION_LIMIT per session, then block so a deck review cannot fan out one
+      // vision child per image. The model is told to batch instead.
+      if (name === "multimodal-looker") {
+        delete args.category;
+        const n = store.noteVision(sid);
+        if (n > VISION_LIMIT) {
+          throw new Error(
+            "[fleet-vision-gate] vision dispatch cap reached (8/session). No new multimodal-looker task. Batch remaining images into a dispatch you have not used yet, or reuse the existing vision session via background_output. Per-image fan-out is a cost defect.",
+          );
+        }
+        recordDispatch({ sessionID: sid, category, subagent_type: name, guardAction: "vision", promptPreview }, ledgerDir);
+        return;
+      }
       // Any other explicitly named agent (explore/librarian/momus/metis/custom) is
       // left to oh-my-openagent; only a call with NO agent is rewritten below.
       if (name) {
@@ -352,6 +398,32 @@ export async function createPlugin(input, options = {}) {
           await loop.tick(sessionID);
         } catch {
           // A failed tick must never break the session; the next idle retries.
+        }
+        // Fleet budget recorder: charge this session's new assistant spend to the day
+        // ledger (.fleet/budget/<day>.json) so fleet_budget stops reading zeros. The
+        // cumulative watermark per session makes repeated idle events idempotent.
+        try {
+          const dir = input.directory || process.cwd();
+          const resp = await input.client.session.messages({ path: { id: sessionID }, query: { directory: dir } });
+          const msgs = resp?.data ?? resp ?? [];
+          const totals = assistantTotals(msgs);
+          const delta = spendDeltas(totals, store.budgetWatermark(sessionID));
+          const records = fleetRecords(delta.records);
+          const kept = {};
+          for (const [agent, t] of Object.entries(totals)) if (agent.startsWith("fleet-")) kept[agent] = t;
+          if (records.length) {
+            const ledger = BudgetLedger.fromFleet(defaultFleetYaml(), join(dir, ".fleet", "budget"));
+            let fleet = null;
+            try { fleet = loadFleet(defaultFleetYaml()); } catch { /* fallback covers it */ }
+            for (const r of records) {
+              ledger.record(budgetKey(r.agent), r.usd, { actualTokens: r.tokens, verification: isVerificationAgent(r.agent, fleet) });
+            }
+            store.setBudgetWatermark(sessionID, kept);
+          } else if (Object.keys(kept).length) {
+            store.setBudgetWatermark(sessionID, kept); // adopt shrunk history
+          }
+        } catch {
+          // Budget recording must never break the session.
         }
         // Stall recovery: a queue task left "running" whose run died is
         // recovered by disk-check (deliverable on disk + acceptance pass) and

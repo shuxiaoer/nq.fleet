@@ -110,23 +110,6 @@ def l2_diagram(pr, detail):
         pr.get("number"), title, "\n".join(nodes), "\n".join(edges))
 
 
-_MERMAID_HEADER = re.compile(
-    r"(flowchart|graph|sequenceDiagram|stateDiagram-v2|erDiagram|gantt|mindmap|timeline)\b")
-
-
-def validate_mermaid(block):
-    """Mermaid 合法性（diagram 技能规则内联）：合法 header，label 无未加引号的括号字符。"""
-    errors = []
-    lines = block.split("\n")
-    if not _MERMAID_HEADER.match(lines[0] if lines else ""):
-        errors.append("invalid header")
-    for line in lines[1:]:
-        if re.search(r'\[[^\]"]*[\][(){}"][^\]"]*\]', line) or \
-           re.search(r'\{[^}"]*[(){}[\]][^}"]*\}', line):
-            errors.append("unquoted bracket char: " + line[:60])
-    return {"ok": len(errors) == 0, "errors": errors}
-
-
 # ---------------------------------------------------------------- 模块分组
 def module_groups(files):
     """按顶层目录分组：[{name, count}] 按 count 降序。"""

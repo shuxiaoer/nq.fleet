@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <!-- nq.fleet · JUDGE GATE SEQUENCE (for G6) -->
+  <rect width="1080" height="1350" fill="#0d1117"/>
+  <text x="80" y="100" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#848691" letter-spacing="5">nq.fleet · JUDGE GATE SEQUENCE</text>
+  <text x="80" y="196" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="54" font-weight="700" fill="#f7faff">判官四道闸 · 任一不过即 FAIL</text>
+
+  <!-- gate 1 -->
+  <rect x="80" y="250" width="920" height="180" rx="14" fill="#161b22"/>
+  <rect x="80" y="250" width="10" height="180" rx="5" fill="#4a6a8a"/>
+  <text x="124" y="308" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#7fa8c8">① 作者 ≠ 判官</text>
+  <text x="124" y="352" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#c8cadb">作者和判官是不是同一个身份</text>
+  <text x="124" y="398" font-family="Menlo, Consolas, monospace" font-size="20" fill="#3fb950">JUDGE_IS_AUTHOR</text>
+
+  <!-- gate 2 -->
+  <rect x="80" y="452" width="920" height="180" rx="14" fill="#161b22"/>
+  <rect x="80" y="452" width="10" height="180" rx="5" fill="#8957e5"/>
+  <text x="124" y="510" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#b98ef0">② 只认制品证据</text>
+  <text x="124" y="554" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#c8cadb">证据里有没有匹配验收标准的词</text>
+  <text x="124" y="600" font-family="Menlo, Consolas, monospace" font-size="20" fill="#3fb950">EVIDENCE_EMPTY</text>
+
+  <!-- gate 3 -->
+  <rect x="80" y="654" width="920" height="180" rx="14" fill="#161b22"/>
+  <rect x="80" y="654" width="10" height="180" rx="5" fill="#6a7a8a"/>
+  <text x="124" y="712" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#9aa8b8">③ fail-closed</text>
+  <text x="124" y="756" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#c8cadb">判官可用吗？输出看得懂吗</text>
+  <text x="124" y="802" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#3fb950">一律 FAIL</text>
+
+  <!-- gate 4 -->
+  <rect x="80" y="856" width="920" height="180" rx="14" fill="#161b22"/>
+  <rect x="80" y="856" width="10" height="180" rx="5" fill="#f85149"/>
+  <text x="124" y="914" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#ff8a80">④ 回执绑定</text>
+  <text x="124" y="958" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#c8cadb">回执绑的 commit 是不是当前版本</text>
+  <text x="124" y="1004" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#3fb950">SHA 不匹配 → 过期</text>
+
+  <!-- pass -->
+  <rect x="80" y="1058" width="920" height="180" rx="14" fill="#12241a"/>
+  <rect x="80" y="1058" width="10" height="180" rx="5" fill="#3fb950"/>
+  <text x="124" y="1116" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="26" font-weight="700" fill="#6fd98a">四道全过 → PASS</text>
+  <text x="124" y="1160" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="22" fill="#c8cadb">回执带 SHA，离线可验</text>
+  <text x="124" y="1206" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="20" fill="#3fb950">任一不过即 FAIL</text>
+
+  <text x="80" y="1300" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>

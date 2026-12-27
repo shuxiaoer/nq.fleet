@@ -7,6 +7,7 @@ import { createFleetTools } from "../fleet/tools.js";
 import { addTask, listTasks } from "../fleet/queue.js";
 import { addWave } from "../fleet/waves.js";
 import { newRun, writePlan } from "../fleet/ledger.js";
+import { collectNeedsYou, renderNeedsYou } from "../fleet/needs_you.js";
 
 function fleetDir() {
   return mkdtempSync(join(tmpdir(), "fleet-tools-"));
@@ -215,4 +216,98 @@ test("fleet_checkpoint: unknown action, missing run, and missing write fields", 
   assert.match(missingRun, /run not found: run-1/);
   const noWave = await tools.fleet_checkpoint.execute({ action: "write", run_id: "run-2", status: "done" });
   assert.match(noWave, /wave is required for write/);
+});
+
+// ── fleet_demand ──────────────────────────────────────────────────────────
+
+test("fleet_demand: merges workspace PRs, tags repos, and gates on auto/* backlog", async () => {
+  const dir = fleetDir();
+  const now = Date.now() / 1000;
+  const hour = 3600;
+  const collected = {
+    ok: true,
+    sources: ["nq.fleet", "ontonexus"],
+    notes: ["skipped: nexent (missing)"],
+    prs: [
+      { headRefName: "auto/a", repo: "nq.fleet", createdAt: new Date((now - hour) * 1000).toISOString() },
+      { headRefName: "auto/b", repo: "ontonexus", createdAt: new Date((now - hour) * 1000).toISOString() },
+      { headRefName: "auto/c", repo: "nq.fleet", createdAt: new Date((now - 80 * hour) * 1000).toISOString() },
+    ],
+  };
+  const tools = createFleetTools({ directory: dir, deps: { collectPrs: async () => collected } });
+  const out = await tools.fleet_demand.execute({});
+  assert.match(out, /writer_allowed: false/);
+  assert.match(out, /reason: BACKLOG_GATE/);
+  assert.match(out, /backlog: 3 auto\/\* PRs \(max 2\)/);
+  assert.match(out, /stale: 1 PRs \(>72h\)/);
+  assert.match(out, /repos: nq\.fleet, ontonexus/);
+  assert.match(out, /notes: skipped: nexent \(missing\)/);
+});
+
+test("fleet_demand: UNKNOWN carries the resolution reason when no source resolves", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({
+    directory: dir,
+    deps: { collectPrs: async () => ({ ok: false, reason: "no workspace.yaml found" }) },
+  });
+  const out = await tools.fleet_demand.execute({});
+  assert.match(out, /demand status: UNKNOWN \(no workspace\.yaml found\)/);
+});
+
+test("fleet_demand: an empty PR list from a live source is ALLOWED, not UNKNOWN", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({
+    directory: dir,
+    deps: { collectPrs: async () => ({ ok: true, sources: ["nq.fleet"], notes: [], prs: [] }) },
+  });
+  const out = await tools.fleet_demand.execute({});
+  assert.match(out, /writer_allowed: true/);
+  assert.match(out, /backlog: 0/);
+});
+
+// ── verificationSummary (profile-aware verification line) ──────────────────
+
+const { verificationSummary } = await import("../fleet/budget.js");
+
+test("verificationSummary: pangu-free names the token axis, usd inert", () => {
+  const line = verificationSummary("pangu-free", { usd: 0, shareUsd: 0, tokensLabel: "34348", shareTokens: 0.159, target: 0.2 });
+  assert.match(line, /tokens 34348 \(16%\)/);
+  assert.match(line, /usd axis inert/);
+});
+
+test("verificationSummary: usd names the dollar axis, token inert", () => {
+  const line = verificationSummary("usd", { usd: 1.4, shareUsd: 0.35, tokensLabel: "1.2B", shareTokens: 0.1, target: 0.2 });
+  assert.match(line, /\$1\.40 \(35%\)/);
+  assert.match(line, /token axis inert/);
+});
+
+test("verificationSummary: hybrid reports both axes", () => {
+  const line = verificationSummary("hybrid", { usd: 2.2, shareUsd: 0.4, tokensLabel: "530M", shareTokens: 0.159, target: 0.2 });
+  assert.match(line, /\$2\.20 \(40%\)/);
+  assert.match(line, /tokens 530M \(16%\)/);
+});
+
+// ── fleet_needs_you (prioritised awaiting-decision list) ───────────────────
+
+test("fleet_needs_you: a verdict-blocked run is surfaced and sorts first", () => {
+  const root = fleetDir();
+  const runDir = join(root, ".fleet", "runs", "run-xyz");
+  mkdirSync(runDir, { recursive: true });
+  writeFileSync(
+    join(runDir, "verdict.json"),
+    JSON.stringify({ verdict: "FAIL", reason_code: "EVIDENCE_EMPTY", findings: [{ severity: "blocker", title: "no receipt" }], author_id: "luban", judge_id: "panguan", commit_sha: "abc" }),
+  );
+  const items = collectNeedsYou(root);
+  const v = items.find((i) => i.source === "verdict");
+  assert.ok(v, "expected a verdict item");
+  assert.match(v.label, /run-xyz/);
+  assert.match(v.detail, /no receipt/);
+  assert.equal(items[0].source, "verdict");
+});
+
+test("fleet_needs_you: nothing pending renders the empty line", () => {
+  const root = fleetDir();
+  const items = collectNeedsYou(root, { queuePath: join(root, "no-such-queue.yaml") });
+  assert.equal(items.length, 0);
+  assert.match(renderNeedsYou(items), /nothing pending/);
 });

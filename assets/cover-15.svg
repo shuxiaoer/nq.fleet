@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <!--
+    nq.fleet signature cover — No.15 · workspace.yaml 配置指南
+    Cloned from cover-11.svg: same frame, same palette, same badge orbit.
+    Per-article slot: the center illustration becomes a workspace.yaml file card.
+  -->
+  <rect width="1080" height="1080" fill="#060812"/>
+
+  <!-- logo badge -->
+  <g transform="translate(64,60)">
+    <rect width="80" height="80" rx="18" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+    <circle cx="40" cy="40" r="16" fill="#1d445b" stroke="#f7faff" stroke-width="1.5"/>
+    <text x="40" y="47" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="18" font-weight="800" fill="#f7faff">nq</text>
+    <g fill="#7fd1c0">
+      <circle cx="40" cy="16" r="4"/>
+      <circle cx="63" cy="28" r="4"/>
+      <circle cx="63" cy="52" r="4"/>
+      <circle cx="40" cy="64" r="4"/>
+      <circle cx="17" cy="52" r="4"/>
+      <circle cx="17" cy="28" r="4"/>
+    </g>
+  </g>
+
+  <!-- brand label -->
+  <text x="160" y="112" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="24" fill="#848691" letter-spacing="5">nq.fleet</text>
+
+  <!-- center illustration: workspace.yaml file card -->
+  <rect x="200" y="200" width="680" height="340" rx="16" fill="#11131c" stroke="#1d445b" stroke-width="2"/>
+  <rect x="200" y="200" width="680" height="46" rx="16" fill="#2d4167"/>
+  <text x="232" y="228" font-family="Menlo,Consolas,monospace" font-size="19" fill="#c8cadb">workspace.yaml</text>
+
+  <!-- header rows: 5 fields -->
+  <text x="232" y="296" font-family="Menlo,Consolas,monospace" font-size="19" fill="#7fd1c0">version: "1"</text>
+  <text x="232" y="328" font-family="Menlo,Consolas,monospace" font-size="19" fill="#7fd1c0">root: /Volumes/codebase</text>
+  <text x="232" y="360" font-family="Menlo,Consolas,monospace" font-size="19" fill="#7fd1c0">interpreter: ontonexus/.venv/bin/python</text>
+  <text x="232" y="392" font-family="Menlo,Consolas,monospace" font-size="19" fill="#7fd1c0">pythonpath: [ontonexus/src, ningque/src]</text>
+
+  <line x1="220" y1="408" x2="860" y2="408" stroke="#2d4167" stroke-width="1.5"/>
+
+  <!-- repo rows -->
+  <text x="232" y="422" font-family="Menlo,Consolas,monospace" font-size="19" fill="#c8cadb">- id: ontonexus</text>
+  <text x="232" y="454" font-family="Menlo,Consolas,monospace" font-size="19" fill="#c8cadb">  mode: source</text>
+
+  <!-- caption -->
+  <text x="540" y="590" text-anchor="middle" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="21" fill="#7fd1c0">一张表 · 表头 5 字段 · 5 分组 · 7 仓字段</text>
+
+  <!-- title -->
+  <text x="64" y="880" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="50" font-weight="700" fill="#f7faff">workspace.yaml</text>
+  <text x="64" y="940" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="50" font-weight="700" fill="#f7faff">配置指南</text>
+
+  <!-- issue badge -->
+  <rect x="64" y="975" width="320" height="56" rx="28" fill="#11131c" stroke="#484281" stroke-width="2"/>
+  <text x="88" y="1011" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="21" fill="#7fd1c0">深入浅出系列</text>
+  <text x="316" y="1011" text-anchor="end" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="21" font-weight="700" fill="#f7faff">No.15</text>
+
+  <!-- footer -->
+  <text x="1010" y="1040" text-anchor="end" font-family="Hiragino Sans GB, Heiti SC, sans-serif" font-size="17" fill="#848691">github.com/shuxiaoer/nq.fleet · MIT</text>
+</svg>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import plugin from "../src/plugin.js";
@@ -9,6 +9,7 @@ import { buildFleetAgents } from "../fleet/agents.js";
 import { addTask, setStatus, listTasks } from "../fleet/queue.js";
 import { packageRoot } from "../src/paths.js";
 import { readDispatches } from "../src/dispatch-ledger.js";
+import { today } from "../fleet/budget.js";
 
 function tempState() {
   const dir = mkdtempSync(join(tmpdir(), "pstack-test-"));
@@ -750,5 +751,129 @@ test("config preserves a string external_directory shorthand as the catch-all", 
   const ed = cfg.permission.external_directory;
   assert.equal(ed["*"], "allow", "user's shorthand preserved as the catch-all");
   assert.equal(ed["~/**"], "allow", "home footprint still granted");
+});
+
+test("vision gate: an image-bearing look_at is redirected to a batched vision call", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const out = { args: { file_path: "/tmp/shot.png", goal: "describe" } };
+  await assert.rejects(
+    () => hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s1" }, out),
+    /fleet-vision-gate/,
+    "an image look_at must be redirected to a vision agent",
+  );
+  // The redirect must teach batching, not one-agent-per-image.
+  await assert.rejects(
+    () => hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s1b" }, out),
+    /Batch[\s\S]*ONE task/,
+    "the redirect must tell the model to batch images into ONE vision task",
+  );
+  const ok = { args: { file_path: "/tmp/notes.txt", goal: "read" } };
+  await hooks["tool.execute.before"]({ tool: "look_at", sessionID: "s2" }, ok);
+});
+
+test("vision dispatch cap: the 9th multimodal-looker task in a session is blocked", async () => {
+  const state = tempState();
+  const { input } = host();
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+  const sid = "cap1";
+  // Distinct prompts so the spin guard (identical-arg hashing) does not trip first.
+  for (let i = 1; i <= 8; i++) {
+    const out = { args: { subagent_type: "multimodal-looker", prompt: `analyze image batch ${i}` } };
+    await hooks["tool.execute.before"]({ tool: "task", sessionID: sid, callID: `c${i}` }, out);
+  }
+  const ninth = { args: { subagent_type: "multimodal-looker", prompt: "analyze image batch 9" } };
+  await assert.rejects(
+    () => hooks["tool.execute.before"]({ tool: "task", sessionID: sid, callID: "c9" }, ninth),
+    /vision dispatch cap/,
+    "the 9th vision dispatch in a session must be blocked",
+  );
+  const persisted = JSON.parse(readFileSync(state.file, "utf8"));
+  assert.equal(persisted.sessions[sid].visionCount, 9, "the counter records all 9 dispatches");
+});
+
+test("session.idle records fleet assistant spend into the day budget ledger", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pstack-budget-"));
+  const state = tempState();
+  const messages = [
+    { info: { role: "assistant", agent: "fleet-luban", cost: 0.4, tokens: { output: 1200 } }, parts: [] },
+  ];
+  const { input } = host();
+  input.directory = dir;
+  input.client.session.messages = async () => ({ data: messages });
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+
+  const day = JSON.parse(readFileSync(join(dir, ".fleet", "budget", `${today()}.json`), "utf8"));
+  assert.equal(day.agents.luban, 0.4);
+  assert.equal(day.agents_tokens.luban, 1200);
+  assert.equal(day.fleet_usd, 0.4);
+  assert.equal(day.fleet_tokens, 1200);
+  assert.equal(day.verification_usd, 0);
+});
+
+test("a second session.idle does not double-count; a new assistant message charges only its delta", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pstack-budget-"));
+  const state = tempState();
+  const messages = [
+    { info: { role: "assistant", agent: "fleet-luban", cost: 0.4, tokens: { output: 1200 } }, parts: [] },
+  ];
+  const { input } = host();
+  input.directory = dir;
+  input.client.session.messages = async () => ({ data: messages });
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+
+  let day = JSON.parse(readFileSync(join(dir, ".fleet", "budget", `${today()}.json`), "utf8"));
+  assert.equal(day.agents.luban, 0.4, "the second idle must not double-count");
+  assert.equal(day.fleet_tokens, 1200);
+
+  messages.push({ info: { role: "assistant", agent: "fleet-luban", cost: 0.2, tokens: { output: 600 } }, parts: [] });
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+
+  day = JSON.parse(readFileSync(join(dir, ".fleet", "budget", `${today()}.json`), "utf8"));
+  assert.equal(day.agents.luban, 0.6, "only the delta is charged");
+  assert.equal(day.fleet_tokens, 1800);
+});
+
+test("fleet-panguan spend is recorded as verification under the judge rule", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pstack-budget-"));
+  const state = tempState();
+  const messages = [
+    { info: { role: "assistant", agent: "fleet-panguan", cost: 0.25, tokens: { output: 500 } }, parts: [] },
+  ];
+  const { input } = host();
+  input.directory = dir;
+  input.client.session.messages = async () => ({ data: messages });
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+
+  const day = JSON.parse(readFileSync(join(dir, ".fleet", "budget", `${today()}.json`), "utf8"));
+  assert.equal(day.agents.panguan, 0.25);
+  assert.equal(day.verification_usd, 0.25);
+  assert.equal(day.verification_tokens, 500);
+});
+
+test("a non-fleet session records nothing and writes no watermark", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pstack-budget-"));
+  const state = tempState();
+  const messages = [
+    { info: { role: "assistant", agent: "build", cost: 0.9, tokens: { output: 900 } }, parts: [] },
+  ];
+  const { input } = host();
+  input.directory = dir;
+  input.client.session.messages = async () => ({ data: messages });
+  const hooks = await plugin(input, { stateFile: state.file, modelsFile: state.models });
+
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "s1" } } });
+
+  assert.equal(existsSync(join(dir, ".fleet", "budget")), false, "a non-fleet session must not write a budget dir");
+  const persisted = existsSync(state.file) ? JSON.parse(readFileSync(state.file, "utf8")) : {};
+  assert.equal(persisted.sessions?.s1?.budget, undefined, "no watermark is written for a non-fleet session");
 });
 

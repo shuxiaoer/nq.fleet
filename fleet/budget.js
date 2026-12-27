@@ -90,6 +90,22 @@ function withDayLock(root, day, fn) {
   }
 }
 
+// The verification line is named in the axis the active profile actually
+// spends in: pangu-free costs USD 0 (so its share is the token one), a USD
+// subscription reverses that, and hybrid reports both. Pure so it is testable
+// without I/O; callers pass the token label already formatted.
+export function verificationSummary(costModel, opts = {}) {
+  const usd = Number(opts.usd ?? 0);
+  const shareUsd = Number(opts.shareUsd ?? 0);
+  const targetPct = Math.round(Number(opts.target ?? 0.2) * 100);
+  const usdPart = `$${usd.toFixed(2)} (${Math.round(shareUsd * 100)}%)`;
+  const tokenPct = Math.round(Number(opts.shareTokens ?? 0) * 100);
+  const tokenPart = `tokens ${opts.tokensLabel ?? "0"} (${tokenPct}%)`;
+  if (costModel === "pangu-free") return `${tokenPart}, target >=${targetPct}% (usd axis inert)`;
+  if (costModel === "usd") return `${usdPart}, target >=${targetPct}% (token axis inert)`;
+  return `${usdPart} + ${tokenPart}, target >=${targetPct}%`;
+}
+
 export class BudgetLedger {
   constructor(
     root = join(fleetRoot(), "budget"),

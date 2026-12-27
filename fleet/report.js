@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { atomic_write } from "./journal.js";
 import { fleetRoot } from "./paths.js";
-import { BudgetLedger } from "./budget.js";
+import { BudgetLedger, verificationSummary } from "./budget.js";
 
 const HITL_REASONS = new Set([
   "JUDGE_IS_AUTHOR",
@@ -239,8 +239,7 @@ export function renderMarkdown(report) {
     );
   }
   lines.push(
-    `| verification spend | ${money(spend.verification_usd)} ` +
-      `(share ${Number(spend.verification_share ?? 0).toFixed(0)}%, target ≥${(spend.verification_target ?? 0.2) * 100}%) |`,
+    `| verification spend | ${verificationSummary(spend.cost_model, { usd: spend.verification_usd, shareUsd: spend.verification_share, tokensLabel: fmtTokens(spend.verification_tokens), shareTokens: spend.verification_token_share, target: spend.verification_target })} |`,
   );
   if (spend.top_agents?.length) {
     lines.push(

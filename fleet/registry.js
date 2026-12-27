@@ -114,7 +114,7 @@ function asBool(value) {
   return ["1", "true", "yes", "on"].includes(String(value).trim().toLowerCase());
 }
 
-function parseYaml(text) {
+export function parseYaml(text) {
   const lines = text.split("\n");
   let pos = 0;
 

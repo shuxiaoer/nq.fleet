@@ -3,7 +3,7 @@
 
 > 用途：把 nq.fleet 的 md 文章一键推到公众号「寕缺01」草稿箱，你在后台手动点「发表」。
 > 维护：nq.fleet 开源者（寕缺01）· 更新：2026-12
-> 脚本：`scripts/wechat-publish.mjs`（stable_token → uploadimg → draft/add）
+> 脚本：`scripts/wechat-publish.mjs`（stable_token → uploadimg → draft/add；另有 list-drafts / delete-draft / update-cover）
 
 ---
 
@@ -94,6 +94,22 @@ node scripts/wechat-publish.mjs --article fleet/docs/公众号/G1-10个同事每
 
 ---
 
+## 三·五、社区调研要点（AI 发布 / 更新 / 删除公众号）
+
+> 来源：GitHub 自动化库（WxJava / wechatpy / silenceper/wechat / WeiXinMPSDK）+ 中文社区踩坑帖 + 官方接口文档。
+> 这些是「用 AI 跑公众号接口」最容易踩的坑，脚本已按此实现。
+
+- **`draft/update` 是整篇替换，不是局部 patch**：body 为 `{media_id, index, articles: <单对象，不是数组>}`，`content` 必须完整重发。只改封面也要把标题/正文/摘要一起带上。
+- **`thumb_media_id` 实际必填**：省略或传空，社区实测容易吃 `40007 invalid media_id`。封面走 `material/add_material` 上传拿永久 `media_id` 再引用；复用别的草稿的 `thumb_media_id` 也行（同一 material）。
+- **`draft/delete` 可用**：body `{media_id}`，实测 `errcode 0`。之前报 `40007` 是 media_id 写错/过期，不是接口坏了。
+- **`draft/batchget` 参数放 JSON body**（`offset/count/no_content`），放 query string 会 `43002`。
+- **`freepublish/submit`、`freepublish/batchget` 仅认证**：未认证个人订阅号永久 `48001`，自动发布拿不到 → 手动发表是唯一路径。
+- **超时不要重试副作用接口**（`draft/add` / `draft/update` / `material/add_material`）：网络超时但服务端已落库，重试会产生重复草稿/重复素材。
+- **发 UTF-8 原文，不要 `\uXXXX` 转义**：中文转义后正文会变乱码。
+- **`40164` 在换 token 时就触发**（不在业务接口），先确认出口 IP 在白名单。
+
+---
+
 ## 四、脚本选项速查
 
 | 命令 | 作用 |
@@ -105,6 +121,9 @@ node scripts/wechat-publish.mjs --article fleet/docs/公众号/G1-10个同事每
 | `--title "..."` | 覆盖默认标题（默认取文章 H1） |
 | `--author "..."` | 覆盖默认作者（默认「寕缺01」） |
 | `--digest "..."` | 摘要（默认抓正文前 54 字） |
+| `--list-drafts` | 列出草稿箱：`media_id` / 标题 / `thumb_media_id` / 封面标记 |
+| `--delete-draft <media_id>` | 删除一篇草稿（重推前清旧版） |
+| `--update-cover <media_id> <path>` | 换一篇草稿的封面图，其余字段（标题/正文/摘要）原样保留 |
 
 ---
 
