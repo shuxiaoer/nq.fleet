@@ -120,5 +120,13 @@ export function createStore(file = stateFile()) {
       delete s.visionCount;
       persist();
     },
+    budgetWatermark(sessionID) { return state.sessions[sessionID]?.budget ?? null; },
+    setBudgetWatermark(sessionID, totals) {
+      if (!sessionID) return;
+      const s = (state.sessions[sessionID] ??= {});
+      if (Object.keys(totals ?? {}).length) s.budget = totals;
+      else delete s.budget;
+      persist();
+    },
   };
 }

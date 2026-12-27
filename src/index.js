@@ -18,6 +18,10 @@ import { FLEET_ROLE_METADATA, routeFleetRole, OMO_CATEGORY_NAMES } from "../flee
 import { detectHarmonyContext, applyHarmonyConfig, harmonyBlock } from "../fleet/harmonyos.js";
 import { recoverQueue } from "../fleet/recover.js";
 import { buildFleetSkillsCommands, fleetSkillsPath } from "./fleetSkills.js";
+import { BudgetLedger } from "../fleet/budget.js";
+import { defaultFleetYaml } from "../fleet/paths.js";
+import { loadFleet } from "../fleet/registry.js";
+import { assistantTotals, spendDeltas, fleetRecords, budgetKey, isVerificationAgent } from "./spend.js";
 
 function skillBody(root, relPath) {
   return splitFrontmatter(readFileSync(join(root, relPath), "utf8")).body.trim();
@@ -394,6 +398,32 @@ export async function createPlugin(input, options = {}) {
           await loop.tick(sessionID);
         } catch {
           // A failed tick must never break the session; the next idle retries.
+        }
+        // Fleet budget recorder: charge this session's new assistant spend to the day
+        // ledger (.fleet/budget/<day>.json) so fleet_budget stops reading zeros. The
+        // cumulative watermark per session makes repeated idle events idempotent.
+        try {
+          const dir = input.directory || process.cwd();
+          const resp = await input.client.session.messages({ path: { id: sessionID }, query: { directory: dir } });
+          const msgs = resp?.data ?? resp ?? [];
+          const totals = assistantTotals(msgs);
+          const delta = spendDeltas(totals, store.budgetWatermark(sessionID));
+          const records = fleetRecords(delta.records);
+          const kept = {};
+          for (const [agent, t] of Object.entries(totals)) if (agent.startsWith("fleet-")) kept[agent] = t;
+          if (records.length) {
+            const ledger = BudgetLedger.fromFleet(defaultFleetYaml(), join(dir, ".fleet", "budget"));
+            let fleet = null;
+            try { fleet = loadFleet(defaultFleetYaml()); } catch { /* fallback covers it */ }
+            for (const r of records) {
+              ledger.record(budgetKey(r.agent), r.usd, { actualTokens: r.tokens, verification: isVerificationAgent(r.agent, fleet) });
+            }
+            store.setBudgetWatermark(sessionID, kept);
+          } else if (Object.keys(kept).length) {
+            store.setBudgetWatermark(sessionID, kept); // adopt shrunk history
+          }
+        } catch {
+          // Budget recording must never break the session.
         }
         // Stall recovery: a queue task left "running" whose run died is
         // recovered by disk-check (deliverable on disk + acceptance pass) and
