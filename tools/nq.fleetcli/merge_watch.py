@@ -20,9 +20,15 @@ fleet = brain（in-process 治理），CLI = hands（本模块：gh 扫描 + 台
 import json
 import os
 import re
+import sys
 import subprocess
 import time
 import urllib.request
+
+# colocated module (this dir is on sys.path when driven by the CLI; make it
+# explicit so the import also works under a bare import/test harness).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import feishu_dm as feishu_dm  # noqa: E402
 from datetime import datetime, timezone
 
 # 与 fleet/mergeWatch.js 保持一致的常量
@@ -366,6 +372,71 @@ def merge_at_text(open_ids, name, at_all=False):
     return tags + "\n" if tags else ""
 
 
+def _workspace_cfg(env=None):
+    """Locate workspace.yaml the way nq.fleetcli does: NF_CONFIG, else upward search."""
+    import os
+    env = env or {}
+    p = str(env.get("NF_CONFIG") or "").strip()
+    if p and os.path.isfile(p):
+        return os.path.abspath(p)
+    d = os.getcwd()
+    while True:
+        for name in ("workspace.yaml", "workspace.yml"):
+            cand = os.path.join(d, name)
+            if os.path.isfile(cand):
+                return cand
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    return None
+
+
+def personal_repo_ids(env=None):
+    """ids of repos whose cards should DM the owner (not go to the group).
+
+    FEISHU_PERSONAL_REPOS overrides with a comma list; otherwise reads workspace.yaml
+    repos with classification == personal.
+    """
+    env = env or {}
+    explicit = [x.strip() for x in str(env.get("FEISHU_PERSONAL_REPOS") or "").split(",") if x.strip()]
+    if explicit:
+        return set(explicit)
+    cfg = _workspace_cfg(env)
+    if not cfg:
+        return set()
+    import yaml
+    try:
+        data = yaml.safe_load(open(cfg, encoding="utf-8")) or {}
+    except Exception:
+        return set()
+    ids = set()
+    for rec in data.get("repos") or []:
+        if not isinstance(rec, dict):
+            continue
+        rid = str(rec.get("id") or "").strip()
+        cls = str(rec.get("classification") or "").strip()
+        if rid and cls == "personal":
+            ids.add(rid)
+    return ids
+
+
+def pr_is_personal(pr, personal_ids):
+    """A PR repo path matches an id on its last two path segments (handles nested
+    worktrees like watchface/niuma-box -> niuma-box and the ipo-pulse temp path)."""
+    if not personal_ids:
+        return False
+    path = str((pr or {}).get("repo") or "").replace("\\", "/").rstrip("/")
+    if not path:
+        return False
+    segs = [s for s in path.split("/") if s]
+    tail = segs[-2:] if len(segs) >= 2 else segs
+    for seg in tail:
+        if seg in personal_ids:
+            return True
+    return False
+
+
 def merge_at_params(env=None):
     if env is None:
         env = os.environ
@@ -412,35 +483,54 @@ def run_merge_watch(root=".", roots=None, env=None, fetch_fn=None, dry_run=False
 
     detail = "%d outstanding" % len(needed)
     push_ok = None
-    reason = ""
+    reasons = []
     if pushed:
-        params = merge_at_params(env)
-        open_ids = params["openIds"]
-        name = params["name"]
-        at_all = params["atAll"]
+        # 两类通道：个人仓卡片 -> 私信 1元(寕缺)（飞书 IM / 专属群机器人）；公司仓卡片 -> 共享群机器人。
+        personal_ids = personal_repo_ids(env)
+        personal = [pr for pr in needed if pr_is_personal(pr, personal_ids)]
+        shared = [pr for pr in needed if not pr_is_personal(pr, personal_ids)]
+
         from pr_explain import explain_pr, build_merge_card
-        explanations = []
-        for pr in needed:
-            d = detail_impl(pr["number"], cwd=pr["repo"])
-            e = explain_pr(pr, d)
-            e["priority"] = pr["priority"]
-            explanations.append(e)
-        card = build_merge_card(explanations)
-        at_text = merge_at_text(open_ids, name, at_all).strip()
-        if at_text:
-            card["elements"].insert(0, {"tag": "div", "text": {"tag": "lark_md", "content": at_text}})
-        result = push_merge_card(card, env.get("FEISHU_WEBHOOK_URL"), fetch_fn, dry_run)
-        push_ok = bool(result.get("ok"))
-        reason = str(result.get("reason") or "")
+
+        def build(ps, open_ids, name, at_all):
+            exps = []
+            for pr in ps:
+                d = detail_impl(pr["number"], cwd=pr["repo"])
+                e = explain_pr(pr, d)
+                e["priority"] = pr["priority"]
+                exps.append(e)
+            card = build_merge_card(exps)
+            at = merge_at_text(open_ids, name, at_all).strip()
+            if at:
+                card["elements"].insert(0, {"tag": "div", "text": {"tag": "lark_md", "content": at}})
+            return card
+
+        results = []
+        if shared:
+            sp = merge_at_params(env)
+            card = build(shared, sp["openIds"], sp["name"], sp["atAll"])
+            results.append(push_merge_card(card, env.get("FEISHU_WEBHOOK_URL"), fetch_fn, dry_run))
+        if personal:
+            pid = str(env.get("FEISHU_AT_OPEN_ID_PERSONAL") or env.get("FEISHU_DM_OPEN_ID") or "").strip()
+            pname = str(env.get("FEISHU_AT_NAME_PERSONAL") or "").strip() or "1元"
+            card = build(personal, [pid] if pid else [], pname, False)
+            results.append(feishu_dm.push_card(card, env, fetch_fn, dry_run))
+
+        # 任一通道失败即本 tick 未成、重试；全部成功才推进台账（合并/关闭销账在下一轮 needed 里完成）。
+        for r in results:
+            if not r.get("ok"):
+                reasons.append(str(r.get("reason") or "push failed"))
+        push_ok = bool(results) and all(r.get("ok") for r in results)
+        reason = "; ".join(reasons)
         if dry_run:
             detail += "; dry-run would push %d" % len(pushed)
             save_merge_ack(ack_path, {"prs": prs})
         elif push_ok is False:
-            # 推送失败：**不推进台账**（保留旧 last_notified），下一 tick 立即重试，不干等一个退避周期。
+            # 推送失败：不推进台账，保留旧 last_notified，下一 tick 立即重试。
             detail += "; pushed %d (push failed: %s; will retry next tick)" % (len(pushed), reason)
             save_merge_ack(ack_path, {"prs": ledger.get("prs") or {}})
         else:
-            detail += "; pushed %d (card)" % len(pushed)
+            detail += "; pushed %d (card%s)" % (len(pushed), "" if shared else "")
             save_merge_ack(ack_path, {"prs": prs})
     else:
         detail += " (next reminder after backoff)"
