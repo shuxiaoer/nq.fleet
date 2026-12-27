@@ -1,0 +1,152 @@
+{
+  "all-pangu": {
+    "id": "all-pangu",
+    "label": "配置 1：全部使用 pangu provider（免费，应对 Go 限额）",
+    "main": "cannbot/Pangu_505B_ultra",
+    "small": "cannbot/deepseek-v4.1-flash",
+    "budget": {
+      "cost_model": "pangu-free",
+      "cost_usd_per_token": 0.0,
+      "fleet_daily_usd": 10.0,
+      "standing_daily_usd": 6.0,
+      "fleet_daily_tokens": 3000000000,
+      "standing_daily_tokens": 1730000000,
+      "verification_share_min": 0.20
+    },
+    "fleetRoles": {
+      "xiaomantou": "cannbot/deepseek-v4.1-flash",
+      "ningque": "cannbot/Pangu_505B_ultra",
+      "tingtingyuli": "cannbot/glm-5.4",
+      "zhuomuniao": "cannbot/Pangu_505B_ultra",
+      "luban": "cannbot/deepseek-v4-pro",
+      "moke": "cannbot/glm-5.4",
+      "huashi": "cannbot/glm-5.4",
+      "suanpan": "cannbot/deepseek-v4-pro",
+      "maotouying": "cannbot/glm-5.4",
+      "panguan": "cannbot/glm-5.4",
+      "yanzhe": "cannbot/glm-5.4"
+    },
+    "pstackRoles": {
+      "feature, refactoring": "cannbot/deepseek-v4.1-flash",
+      "bug-fix": "cannbot/deepseek-v4.1-flash",
+      "perf-issue": "cannbot/deepseek-v4.1-flash",
+      "hillclimb": "cannbot/deepseek-v4.1-flash",
+      "judgment and prose": "cannbot/glm-5.4",
+      "swarm workers": "cannbot/deepseek-v4.1-flash",
+      "arena runners": [
+        "cannbot/deepseek-v4.1-flash",
+        "cannbot/glm-5.3-flash",
+        "cannbot/qwen3.8-flash"
+      ],
+      "arena cross-judge pool": [
+        "cannbot/glm-5.4",
+        "cannbot/qwen3.8-flash"
+      ],
+      "interrogate reviewers": [
+        "cannbot/deepseek-v4.1-flash",
+        "cannbot/glm-5.4",
+        "cannbot/qwen3.8-flash"
+      ]
+    }
+  },
+  "pangu-priority": {
+    "id": "pangu-priority",
+    "label": "配置 2：优先 pangu，视觉/前端用 Go gemini-4-argon",
+    "main": "cannbot/Pangu_505B_ultra",
+    "small": "cannbot/deepseek-v4.1-flash",
+    "budget": {
+      "cost_model": "hybrid",
+      "cost_usd_per_token": 0.0,
+      "fleet_daily_usd": 2.0,
+      "standing_daily_usd": 6.0,
+      "fleet_daily_tokens": 3000000000,
+      "standing_daily_tokens": 1730000000,
+      "verification_share_min": 0.20
+    },
+    "fleetRoles": {
+      "xiaomantou": "cannbot/deepseek-v4.1-flash",
+      "ningque": "cannbot/Pangu_505B_ultra",
+      "tingtingyuli": "Go/gemini-4-argon",
+      "zhuomuniao": "cannbot/Pangu_505B_ultra",
+      "luban": "cannbot/deepseek-v4-pro",
+      "moke": "cannbot/glm-5.4",
+      "huashi": "Go/gemini-4-argon",
+      "suanpan": "cannbot/deepseek-v4-pro",
+      "maotouying": "cannbot/glm-5.4",
+      "panguan": "cannbot/glm-5.4",
+      "yanzhe": "Go/gemini-4-argon"
+    },
+    "pstackRoles": {
+      "feature, refactoring": "cannbot/deepseek-v4.1-flash",
+      "bug-fix": "cannbot/deepseek-v4.1-flash",
+      "perf-issue": "cannbot/deepseek-v4.1-flash",
+      "hillclimb": "cannbot/deepseek-v4.1-flash",
+      "judgment and prose": "cannbot/glm-5.4",
+      "swarm workers": "cannbot/deepseek-v4.1-flash",
+      "arena runners": [
+        "cannbot/deepseek-v4.1-flash",
+        "cannbot/glm-5.3-flash",
+        "cannbot/qwen3.8-flash"
+      ],
+      "arena cross-judge pool": [
+        "cannbot/glm-5.4",
+        "cannbot/qwen3.8-flash"
+      ],
+      "interrogate reviewers": [
+        "cannbot/deepseek-v4.1-flash",
+        "cannbot/glm-5.4",
+        "cannbot/qwen3.8-flash"
+      ]
+    }
+  },
+  "all-go": {
+    "id": "all-go",
+    "label": "配置 3：全部使用 opencode Go（订阅，有限额）",
+    "main": "Go/deepseek-v4.1-flash",
+    "small": "Go/glm-5.3-flash",
+    "budget": {
+      "cost_model": "usd",
+      "cost_usd_per_token": 0.0,
+      "fleet_daily_usd": 10.0,
+      "standing_daily_usd": 6.0,
+      "fleet_daily_tokens": 0,
+      "standing_daily_tokens": 0,
+      "verification_share_min": 0.20
+    },
+    "fleetRoles": {
+      "xiaomantou": "Go/deepseek-v4.1-flash",
+      "ningque": "Go/deepseek-v4.1-flash",
+      "tingtingyuli": "Go/gemini-4-argon",
+      "zhuomuniao": "Go/deepseek-v4.1-flash",
+      "luban": "Go/deepseek-v4.1-flash",
+      "moke": "Go/glm-5.3",
+      "huashi": "Go/gemini-4-argon",
+      "suanpan": "Go/deepseek-v4.1-flash",
+      "maotouying": "Go/glm-5.3",
+      "panguan": "Go/glm-5.3",
+      "yanzhe": "Go/gemini-4-argon"
+    },
+    "pstackRoles": {
+      "feature, refactoring": "Go/deepseek-v4.1-flash",
+      "bug-fix": "Go/deepseek-v4.1-flash",
+      "perf-issue": "Go/deepseek-v4.1-flash",
+      "hillclimb": "Go/deepseek-v4.1-flash",
+      "judgment and prose": "Go/glm-5.3",
+      "swarm workers": "Go/deepseek-v4.1-flash",
+      "arena runners": [
+        "Go/deepseek-v4.1-flash",
+        "Go/glm-5.3-flash",
+        "Go/qwen3.8-flash"
+      ],
+      "arena cross-judge pool": [
+        "Go/glm-5.3",
+        "Go/qwen3.8-flash"
+      ],
+      "interrogate reviewers": [
+        "Go/deepseek-v4.1-flash",
+        "Go/glm-5.3",
+        "Go/qwen3.8-flash"
+      ]
+    }
+  }
+}
