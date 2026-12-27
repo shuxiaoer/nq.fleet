@@ -18,6 +18,26 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const ENV_PATH = join(ROOT, ".env");
+// launchd jobs start with a minimal environment and nothing sources .env, so the
+// Feishu keys can go missing -> push reports "FEISHU_WEBHOOK_URL unset". Load the
+// repo .env here (merge, never override an already-set value) so the sentinel is
+// self-sufficient no matter how it is launched.
+function loadDotEnv(path) {
+  let text;
+  try { text = readFileSync(path, "utf8"); } catch { return; }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || !line.includes("=")) continue;
+    const eq = line.indexOf("=");
+    const key = line.slice(0, eq).trim();
+    if (!key) continue;
+    const val = line.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    if (!(key in process.env)) process.env[key] = val;
+  }
+}
+loadDotEnv(ENV_PATH);
 const CLI = join(ROOT, "tools", "nq.fleetcli", "nq.fleetcli.py");
 
 const MAX_BACKLOG = 2;
@@ -54,12 +74,17 @@ function sentinelRoots() {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  return list.length ? list : [process.env.ONX_FLEET_ROOT ?? "."];
+  if (list.length) return list;
+  if (process.env.ONX_FLEET_ROOT) return [process.env.ONX_FLEET_ROOT];
+  // No explicit roots: let the CLI resolve the whole workspace from NF_CONFIG.
+  return [];
 }
 
 export async function runSentinel({ root = process.env.ONX_FLEET_ROOT ?? ".", roots = null, env = process.env, nowSec, ackPath, collectImpl, fetchFn } = {}) {
-  const targets = Array.isArray(roots) && roots.length ? roots : [root];
-  const baseEnv = { NF_ROOTS: targets.join(","), ...env };
+  const explicit = roots !== null && roots !== undefined ? roots : sentinelRoots();
+  const targets = Array.isArray(explicit) && explicit.length ? explicit : [];
+  const baseEnv = { ...env };
+  if (targets.length) baseEnv.NF_ROOTS = targets.join(",");
   const checks = [];
 
   const backlogRes = cliJson(["auto-backlog", "--json"], baseEnv);

@@ -287,12 +287,40 @@ class _Resp:
 
 
 def _default_fetch(url, method, headers, body):
-    req = urllib.request.Request(url, data=body.encode("utf-8"), headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        raw = resp.read().decode("utf-8")
+    body_text = body.decode("utf-8") if isinstance(body, (bytes, bytearray)) else str(body or "")
     try:
-        data = json.loads(raw)
+        req = urllib.request.Request(url, data=body_text.encode("utf-8"), headers=dict(headers or {}), method=method)
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8")
+        try:
+            data = json.loads(raw)
+        except Exception:
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        return _Resp(data)
     except Exception:
+        return _curl_fetch(url, method, headers, body_text)
+
+
+def _curl_fetch(url, method, headers, body_text):
+    # Fallback for a launchd-style minimal environment where urllib cannot resolve
+    # the host; curl reaches Feishu through the macOS resolver/system proxy.
+    import subprocess
+    argv = ["curl", "-sS", "--max-time", "20", "-X", str(method)]
+    for key, val in dict(headers or {}).items():
+        argv += ["-H", "%s: %s" % (key, val)]
+    if body_text:
+        argv += ["--data-binary", body_text]
+    argv.append(str(url))
+    out = subprocess.run(argv, capture_output=True, text=True, timeout=25)
+    if out.returncode != 0:
+        raise RuntimeError("curl exit %s: %s" % (out.returncode, (out.stderr or "").strip()[:120]))
+    try:
+        data = json.loads(out.stdout or "")
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
         data = {}
     return _Resp(data)
 
