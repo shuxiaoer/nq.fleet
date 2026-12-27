@@ -60,4 +60,12 @@ export const EXTRAS = {
     template:
       "Call the `fleet_report` tool and show the daily report. Summarize hitl items, spend, and demand status.",
   },
+  "fleet-needs-you": {
+    template:
+      "Call the `fleet_needs_you` tool and show the prioritised awaiting-decision list (verdict-blocked runs first, then incomplete runs, demand backlog, stale PRs, failed overnight tasks, degraded agents). Report only what the tool output contains.",
+  },
+  "fleet-dispatch": {
+    template:
+      "Call the `fleet_progress` tool (or `pstack_progress`) and show the dispatch summary: fleet dispatched vs omo dispatched, per-agent counts, running vs finished sessions, and overnight queue state. Do not count anything you did not read from the tool output.",
+  },
 };
