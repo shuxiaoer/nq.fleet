@@ -216,3 +216,50 @@ test("fleet_checkpoint: unknown action, missing run, and missing write fields", 
   const noWave = await tools.fleet_checkpoint.execute({ action: "write", run_id: "run-2", status: "done" });
   assert.match(noWave, /wave is required for write/);
 });
+
+// ── fleet_demand ──────────────────────────────────────────────────────────
+
+test("fleet_demand: merges workspace PRs, tags repos, and gates on auto/* backlog", async () => {
+  const dir = fleetDir();
+  const now = Date.now() / 1000;
+  const hour = 3600;
+  const collected = {
+    ok: true,
+    sources: ["nq.fleet", "ontonexus"],
+    notes: ["skipped: nexent (missing)"],
+    prs: [
+      { headRefName: "auto/a", repo: "nq.fleet", createdAt: new Date((now - hour) * 1000).toISOString() },
+      { headRefName: "auto/b", repo: "ontonexus", createdAt: new Date((now - hour) * 1000).toISOString() },
+      { headRefName: "auto/c", repo: "nq.fleet", createdAt: new Date((now - 80 * hour) * 1000).toISOString() },
+    ],
+  };
+  const tools = createFleetTools({ directory: dir, deps: { collectPrs: async () => collected } });
+  const out = await tools.fleet_demand.execute({});
+  assert.match(out, /writer_allowed: false/);
+  assert.match(out, /reason: BACKLOG_GATE/);
+  assert.match(out, /backlog: 3 auto\/\* PRs/);
+  assert.match(out, /stale: 1 PRs/);
+  assert.match(out, /repos: nq\.fleet, ontonexus/);
+  assert.match(out, /notes: skipped: nexent \(missing\)/);
+});
+
+test("fleet_demand: UNKNOWN carries the resolution reason when no source resolves", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({
+    directory: dir,
+    deps: { collectPrs: async () => ({ ok: false, reason: "no workspace.yaml found" }) },
+  });
+  const out = await tools.fleet_demand.execute({});
+  assert.match(out, /demand status: UNKNOWN \(no workspace\.yaml found\)/);
+});
+
+test("fleet_demand: an empty PR list from a live source is ALLOWED, not UNKNOWN", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({
+    directory: dir,
+    deps: { collectPrs: async () => ({ ok: true, sources: ["nq.fleet"], notes: [], prs: [] }) },
+  });
+  const out = await tools.fleet_demand.execute({});
+  assert.match(out, /writer_allowed: true/);
+  assert.match(out, /backlog: 0/);
+});

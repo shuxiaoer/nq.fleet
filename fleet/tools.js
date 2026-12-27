@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { loadFleet, validateFleet, standingCount, judgeCount, FleetError } from "./registry.js";
 import { loadRun, checkComplete, writeCheckpoint, loadCheckpoint, resumeRun } from "./ledger.js";
@@ -9,6 +8,7 @@ import { loadWaves, checkWaveGates, nextReadyWave, detectCycle } from "./waves.j
 import { precheckWave } from "./deps.js";
 import { BudgetLedger } from "./budget.js";
 import { evaluate } from "./demand.js";
+import { collectOpenPrs } from "./pr-source.js";
 import { buildReport, renderMarkdown } from "./report.js";
 import { defaultFleetYaml } from "./paths.js";
 import { JudgeRequest, judge } from "./judge.js";
@@ -130,29 +130,30 @@ export function createFleetTools({ directory, deps }) {
         "Evaluate the demand-side gate: writer_allowed, backlog, and stale auto/* PRs.",
       args: {},
       async execute() {
-        let prs;
-        try {
-          const out = execFileSync(
-            "gh",
-            ["pr", "list", "--state", "open", "--limit", "100", "--json", "number,title,headRefName,createdAt"],
-            { encoding: "utf8", timeout: 30000 },
-          );
-          prs = JSON.parse(out);
-        } catch (error) {
-          return `demand status: UNKNOWN (${error.message})`;
+        const collected = deps?.collectPrs
+          ? await deps.collectPrs()
+          : await collectOpenPrs({ cwd: directory || process.cwd() });
+        if (!collected.ok) {
+          return `demand status: UNKNOWN (${collected.reason})`;
         }
         const now = Date.now() / 1000;
-        const enriched = prs.map((pr) => ({
+        const enriched = collected.prs.map((pr) => ({
           branch: pr.headRefName || "",
-          age_hours: (now - new Date(pr.createdAt).getTime() / 1000) / 3600,
+          repo: pr.repo || "",
+          age_hours: (now - Date.parse(pr.createdAt) / 1000) / 3600,
         }));
         const result = evaluate(enriched);
-        return [
+        const lines = [
           `writer_allowed: ${result.writer_allowed}`,
           `reason: ${result.reason_code}`,
           `backlog: ${result.backlog} auto/* PRs (max ${result.maxAutoPrs})`,
           `stale: ${result.stale.length} PRs (>${result.staleHours}h)`,
-        ].join("\n");
+          `repos: ${collected.sources.join(", ")}`,
+        ];
+        if (collected.notes && collected.notes.length) {
+          lines.push(`notes: ${collected.notes.join("; ")}`);
+        }
+        return lines.join("\n");
       },
     },
 
