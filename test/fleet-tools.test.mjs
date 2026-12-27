@@ -237,8 +237,8 @@ test("fleet_demand: merges workspace PRs, tags repos, and gates on auto/* backlo
   const out = await tools.fleet_demand.execute({});
   assert.match(out, /writer_allowed: false/);
   assert.match(out, /reason: BACKLOG_GATE/);
-  assert.match(out, /backlog: 3 auto\/\* PRs/);
-  assert.match(out, /stale: 1 PRs/);
+  assert.match(out, /backlog: 3 auto\/\* PRs \(max 2\)/);
+  assert.match(out, /stale: 1 PRs \(>72h\)/);
   assert.match(out, /repos: nq\.fleet, ontonexus/);
   assert.match(out, /notes: skipped: nexent \(missing\)/);
 });

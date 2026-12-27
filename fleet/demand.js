@@ -43,6 +43,7 @@ export function evaluate(
     wip_count: wipCount,
     max_auto_prs: maxAutoPrs,
     max_wip: maxWip,
+    stale_hours: staleHours,
   };
 }
 

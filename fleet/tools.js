@@ -146,8 +146,8 @@ export function createFleetTools({ directory, deps }) {
         const lines = [
           `writer_allowed: ${result.writer_allowed}`,
           `reason: ${result.reason_code}`,
-          `backlog: ${result.backlog} auto/* PRs (max ${result.maxAutoPrs})`,
-          `stale: ${result.stale.length} PRs (>${result.staleHours}h)`,
+          `backlog: ${result.backlog} auto/* PRs (max ${result.max_auto_prs})`,
+          `stale: ${result.stale.length} PRs (>${result.stale_hours}h)`,
           `repos: ${collected.sources.join(", ")}`,
         ];
         if (collected.notes && collected.notes.length) {
