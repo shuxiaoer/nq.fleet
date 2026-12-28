@@ -1,7 +1,7 @@
 {
   "name": "nq.fleet",
   "version": "0.2.0",
-  "description": "Lauren Tan's pstack as an opencode plugin with AI Fleet governance: 60 skills, 22 playbooks, 10 Fleet roles with personas, permissions, and evidence-backed verification.",
+  "description": "Lauren Tan's pstack as an opencode plugin with AI Fleet governance: 60 skills, 22 playbooks, 11 Fleet roles with personas, permissions, and evidence-backed verification.",
   "type": "module",
   "main": "./src/plugin.js",
   "exports": {
@@ -40,7 +40,7 @@
     "inventory": "node scripts/inventory.mjs",
     "vendor": "node scripts/vendor.mjs",
     "feature-tree": "node scripts/create-feature-tree.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs test/fleet/*.test.mjs",
     "test:fleet": "node --test test/fleet/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
     "smoke:pack": "node scripts/smoke.mjs --tarball",

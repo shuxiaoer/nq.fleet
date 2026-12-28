@@ -6,11 +6,11 @@
 [![GitHub stars](https://img.shields.io/github/stars/shuxiaoer/nq.fleet?style=social)](https://github.com/shuxiaoer/nq.fleet/stargazers)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-> The AI Fleet governance plugin for opencode. 10 alien roles, 60 skills, 22 playbooks, one orchestrator.
+> The AI Fleet governance plugin for opencode. 11 alien roles, 60 skills, 22 playbooks, one orchestrator.
 
 **中文文档**: [README.zh.md](./README.zh.md) — 简体中文版，面向中国开发者。
 
-nq.fleet is three systems in one plugin. **pstack**, Lauren Tan's engineering rigor stack, brings the skills and playbooks. The **Fleet layer** adds ten roles with personas, permission boundaries, autonomy ceilings, and daily budgets. **Sisyphus**, the orchestrator from oh-my-openagent, reads the Fleet delegation table and sends each task to the role whose domain matches. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
+nq.fleet is three systems in one plugin. **pstack**, Lauren Tan's engineering rigor stack, brings the skills and playbooks. The **Fleet layer** adds eleven roles with personas, permission boundaries, autonomy ceilings, and daily budgets. **Sisyphus**, the orchestrator from oh-my-openagent, reads the Fleet delegation table and sends each task to the role whose domain matches. This is an independent open-source port, MIT licensed, not affiliated with Cursor.
 
 ## Two installs, three capabilities
 
@@ -24,7 +24,7 @@ nq.fleet ships three capabilities in one repo. Two are installed separately; the
 
 The plugin stays pure Node; the CLI is a Python+zsh terminal tool, not bundled into the npm package. Both share one governance philosophy — irreversible actions stay human-only. See the [CLI README](./tools/nq.fleetcli/README.md) and the step-by-step [Tutorial](./tutorial/tutorial.md).
 
-**The dashboard is optional.** The fleet plugin is complete without it: `opencode plugin nq.fleet` gives you all 10 roles, 60 skills, 22 playbooks, the 15 tools, `/pstack-loop`, the judge, and the budget engine. The dashboard is a read-only operational surface for inspecting the fleet; it does not run the fleet, and the fleet does not import it. It needs Python 3.11+, the `ontoloom` package, and a Postgres `ontoloom` database (default `127.0.0.1:6436`); those are not part of the npm install. See [fleet/docs/ontology/README.md](./fleet/docs/ontology/README.md). To use only the fleet, skip `python3 fleet/ontology.py` and the `test:ontology` script.
+**The dashboard is optional.** The fleet plugin is complete without it: `opencode plugin nq.fleet` gives you all 11 roles, 60 skills, 22 playbooks, the 15 tools, `/pstack-loop`, the judge, and the budget engine. The dashboard is a read-only operational surface for inspecting the fleet; it does not run the fleet, and the fleet does not import it. It needs Python 3.11+, the `ontoloom` package, and a Postgres `ontoloom` database (default `127.0.0.1:6436`); those are not part of the npm install. See [fleet/docs/ontology/README.md](./fleet/docs/ontology/README.md). To use only the fleet, skip `python3 fleet/ontology.py` and the `test:ontology` script.
 
 <a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet launch poster" width="520"></a>
 
@@ -34,7 +34,7 @@ A plain coding agent is one generalist with no fixed duties and no spending limi
 
 | | Plain LLM session | pstack only | nq.fleet (Fleet + pstack) |
 | --- | --- | --- | --- |
-| Who does the work | One generalist | `poteto-agent` plus one agent per model role | 10 Fleet personas beside the pstack agents, each with its own prompt and model |
+| Who does the work | One generalist | `poteto-agent` plus one agent per model role | 11 Fleet personas beside the pstack agents, each with its own prompt and model |
 | How work is routed | You re-explain every task | You pick the skill or playbook | The orchestrator reads the delegation table and matches the request to a role by intent |
 | Spend control | None | None | Per-role daily caps inside a fleet-wide envelope, with a preflight check and a per-day ledger |
 | Permission boundary | Session-wide | Session-wide | Per role. The permission check refuses merge, publish, prod-data writes, and constraint-plane edits |
@@ -52,7 +52,7 @@ A plain coding agent is one generalist with no fixed duties and no spending limi
                                       | task(subagent_type="fleet-<roleId>")
 +-------------------------------------v--------------------------------------+
 | nq.fleet Fleet (governance)                                                |
-| fleet.yaml is the single source of truth: 10 roles, personas, autonomy,    |
+| fleet.yaml is the single source of truth: 11 roles, personas, autonomy,    |
 | permissions, budgets                                                      |
 | registry -> permission check -> budget preflight -> run ledger            |
 |           -> judge verdict and receipt -> daily report                     |
@@ -69,10 +69,10 @@ A plain coding agent is one generalist with no fixed duties and no spending limi
 Three facts make the wiring work:
 
 - **The delegation table is injected, not configured.** On every turn the plugin pushes a `<fleet-delegation-table>` block into the system prompt through opencode's `experimental.chat.system.transform` hook. Each role lists its domains and triggers, written for semantic matching rather than keywords.
-- **Every role is also a plain opencode agent.** The `config` hook registers `fleet-<roleId>` for all ten roles, so you can spawn one by name from any session, with or without an orchestrator: `task(subagent_type="fleet-luban", prompt="...")`.
+- **Every role is also a plain opencode agent.** The `config` hook registers `fleet-<roleId>` for all eleven roles, so you can spawn one by name from any session, with or without an orchestrator: `task(subagent_type="fleet-luban", prompt="...")`.
 - **Fleet roles and oh-my-openagent agents share the fan-out.** The table tells Sisyphus that Fleet roles and the built-ins (`oracle`, `librarian`, `explore`, `metis`, `momus`) can be dispatched in parallel. nq.fleet does not bundle oh-my-openagent; install it separately if you want Sisyphus to do the routing.
 
-## Fleet Roles (10 alien personas)
+## Fleet Roles (11 alien personas)
 
 Every role is a person, not a function name. Its persona, human owner, autonomy ceiling, budget, and scorecard dimension live in [`fleet/fleet.yaml`](./fleet/fleet.yaml), the single source of truth.
 
@@ -88,6 +88,7 @@ Every role is a person, not a function name. Its persona, human owner, autonomy 
 | `fleet-suanpan` | 算盘, the abacus | on-demand | L1 | `pangu/deepseek-v4-pro` | 0.80 | Demand gate: backlog checks, admission, priority |
 | `fleet-maotouying` | 猫头鹰, the owl | on-demand | L0 | `pangu/glm-5.4` | 0.30 | Engineering insight: code review, architecture audit, risk discovery |
 | `fleet-panguan` | 判官, the judge | judge | L0 | `pangu/glm-5.4` | 0.80 | Independent verdicts: receipt verification, ledger checks |
+| `fleet-yanzhe` | 燕子, the swallow | on-demand | L1 | `cannbot/glm-5.4` | 0.80 | Visual analysis: vision, multimodal, visual-consistency, screenshot analysis |
 
 Activation decides when a role exists. **Standing** roles are always on, and the registry allows at most four. **Rotating** and **on-demand** roles are spawned when a task matches their domain. The **judge** is always L0, never counts toward the standing limit, cannot open a PR, and its agent is registered with `edit: deny`.
 
@@ -133,7 +134,7 @@ Invoke commands from the TUI. `opencode run "/skill"` sends plain text rather th
 Loading the plugin gives you, with no other setup:
 
 - **103 commands**: 60 skills (24 of them `/principle-*` skills you can name mid-task), 22 playbooks under `/pstack-*`, 15 plugin commands (9 `/pstack-*` and 6 `/fleet-*`), and 6 Fleet-native skills (`/ambition`, `/diagram`, `/html-explain`, `/explainer-video`, `/search-optimize`, `/ste100`).
-- **12 agents out of the box**: the 10 Fleet roles plus `poteto-agent` for code work and `comment-sicko` for comment review. Each pstack model role you configure adds one more agent; a list role adds one per entry.
+- **13 agents out of the box**: the 11 Fleet roles plus `poteto-agent` for code work and `comment-sicko` for comment review. Each pstack model role you configure adds one more agent; a list role adds one per entry.
 - **15 tools**: 5 pstack tools (`pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`) and 10 Fleet tools (`fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`, `fleet_judge`, `fleet_queue`, `fleet_waves`, `fleet_precheck`, `fleet_checkpoint`).
 - **Sticky poteto mode** and a **bounded loop** (`/pstack-loop`, `/pstack-loop-cancel`, `/pstack-off`).
 

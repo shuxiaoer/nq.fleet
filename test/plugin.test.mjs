@@ -364,7 +364,7 @@ test("session.idle skips recovery when another session is still active", async (
 test("fleet-luban prompt carries decision rights, autonomy, and the escalation list", () => {
   const agents = buildFleetAgents(packageRoot());
 
-  assert.equal(Object.keys(agents).length, 10, "buildFleetAgents registers 10 roles");
+  assert.equal(Object.keys(agents).length, 11, "buildFleetAgents registers 11 roles (incl. fleet-yanzhe vision)");
 
   const prompt = agents["fleet-luban"].prompt;
   assert.match(prompt, /## 决策权（Decision Rights）/, "decision rights section present");
@@ -375,6 +375,17 @@ test("fleet-luban prompt carries decision rights, autonomy, and the escalation l
   assert.match(prompt, /在边界内端到端执行任务/, "L2 grants end-to-end autonomy");
   assert.match(prompt, /### 必须升级到人类（escalate to human）/, "escalation list present");
   assert.match(prompt, /merge_main/, "human-only action listed");
+});
+
+test("fleet-yanzhe prompt carries the vision persona and multimodal analysis guardrails", () => {
+  const agents = buildFleetAgents(packageRoot());
+  const prompt = agents["fleet-yanzhe"].prompt;
+  assert.ok(prompt, "fleet-yanzhe agent present");
+  assert.match(prompt, /燕子/, "persona present");
+  assert.match(prompt, /视觉|多模态|image|图片/, "vision domain present");
+  assert.ok(prompt.includes("多仓工作区"), "cross-repo section present");
+  assert.ok(prompt.includes("nq.fleetcli"), "names the CLI");
+  assert.ok(prompt.includes("只读"), "read-only guardrails present");
 });
 
 test("fleet-luban prompt carries multi-terminal worktree discipline", () => {

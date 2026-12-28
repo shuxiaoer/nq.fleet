@@ -487,4 +487,4 @@ node scripts/check.mjs
 npm run verify
 ```
 
-**当前状态**：157 tests pass, check.mjs ok, 10 roles all carry poteto-mode + ambition loading instructions.
+**当前状态**：264 tests pass, check.mjs ok, 11 roles all carry poteto-mode + ambition loading instructions.
