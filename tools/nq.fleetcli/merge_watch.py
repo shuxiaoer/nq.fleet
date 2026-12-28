@@ -325,11 +325,31 @@ def _curl_fetch(url, method, headers, body_text):
     return _Resp(data)
 
 
-def push_merge_card(card, webhook, fetch_fn=None, dry_run=False):
-    """飞书自定义机器人交互卡片推送（msg_type: "interactive"）。"""
+def _feishu_sign(secret, timestamp):
+    """飞书自定义机器人加签：HMAC-SHA256(key=timestamp\nsecret, msg=空) -> base64。
+
+    与 shoxi-card.mjs 的 sign() 完全一致：Node crypto.createHmac(alg, key) 把
+    "timestamp\nsecret" 当 key、空串当 msg；实测这与飞书加签校验一致，其它方向
+    (key=secret, msg=timestamp\nsecret) 会被拒。secret 为空则不签。
+    """
+    import base64, hashlib, hmac
+    key = ("%s\n%s" % (timestamp, secret)).encode("utf-8")
+    hm = hmac.new(key, b"", digestmod=hashlib.sha256).digest()
+    return base64.b64encode(hm).decode("utf-8")
+
+
+def push_merge_card(card, webhook, fetch_fn=None, dry_run=False, secret=None):
+    """飞书自定义机器人交互卡片推送（msg_type: "interactive"）。
+
+    secret 给定时按飞书“加签”规则补 timestamp+sign；签名算法与 shoxi-card.mjs 一致。
+    """
     if not webhook:
         return {"ok": False, "reason": "FEISHU_WEBHOOK_URL unset"}
     payload = {"msg_type": "interactive", "card": card}
+    if secret:
+        ts = str(int(time.time()))
+        payload["timestamp"] = ts
+        payload["sign"] = _feishu_sign(str(secret), ts)
     if dry_run:
         return {"ok": True, "dry_run": True, "payload": payload}
     fn = fetch_fn or _default_fetch
@@ -429,7 +449,7 @@ def run_merge_watch(root=".", roots=None, env=None, fetch_fn=None, dry_run=False
         at_text = merge_at_text(open_ids, name, at_all).strip()
         if at_text:
             card["elements"].insert(0, {"tag": "div", "text": {"tag": "lark_md", "content": at_text}})
-        result = push_merge_card(card, env.get("FEISHU_WEBHOOK_URL"), fetch_fn, dry_run)
+        result = push_merge_card(card, env.get("FEISHU_WEBHOOK_URL"), fetch_fn, dry_run, env.get("FEISHU_WEBHOOK_SECRET"))
         push_ok = bool(result.get("ok"))
         reason = str(result.get("reason") or "")
         if dry_run:
