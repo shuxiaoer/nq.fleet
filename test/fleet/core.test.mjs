@@ -144,14 +144,14 @@ test("journal: read_jsonl returns empty for missing file", () => {
 
 // ── registry.js ───────────────────────────────────────────────────────────
 
-test("registry: loadFleet parses fleet.yaml with 10 roles", () => {
+test("registry: loadFleet parses fleet.yaml with 11 roles", () => {
   const fleet = loadFleet(defaultFleetYaml());
-  assert.equal(fleet.roles.length, 10);
+  assert.equal(fleet.roles.length, 11);
   assert.equal(fleet.fleetDailyUsd, 10.0);
   assert.equal(fleet.verificationShareMin, 0.20);
 });
 
-test("registry: validateFleet passes for valid 10-role fleet", () => {
+test("registry: validateFleet passes for valid 11-role fleet", () => {
   const fleet = loadFleet(defaultFleetYaml());
   const errors = validateFleet(fleet);
   assert.equal(errors.length, 0, `expected no errors, got: ${errors.join(", ")}`);

@@ -9,7 +9,7 @@ function, which calls `createPlugin()` in `src/index.js` to wire together three
 systems that were built separately. pstack, vendored verbatim under
 `vendor/pstack/`, is the capability layer: 60 skills (24 of them `principle-*`
 skills), 22 playbooks, and the worker rules that say how work should be done. The
-Fleet layer, in `fleet/`, is the governance layer: ten roles with personas,
+Fleet layer, in `fleet/`, is the governance layer: eleven roles with personas,
 autonomy ceilings, permissions, and daily budgets, which decide who may do the
 work and within what limits. Sisyphus, the orchestrator from oh-my-openagent, is
 the framework layer: it reads a delegation table and routes each part of a request
@@ -195,7 +195,7 @@ note, and a Fleet agent gets a persona prompt built from `fleet.yaml`.
 with a `description`, `mode: "subagent"`, the role's `model` from `fleet.yaml`,
 and a `prompt` from `buildFleetRolePrompt()`. A judge role also gets
 `permission: { edit: "deny" }`. With no `pstack-models.json`, the hook registers
-12 agents: `poteto-agent`, `comment-sicko`, and the ten Fleet roles.
+12 agents: `poteto-agent`, `comment-sicko`, and the eleven Fleet roles.
 
 ### 3.2 System Transform: Delegation Table Injection
 
@@ -538,7 +538,7 @@ scheduler such as launchd starts it every 15 minutes.
 
 | Module | What it holds | Owner |
 |---|---|---|
-| `fleet/fleet.yaml` | The role registry: ten roles, budgets, permissions. Part of the constraint plane. | Fleet |
+| `fleet/fleet.yaml` | The role registry: eleven roles, budgets, permissions. Part of the constraint plane. | Fleet |
 | `fleet/registry.js` | `loadFleet()`, `validateFleet()`, `checkPermission()`, `HUMAN_ONLY_ACTIONS`, `isConstraintPlane()` | Fleet |
 | `fleet/metadata.js` | `FLEET_ROLE_METADATA`, the triggers that section 3.2 renders | Fleet |
 | `fleet/scope.js` | `AUTONOMY_RANK` and `AUTONOMY_NAMES` | Fleet |

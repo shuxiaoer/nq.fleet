@@ -6,9 +6,9 @@
 [![GitHub stars](https://img.shields.io/github/stars/shuxiaoer/nq.fleet?style=social)](https://github.com/shuxiaoer/nq.fleet/stargazers)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-> opencode 的 AI 舰队治理插件。10 个外星角色，60 个技能，22 本 playbook，一个调度器。
+> opencode 的 AI 舰队治理插件。11 个外星角色，60 个技能，22 本 playbook，一个调度器。
 
-nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈）提供技能和 playbook。**Fleet 层**增加 10 个带人设的角色，每个有权限边界、自主度上限和日预算。**Sisyphus**（oh-my-openagent 的调度器）读取 Fleet 派发表，按语义意图将任务派发给匹配的角色。本项目是独立开源移植，MIT 协议，与 Cursor 无关。
+nq.fleet 是一个三合一插件。**pstack**（Lauren Tan 的工程严谨栈）提供技能和 playbook。**Fleet 层**增加 11 个带人设的角色，每个有权限边界、自主度上限和日预算。**Sisyphus**（oh-my-openagent 的调度器）读取 Fleet 派发表，按语义意图将任务派发给匹配的角色。本项目是独立开源移植，MIT 协议，与 Cursor 无关。
 
 ## 两个安装，三个能力
 
@@ -22,7 +22,7 @@ nq.fleet 一个仓里放三样东西。前两样分别安装；第三样是可�
 
 插件保持纯 Node；CLI 是 Python+zsh 终端工具，不打包进 npm。三者共享同一套治理哲学——不可逆动作仍由人来按。详见 [CLI README](./tools/nq.fleetcli/README.md) 与分步 [教程](./tutorial/tutorial.md)。
 
-**看板是可选的。** 没有它，舰队插件仍然完整：`opencode plugin nq.fleet` 给你全部 10 个角色、60 个技能、22 本 playbook、15 个工具、`/pstack-loop`、判官和预算引擎。看板是一个只读的运营观察面，它不运行舰队，舰队也不导入它。它需要 Python 3.11+、`ontoloom` 包和一个 Postgres `ontoloom` 库（默认 `127.0.0.1:6436`）；这些都不在 npm 安装里。详见 [fleet/docs/ontology/README.md](./fleet/docs/ontology/README.md)。只要舰队功能，就跳过 `python3 fleet/ontology.py` 和 `test:ontology`。
+**看板是可选的。** 没有它，舰队插件仍然完整：`opencode plugin nq.fleet` 给你全部 11 个角色、60 个技能、22 本 playbook、15 个工具、`/pstack-loop`、判官和预算引擎。看板是一个只读的运营观察面，它不运行舰队，舰队也不导入它。它需要 Python 3.11+、`ontoloom` 包和一个 Postgres `ontoloom` 库（默认 `127.0.0.1:6436`）；这些都不在 npm 安装里。详见 [fleet/docs/ontology/README.md](./fleet/docs/ontology/README.md)。只要舰队功能，就跳过 `python3 fleet/ontology.py` 和 `test:ontology`。
 
 <a href="./assets/nq.fleet-poster.png"><img src="./assets/nq.fleet-poster.png" alt="nq.fleet 发布海报" width="520"></a>
 
@@ -32,7 +32,7 @@ nq.fleet 一个仓里放三样东西。前两样分别安装；第三样是可�
 
 | | 普通 LLM 会话 | 仅 pstack | nq.fleet（Fleet + pstack） |
 | --- | --- | --- | --- |
-| 谁做工作 | 一个通才 | `poteto-agent` + 每个模型角色一个 agent | 10 个 Fleet 人设 + pstack agent，各自有独立 prompt 和模型 |
+| 谁做工作 | 一个通才 | `poteto-agent` + 每个模型角色一个 agent | 11 个 Fleet 人设 + pstack agent，各自有独立 prompt 和模型 |
 | 工作如何路由 | 你每次重新解释任务 | 你选 skill 或 playbook | 调度器读派发表，按意图匹配角色 |
 | 花费控制 | 无 | 无 | 每角色日上限 + 舰队总预算 + 预检 + 每日账本 |
 | 权限边界 | 会话级 | 会话级 | 每角色独立。权限检查拒绝 merge/publish/写生产数据/改约束平面 |
@@ -49,7 +49,7 @@ nq.fleet 一个仓里放三样东西。前两样分别安装；第三样是可�
                                       | task(subagent_type="fleet-<roleId>")
 +-------------------------------------v--------------------------------------+
 | nq.fleet Fleet（治理层）                                                    |
-| fleet.yaml 是唯一真源：10 角色、人设、自主度、权限、预算                      |
+| fleet.yaml 是唯一真源：11 角色、人设、自主度、权限、预算                      |
 | registry → 权限检查 → 预算预检 → run 账本 → 判官回执 → 每日报告               |
 +-------------------------------------+--------------------------------------+
                                       | 每个角色用 skill() 加载技能
@@ -64,10 +64,10 @@ nq.fleet 一个仓里放三样东西。前两样分别安装；第三样是可�
 三个关键设计让融合生效：
 
 - **派发表是注入的，不是配置的。** 每轮对话，插件通过 opencode 的 `experimental.chat.system.transform` hook 将 `<fleet-delegation-table>` 块推入 system prompt。每个角色列出自己的领域和触发条件，为语义匹配而非关键词匹配而写。
-- **每个角色同时也是一个普通 opencode agent。** `config` hook 为全部 10 个角色注册 `fleet-<roleId>`，你可以从任何会话按名字派发：`task(subagent_type="fleet-luban", prompt="...")`。
+- **每个角色同时也是一个普通 opencode agent。** `config` hook 为全部 11 个角色注册 `fleet-<roleId>`，你可以从任何会话按名字派发：`task(subagent_type="fleet-luban", prompt="...")`。
 - **Fleet 角色和 oh-my-openagent 内置 agent 共享并行派发。** 派发表告诉 Sisyphus Fleet 角色和内置 agent（`oracle`/`librarian`/`explore`/`metis`/`momus`）可以并行派发。nq.fleet 不捆绑 oh-my-openagent；如需 Sisyphus 做路由，请单独安装。
 
-## Fleet 角色（10 个外星人设）
+## Fleet 角色（11 个外星人设）
 
 每个角色是一个"人"，不是函数名。人设、人类所有者、自主度上限、预算和记分卡维度都在 [`fleet/fleet.yaml`](./fleet/fleet.yaml) 里。
 
@@ -83,6 +83,7 @@ nq.fleet 一个仓里放三样东西。前两样分别安装；第三样是可�
 | `fleet-suanpan` | 算盘 | on-demand | L1 | `pangu/deepseek-v4-pro` | 0.80 | 需求闸：积压检查、需求准入、优先级 |
 | `fleet-maotouying` | 猫头鹰 | on-demand | L0 | `pangu/glm-5.4` | 0.30 | 工程洞察：代码审查、架构审视、风险发现（只读） |
 | `fleet-panguan` | 判官 | judge | L0 | `pangu/glm-5.4` | 0.80 | 独立裁决：回执验证、账本校验（只读） |
+| `fleet-yanzhe` | 燕子 | on-demand | L1 | `cannbot/glm-5.4` | 0.80 | 视觉分析：看图、图像理解、多模态、视觉一致性检查 |
 
 激活方式决定角色何时存在。**Standing** 角色常驻，注册表上限 4 个。**Rotating** 和 **on-demand** 角色在任务匹配其领域时派发。**判官**永远 L0，不占常驻名额，不能开 PR，agent 注册时带 `edit: deny`。
 

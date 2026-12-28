@@ -4,7 +4,7 @@
 
 ## 1. Positioning
 
-**One-line positioning**: nq.fleet is the governance layer for AI agent orchestration — 10 alien roles with personas, permissions, and budgets, running on opencode with pstack's 60 skills.
+**One-line positioning**: nq.fleet is the governance layer for AI agent orchestration — 11 alien roles with personas, permissions, and budgets, running on opencode with pstack's 60 skills.
 
 ### Target audience
 
