@@ -120,6 +120,12 @@ function main() {
     // log 不存在则跳过
   }
   const dry = ["1", "true", "yes", "on"].includes(String(process.env.MERGE_WATCH_DRY_RUN ?? "").trim().toLowerCase());
+  // Re-load .env immediately before dispatch: launchd gives the tick a bare env,
+  // and FEISHU keys can otherwise be missing by the time push_merge_card runs.
+  loadDotEnv(ENV_PATH);
+  if (!process.env.FEISHU_WEBHOOK_URL) {
+    console.error(`[sentinel] FEISHU_WEBHOOK_URL still unset after loadDotEnv(${ENV_PATH}); skip push this tick`);
+  }
   runSentinel({ roots: sentinelRoots(), env: { ...process.env, FEISHU_WEBHOOK_URL: dry ? "" : process.env.FEISHU_WEBHOOK_URL } })
     .then((payload) => {
       // dry-run 时仍走推送构造但不发（runMergeWatch 内 webhook 空 -> 记 reason）。
