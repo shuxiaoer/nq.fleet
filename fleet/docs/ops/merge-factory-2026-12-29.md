@@ -1,7 +1,7 @@
 # nq.fleet PR 合并工厂（2026-12-29，Wave 2）
 
 - 生成：2026-12-29
-- 触发：PR merge factory Wave 2（Wave 1 已交付 `fleet/merge-policy.js` 的纯决策函数：`classifyPr` / `decideMerge` / `rollbackPlan` / `capacity`）
+- 触发：本次 PR 首次交付 `fleet/merge-policy.js`（纯决策函数）、`demand.js` 容量接入、`mergectl classify/apply/rollback`；Wave 编号仅为本机迭代叙述，不代表 origin/main 已有交付。
 - 范围：新增 `fleet/merge-policy.js`、`fleet/mergectl.mjs`、`fleet/merge-policy.json`、`test/fleet/merge-policy.test.mjs`、`test/fleet/mergectl.test.mjs`；修改 `fleet/demand.js`、`fleet/tools.js`（仅 demand capacity 接线 + capacity import）、`test/fleet-tools.test.mjs`；新增本 ops 文档；不含 longtask/ledger 工具，不动 `src/**`、`fleet.yaml`、plugin 运行时
 
 ## 问题
