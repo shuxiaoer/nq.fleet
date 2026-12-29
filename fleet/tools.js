@@ -10,6 +10,7 @@ import { precheckWave } from "./deps.js";
 import { BudgetLedger, verificationSummary } from "./budget.js";
 import { collectNeedsYou, renderNeedsYou } from "./needs_you.js";
 import { evaluate } from "./demand.js";
+import { capacity } from "./merge-policy.js";
 import { collectOpenPrs } from "./pr-source.js";
 import { buildReport, renderMarkdown } from "./report.js";
 import { defaultFleetYaml } from "./paths.js";
@@ -147,9 +148,12 @@ export function createFleetTools({ directory, deps }) {
 
     fleet_demand: {
       description:
-        "Evaluate the demand-side gate: writer_allowed, backlog, and stale auto/* PRs.",
-      args: {},
-      async execute() {
+        "Evaluate the demand-side gate: writer_allowed, backlog, and stale auto/* PRs. Pass cycle_hours and wip_target to cap auto-PR concurrency from measured throughput instead of the fixed default.",
+      args: {
+        cycle_hours: { type: "string", optional: true, describe: "Measured hours from PR creation to merge (>=0.5)." },
+        wip_target: { type: "string", optional: true, describe: "Measured target of PRs in flight (>=1)." },
+      },
+      async execute(args) {
         const collected = deps?.collectPrs
           ? await deps.collectPrs()
           : await collectOpenPrs({ cwd: directory || process.cwd() });
@@ -162,14 +166,25 @@ export function createFleetTools({ directory, deps }) {
           repo: pr.repo || "",
           age_hours: (now - Date.parse(pr.createdAt) / 1000) / 3600,
         }));
-        const result = evaluate(enriched);
+        const cycleHours = Number(args?.cycle_hours);
+        const wipTarget = Number(args?.wip_target);
+        const applyCapacity =
+          Number.isFinite(cycleHours) && cycleHours > 0 && Number.isFinite(wipTarget) && wipTarget > 0;
+        const result = applyCapacity
+          ? evaluate(enriched, { capacityCfg: { cycleHours, wipTarget } })
+          : evaluate(enriched);
         const lines = [
           `writer_allowed: ${result.writer_allowed}`,
           `reason: ${result.reason_code}`,
           `backlog: ${result.backlog} auto/* PRs (max ${result.max_auto_prs})`,
-          `stale: ${result.stale.length} PRs (>${result.stale_hours}h)`,
-          `repos: ${collected.sources.join(", ")}`,
         ];
+        if (applyCapacity) {
+          const measured = capacity({ cycleHours, wipTarget });
+          lines.push(`capacity: ${measured.maxAutoPrs}`);
+          lines.push(`capacity_used: ${result.capacity_used}`);
+        }
+        lines.push(`stale: ${result.stale.length} PRs (>${result.stale_hours}h)`);
+        lines.push(`repos: ${collected.sources.join(", ")}`);
         if (collected.notes && collected.notes.length) {
           lines.push(`notes: ${collected.notes.join("; ")}`);
         }
