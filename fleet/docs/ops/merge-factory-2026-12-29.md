@@ -2,7 +2,7 @@
 
 - 生成：2026-12-29
 - 触发：PR merge factory Wave 2（Wave 1 已交付 `fleet/merge-policy.js` 的纯决策函数：`classifyPr` / `decideMerge` / `rollbackPlan` / `capacity`）
-- 范围：新增 `fleet/mergectl.mjs` + `fleet/merge-policy.json` + `test/fleet/mergectl.test.mjs`；不动 `fleet/merge-policy.js`、`fleet/demand.js`、`fleet/tools.js`、`src/**`、`fleet.yaml`、plugin 运行时
+- 范围：新增 `fleet/merge-policy.js`、`fleet/mergectl.mjs`、`fleet/merge-policy.json`、`test/fleet/merge-policy.test.mjs`、`test/fleet/mergectl.test.mjs`；修改 `fleet/demand.js`、`fleet/tools.js`（仅 demand capacity 接线 + capacity import）、`test/fleet-tools.test.mjs`；新增本 ops 文档；不含 longtask/ledger 工具，不动 `src/**`、`fleet.yaml`、plugin 运行时
 
 ## 问题
 
@@ -52,7 +52,7 @@ node fleet/mergectl.mjs status   [--auto-open N]
 
 ## 审计（`--record`）
 
-`--record <runDir>` 把 decision / apply / rollback 写入既有 run ledger（`fleet/ledger.js` 的 `recordEvidence` + `appendAction`），带 sha256 回执 hash。run 目录不存在时返回可操作的错误（提示先 `node fleet/longtaskctl.mjs create`），不崩溃。
+`--record <runDir>` 把 decision / apply / rollback 写入既有 run ledger（`fleet/ledger.js` 的 `recordEvidence` + `appendAction`），带 sha256 回执 hash。run 目录不存在时返回可操作的错误（提示先 `mkdir -p <runDir>`），不崩溃。
 
 ## 工业化意义
 
@@ -64,7 +64,7 @@ node fleet/mergectl.mjs status   [--auto-open N]
 ## Wave 3（2026-12-29 增量：批量合并 + 实测容量）
 
 - `fleet/mergectl.mjs batch --batch '<json|@file>' --repo <id> [--config] [--record] [--yes]` 复用同一 `apply` 门禁：逐条决定、逐条 `--yes` 后合并；runner 失败不中断批次，最后输出
-  `batch: N total / M merged / D denied / F failed`；失败批次以非零退出码结束，绝不伪造 merged。
+  `batch: N total / M merged / D denied / F failed`；失败批次以非零退出码结束，绝不伪造 merged。这里的 `merged` 仅指 `gh pr merge --auto --squash` exit 0（已挂上自动合并），不等于 PR `state==MERGED`；终态需 `gh pr view --json state` 复核。
 - `fleet_demand` 工具新增 `cycle_hours` / `wip_target`：两者均有效时用 `capacity()` 计算 `maxAutoPrs` 并打印 `capacity`/`capacity_used`；缺省时完全保持旧的 `max=2`，不改变现有调用方。
 
 **产能算式（Little 定律）**：`cap = floor(wipTarget / cycleHours)`，且至少 1。
@@ -82,8 +82,8 @@ node fleet/mergectl.mjs status   [--auto-open N]
 
 - `node --test test/fleet/mergectl.test.mjs`：**29/29 pass**（原 21 + batch 8）。
 - `node --test test/fleet-tools.test.mjs`：demand 用例全绿（默认 cap=2 不变；cycle/wip 生效）。
-- `node --test test/fleet/*.test.mjs`：**133/133 pass**。
-- `npm test`：**200/200 pass**。
+- `node --test test/fleet/*.test.mjs`：**127/127 pass**。
+- `npm test`：**327/327 pass**（顶层 200 + fleet 127；干净分支不含 origin/main 未跟踪的 longtaskctl 测试文件）。
 - `node scripts/check.mjs`：`check ok: 60 skills, 22 playbooks, 2 agents, 11 guide pages, 97 commands ...`（无变化）。
 
 ## 不做与后续
