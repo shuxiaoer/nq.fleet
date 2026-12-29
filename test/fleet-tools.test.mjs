@@ -265,6 +265,68 @@ test("fleet_demand: an empty PR list from a live source is ALLOWED, not UNKNOWN"
   assert.match(out, /backlog: 0/);
 });
 
+function autoCollected(n) {
+  const now = Date.now() / 1000;
+  const hour = 3600;
+  const prs = Array.from({ length: n }, (_, i) => ({
+    headRefName: `auto/p-${i}`,
+    repo: "nq.fleet",
+    createdAt: new Date((now - hour) * 1000).toISOString(),
+  }));
+  return { ok: true, sources: ["nq.fleet"], notes: [], prs };
+}
+
+test("fleet_demand: measured capacity from cycle_hours and wip_target caps the backlog", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({ directory: dir, deps: { collectPrs: async () => autoCollected(3) } });
+  const out = await tools.fleet_demand.execute({ cycle_hours: "12", wip_target: "48" });
+  assert.match(out, /writer_allowed: true/);
+  assert.match(out, /reason: ALLOWED/);
+  assert.match(out, /backlog: 3 auto\/\* PRs \(max 4\)/);
+  assert.match(out, /capacity: 4/);
+  assert.match(out, /capacity_used: 4/);
+});
+
+test("fleet_demand: capacity 60/6 measures maxAutoPrs 10", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({ directory: dir, deps: { collectPrs: async () => autoCollected(3) } });
+  const out = await tools.fleet_demand.execute({ cycle_hours: "6", wip_target: "60" });
+  assert.match(out, /capacity: 10/);
+  assert.match(out, /capacity_used: 10/);
+  assert.match(out, /backlog: 3 auto\/\* PRs \(max 10\)/);
+  assert.match(out, /writer_allowed: true/);
+});
+
+test("fleet_demand: one capacity arg missing falls back to the default cap", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({ directory: dir, deps: { collectPrs: async () => autoCollected(3) } });
+  for (const args of [{ cycle_hours: "12" }, { wip_target: "48" }]) {
+    const out = await tools.fleet_demand.execute(args);
+    assert.doesNotMatch(out, /capacity:/);
+    assert.match(out, /backlog: 3 auto\/\* PRs \(max 2\)/);
+    assert.match(out, /writer_allowed: false/);
+  }
+});
+
+test("fleet_demand: invalid capacity args fall back to defaults without crashing", async () => {
+  const dir = fleetDir();
+  const tools = createFleetTools({ directory: dir, deps: { collectPrs: async () => autoCollected(3) } });
+  const cases = [
+    { cycle_hours: "0", wip_target: "48" },
+    { cycle_hours: "-5", wip_target: "48" },
+    { cycle_hours: "abc", wip_target: "48" },
+    { cycle_hours: "12", wip_target: "0" },
+    { cycle_hours: "12", wip_target: "-1" },
+    { cycle_hours: "12", wip_target: "xyz" },
+  ];
+  for (const args of cases) {
+    const out = await tools.fleet_demand.execute(args);
+    assert.doesNotMatch(out, /capacity:/);
+    assert.match(out, /backlog: 3 auto\/\* PRs \(max 2\)/);
+    assert.match(out, /writer_allowed: false/);
+  }
+});
+
 // ── verificationSummary (profile-aware verification line) ──────────────────
 
 const { verificationSummary } = await import("../fleet/budget.js");

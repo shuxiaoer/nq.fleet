@@ -1,15 +1,16 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, basename } from "node:path";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { loadFleet, validateFleet, standingCount, judgeCount, FleetError } from "./registry.js";
-import { loadRun, checkComplete, writeCheckpoint, loadCheckpoint, resumeRun } from "./ledger.js";
+import { loadRun, checkComplete, writeCheckpoint, loadCheckpoint, resumeRun, newRun, writePlan, appendAction, recordEvidence, writeCost, writeVerdict } from "./ledger.js";
 import { listTasks, setStatus, summaryRows } from "./queue.js";
 import { loadWaves, checkWaveGates, nextReadyWave, detectCycle } from "./waves.js";
 import { precheckWave } from "./deps.js";
 import { BudgetLedger, verificationSummary } from "./budget.js";
 import { collectNeedsYou, renderNeedsYou } from "./needs_you.js";
 import { evaluate } from "./demand.js";
+import { capacity } from "./merge-policy.js";
 import { collectOpenPrs } from "./pr-source.js";
 import { buildReport, renderMarkdown } from "./report.js";
 import { defaultFleetYaml } from "./paths.js";
@@ -147,9 +148,12 @@ export function createFleetTools({ directory, deps }) {
 
     fleet_demand: {
       description:
-        "Evaluate the demand-side gate: writer_allowed, backlog, and stale auto/* PRs.",
-      args: {},
-      async execute() {
+        "Evaluate the demand-side gate: writer_allowed, backlog, and stale auto/* PRs. Pass cycle_hours and wip_target to cap auto-PR concurrency from measured throughput instead of the fixed default.",
+      args: {
+        cycle_hours: { type: "string", optional: true, describe: "Measured hours from PR creation to merge (>=0.5)." },
+        wip_target: { type: "string", optional: true, describe: "Measured target of PRs in flight (>=1)." },
+      },
+      async execute(args) {
         const collected = deps?.collectPrs
           ? await deps.collectPrs()
           : await collectOpenPrs({ cwd: directory || process.cwd() });
@@ -162,14 +166,25 @@ export function createFleetTools({ directory, deps }) {
           repo: pr.repo || "",
           age_hours: (now - Date.parse(pr.createdAt) / 1000) / 3600,
         }));
-        const result = evaluate(enriched);
+        const cycleHours = Number(args?.cycle_hours);
+        const wipTarget = Number(args?.wip_target);
+        const applyCapacity =
+          Number.isFinite(cycleHours) && cycleHours > 0 && Number.isFinite(wipTarget) && wipTarget > 0;
+        const result = applyCapacity
+          ? evaluate(enriched, { capacityCfg: { cycleHours, wipTarget } })
+          : evaluate(enriched);
         const lines = [
           `writer_allowed: ${result.writer_allowed}`,
           `reason: ${result.reason_code}`,
           `backlog: ${result.backlog} auto/* PRs (max ${result.max_auto_prs})`,
-          `stale: ${result.stale.length} PRs (>${result.stale_hours}h)`,
-          `repos: ${collected.sources.join(", ")}`,
         ];
+        if (applyCapacity) {
+          const measured = capacity({ cycleHours, wipTarget });
+          lines.push(`capacity: ${measured.maxAutoPrs}`);
+          lines.push(`capacity_used: ${result.capacity_used}`);
+        }
+        lines.push(`stale: ${result.stale.length} PRs (>${result.stale_hours}h)`);
+        lines.push(`repos: ${collected.sources.join(", ")}`);
         if (collected.notes && collected.notes.length) {
           lines.push(`notes: ${collected.notes.join("; ")}`);
         }
@@ -415,6 +430,237 @@ export function createFleetTools({ directory, deps }) {
           ].join("\n");
         }
         return `unknown action: ${action} (expected write, read, or resume)`;
+      },
+    },
+
+    fleet_run: {
+      description:
+        "Create a durable run ledger for a long task: run.yaml, plan.md, actions.jsonl, evidence/, checkpoint.json. Run it before the first wave so a restart can resume instead of restarting the task.",
+      args: {
+        goal: { type: "string", describe: "Objective of the run." },
+        role_id: { type: "string", optional: true, describe: "Owning fleet role; default fleet-luban." },
+        run_id: { type: "string", optional: true, describe: "Directory-safe run id; default <timestamp>-<role>." },
+        trigger: { type: "string", optional: true, describe: "What started this run." },
+        base_sha: { type: "string", optional: true },
+        model: { type: "string", optional: true },
+        stopping_condition: { type: "string", optional: true, describe: "Observable stop condition." },
+        budget_usd: { type: "string", optional: true, describe: "Budget in USD as a numeric string." },
+      },
+      async execute(args) {
+        if (!args.goal) return "goal is required";
+        const runsRoot = join(directory ?? process.cwd(), ".fleet", "runs");
+        try {
+          const dir = newRun({
+            roleId: String(args.role_id ?? "fleet-luban"),
+            goal: String(args.goal),
+            trigger: String(args.trigger ?? ""),
+            runId: args.run_id ? String(args.run_id) : null,
+            root: runsRoot,
+            baseSha: String(args.base_sha ?? ""),
+            model: String(args.model ?? ""),
+            stoppingCondition: String(args.stopping_condition ?? ""),
+            budgetUsd: Number(args.budget_usd ?? 0),
+          });
+          return [
+            `run created: ${basename(dir)}`,
+            `dir: ${dir}`,
+            "next: fleet_plan -> fleet_checkpoint -> fleet_evidence -> fleet_receipt/verdict -> fleet_ledger",
+          ].join("\n");
+        } catch (error) {
+          return `fleet_run error: ${error.message}`;
+        }
+      },
+    },
+
+    fleet_plan: {
+      description:
+        "Write the ordered plan steps for an existing run. Each step is a recoverable unit (id, text, done).",
+      args: {
+        run_id: { type: "string", describe: "Run directory name." },
+        steps: {
+          type: "string",
+          describe: 'JSON array, e.g. [{"id":"w1","text":"implement wave A","done":false},{"id":"w2","text":"verify"}]',
+        },
+      },
+      async execute(args) {
+        if (!args.run_id) return "run_id is required";
+        if (!args.steps) return "steps is required (JSON array)";
+        let steps;
+        try {
+          steps = JSON.parse(String(args.steps));
+        } catch (error) {
+          return `steps must be valid JSON: ${error.message}`;
+        }
+        if (!Array.isArray(steps)) return "steps must be a JSON array";
+        const runDir = join(directory ?? process.cwd(), ".fleet", "runs", String(args.run_id));
+        if (!existsSync(runDir)) return `run not found: ${args.run_id}`;
+        try {
+          writePlan(runDir, steps);
+          return `plan written: ${steps.length} steps`;
+        } catch (error) {
+          return `fleet_plan error: ${error.message}`;
+        }
+      },
+    },
+
+    fleet_evidence: {
+      description:
+        "Record a hashed evidence artifact in a run ledger (test output, transcript, screenshot reference, log excerpt).",
+      args: {
+        run_id: { type: "string", describe: "Run directory name." },
+        name: { type: "string", describe: "Safe file name, e.g. bun-test.txt." },
+        content: { type: "string", describe: "Evidence content (text or JSON)." },
+        kind: { type: "string", optional: true, describe: "test | log | trace | screenshot | receipt | file." },
+        summary: { type: "string", optional: true, describe: "One-line summary." },
+      },
+      async execute(args) {
+        if (!args.run_id || !args.name) return "run_id and name are required";
+        if (args.content === undefined || args.content === null) return "content is required";
+        const runDir = join(directory ?? process.cwd(), ".fleet", "runs", String(args.run_id));
+        if (!existsSync(runDir)) return `run not found: ${args.run_id}`;
+        try {
+          const hash = recordEvidence(runDir, String(args.name), String(args.content), {
+            kind: String(args.kind ?? "file"),
+            summary: String(args.summary ?? ""),
+          });
+          return `evidence recorded: ${args.name}\nhash: ${hash}`;
+        } catch (error) {
+          return `fleet_evidence error: ${error.message}`;
+        }
+      },
+    },
+
+    fleet_result: {
+      description:
+        "Persist a background subagent's final report into the run ledger so the result survives even if the background-result API is unavailable.",
+      args: {
+        run_id: { type: "string", describe: "Run directory name." },
+        task_id: { type: "string", describe: "Background task id, e.g. bg_123." },
+        text: { type: "string", describe: "The final report text to persist." },
+      },
+      async execute(args) {
+        if (!args.run_id || !args.task_id || !args.text) return "run_id, task_id and text are required";
+        const safeTask = String(args.task_id).replace(/[^A-Za-z0-9_.-]/g, "_");
+        const runDir = join(directory ?? process.cwd(), ".fleet", "runs", String(args.run_id));
+        if (!existsSync(runDir)) return `run not found: ${args.run_id}`;
+        const name = `result-${safeTask}.md`;
+        try {
+          const hash = recordEvidence(runDir, name, String(args.text), {
+            kind: "result",
+            summary: `background result ${args.task_id}`,
+          });
+          appendAction(runDir, { action: "result", task_id: String(args.task_id), hash });
+          return `result recorded: ${name}\nhash: ${hash}`;
+        } catch (error) {
+          return `fleet_result error: ${error.message}`;
+        }
+      },
+    },
+
+    fleet_receipt: {
+      description:
+        "Append a review/cleanup/verdict receipt to a run ledger, with the actor and the observable result, so a pass or teardown is queryable after the session ends.",
+      args: {
+        run_id: { type: "string", describe: "Run directory name." },
+        kind: { type: "string", describe: "review | cleanup | verdict." },
+        actor: { type: "string", optional: true, describe: "Who performed the action." },
+        verdict: { type: "string", optional: true, describe: "PASS or FAIL for review receipts." },
+        summary: { type: "string", optional: true, describe: "What was checked or torn down." },
+      },
+      async execute(args) {
+        if (!args.run_id || !args.kind) return "run_id and kind are required";
+        const kind = String(args.kind);
+        if (!["review", "cleanup", "verdict"].includes(kind)) {
+          return `kind must be review, cleanup, or verdict; got ${kind}`;
+        }
+        const runDir = join(directory ?? process.cwd(), ".fleet", "runs", String(args.run_id));
+        if (!existsSync(runDir)) return `run not found: ${args.run_id}`;
+        const payload = {
+          run_id: String(args.run_id),
+          kind,
+          actor: String(args.actor ?? "unknown"),
+          verdict: args.verdict ? String(args.verdict) : null,
+          summary: String(args.summary ?? ""),
+          ts: new Date().toISOString(),
+        };
+        const name = `receipt-${kind}-${Date.now()}.json`;
+        try {
+          const hash = recordEvidence(runDir, name, JSON.stringify(payload, null, 2), {
+            kind: "receipt",
+            summary: payload.summary,
+          });
+          appendAction(runDir, { action: "receipt", kind, actor: payload.actor, verdict: payload.verdict, hash });
+          return `receipt recorded: ${kind} (${name})\nhash: ${hash}`;
+        } catch (error) {
+          return `fleet_receipt error: ${error.message}`;
+        }
+      },
+    },
+
+    fleet_verdict: {
+      description: "Record the judge verdict for a run (PASS or FAIL) with the criteria and findings.",
+      args: {
+        run_id: { type: "string", describe: "Run directory name." },
+        verdict: { type: "string", describe: "PASS or FAIL." },
+        criteria: { type: "string", optional: true, describe: "JSON object of scenario -> boolean." },
+        findings: { type: "string", optional: true, describe: "JSON array of finding strings." },
+        author_id: { type: "string", optional: true },
+        judge_id: { type: "string", optional: true },
+      },
+      async execute(args) {
+        if (!args.run_id || !args.verdict) return "run_id and verdict are required";
+        let criteria = {};
+        let findings = [];
+        try {
+          criteria = args.criteria ? JSON.parse(String(args.criteria)) : {};
+          findings = args.findings ? JSON.parse(String(args.findings)) : [];
+        } catch (error) {
+          return `criteria/findings must be valid JSON: ${error.message}`;
+        }
+        const runDir = join(directory ?? process.cwd(), ".fleet", "runs", String(args.run_id));
+        if (!existsSync(runDir)) return `run not found: ${args.run_id}`;
+        try {
+          writeVerdict(runDir, {
+            verdict: String(args.verdict).toUpperCase(),
+            criteria,
+            findings,
+            author_id: String(args.author_id ?? "sisyphus"),
+            judge_id: String(args.judge_id ?? "judge"),
+          });
+          appendAction(runDir, { action: "verdict", verdict: String(args.verdict).toUpperCase() });
+          return `verdict recorded: ${args.verdict}`;
+        } catch (error) {
+          return `fleet_verdict error: ${error.message}`;
+        }
+      },
+    },
+
+    fleet_cost: {
+      description: "Record the measured cost of a run in cost.json.",
+      args: {
+        run_id: { type: "string", describe: "Run directory name." },
+        usd: { type: "string", describe: "Total USD spent, numeric string." },
+        sessions: { type: "string", optional: true, describe: "Session count, numeric string." },
+        tokens_in: { type: "string", optional: true },
+        tokens_out: { type: "string", optional: true },
+      },
+      async execute(args) {
+        if (!args.run_id || args.usd === undefined) return "run_id and usd are required";
+        const usd = Number(String(args.usd));
+        if (!Number.isFinite(usd) || usd < 0) return "usd must be a non-negative numeric string";
+        const runDir = join(directory ?? process.cwd(), ".fleet", "runs", String(args.run_id));
+        if (!existsSync(runDir)) return `run not found: ${args.run_id}`;
+        try {
+          writeCost(runDir, {
+            usd,
+            sessions: args.sessions ? Number(String(args.sessions)) : 0,
+            tokens_in: args.tokens_in ? Number(String(args.tokens_in)) : 0,
+            tokens_out: args.tokens_out ? Number(String(args.tokens_out)) : 0,
+          });
+          return `cost recorded: $${usd}`;
+        } catch (error) {
+          return `fleet_cost error: ${error.message}`;
+        }
       },
     },
   };

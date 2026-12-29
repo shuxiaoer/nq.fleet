@@ -4,6 +4,8 @@
 //
 // Semantics ported from the ontonexus Python fleet_demand.
 
+import { capacity } from "./merge-policy.js";
+
 const DEFAULT_MAX_AUTO_PRS = 2;
 const DEFAULT_MAX_WIP = 10;
 const DEFAULT_STALE_HOURS = 72;
@@ -14,16 +16,36 @@ function isAuto(pr) {
 
 export function evaluate(
   openPrs,
-  { wipCount = 0, maxAutoPrs = DEFAULT_MAX_AUTO_PRS, maxWip = DEFAULT_MAX_WIP, staleHours = DEFAULT_STALE_HOURS } = {},
+  {
+    wipCount = 0,
+    maxAutoPrs = DEFAULT_MAX_AUTO_PRS,
+    maxWip = DEFAULT_MAX_WIP,
+    staleHours = DEFAULT_STALE_HOURS,
+    capacityCfg = null,
+  } = {},
 ) {
   const prs = (openPrs ?? []).map((pr) => ({ ...pr }));
   const auto = prs.filter(isAuto);
   const backlog = auto.length;
   const stale = auto.filter((pr) => Number(pr?.age_hours ?? 0) >= staleHours);
 
+  // A measured cap replaces the fixed default only when the caller opts in with
+  // capacityCfg; otherwise the existing maxAutoPrs semantics are untouched.
+  let effectiveMaxAutoPrs = maxAutoPrs;
+  let capacityUsed = null;
+  if (capacityCfg) {
+    const measured = capacity({
+      autoOpen: backlog,
+      cycleHours: capacityCfg.cycleHours,
+      wipTarget: capacityCfg.wipTarget,
+    });
+    effectiveMaxAutoPrs = measured.maxAutoPrs;
+    capacityUsed = measured.maxAutoPrs;
+  }
+
   let allowed;
   let reason;
-  if (backlog > maxAutoPrs) {
+  if (backlog > effectiveMaxAutoPrs) {
     allowed = false;
     reason = "BACKLOG_GATE";
   } else if (wipCount > maxWip) {
@@ -34,17 +56,21 @@ export function evaluate(
     reason = "ALLOWED";
   }
 
-  return {
+  const result = {
     writer_allowed: allowed,
     reason_code: reason,
     backlog,
     auto_prs: auto,
     stale,
     wip_count: wipCount,
-    max_auto_prs: maxAutoPrs,
+    max_auto_prs: effectiveMaxAutoPrs,
     max_wip: maxWip,
     stale_hours: staleHours,
   };
+  if (capacityUsed !== null) {
+    result.capacity_used = capacityUsed;
+  }
+  return result;
 }
 
 export function triageActions(openPrs, { staleHours = DEFAULT_STALE_HOURS } = {}) {

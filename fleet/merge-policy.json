@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "auto_merge": {
+    "enabled": false,
+    "repos": ["ontonexus", "ontoloom", "public-safety-suite", "nq.fleet"],
+    "classes": ["doc", "test", "dep"]
+  },
+  "capacity": {
+    "cycle_hours": 12,
+    "wip_target": 48
+  },
+  "rollback": {
+    "command": "git revert --no-edit {sha}"
+  }
+}
