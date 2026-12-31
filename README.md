@@ -133,7 +133,7 @@ Invoke commands from the TUI. `opencode run "/skill"` sends plain text rather th
 
 Loading the plugin gives you, with no other setup:
 
-- **103 commands**: 60 skills (24 of them `/principle-*` skills you can name mid-task), 22 playbooks under `/pstack-*`, 15 plugin commands (9 `/pstack-*` and 6 `/fleet-*`), and 6 Fleet-native skills (`/ambition`, `/diagram`, `/html-explain`, `/explainer-video`, `/search-optimize`, `/ste100`).
+- **109 commands**: 60 skills (24 of them `/principle-*` skills you can name mid-task), 22 playbooks under `/pstack-*`, 15 plugin commands (9 `/pstack-*` and 6 `/fleet-*`), and 12 Fleet-native skills (`/ambition`, `/diagram`, `/html-explain`, `/explainer-video`, `/search-optimize`, `/ste100`, `/wechat-publish`, `/free-first-model-config`, `/judge-rubric`, `/verification-boundary`, `/property-test`, `/browser-evidence`).
 - **13 agents out of the box**: the 11 Fleet roles plus `poteto-agent` for code work and `comment-sicko` for comment review. Each pstack model role you configure adds one more agent; a list role adds one per entry.
 - **15 tools**: 5 pstack tools (`pstack_history`, `pstack_models`, `pstack_doctor`, `pstack_decision_log`, `pstack_worktree_audit`) and 10 Fleet tools (`fleet_registry`, `fleet_ledger`, `fleet_budget`, `fleet_demand`, `fleet_report`, `fleet_judge`, `fleet_queue`, `fleet_waves`, `fleet_precheck`, `fleet_checkpoint`).
 - **Sticky poteto mode** and a **bounded loop** (`/pstack-loop`, `/pstack-loop-cancel`, `/pstack-off`).
@@ -279,11 +279,12 @@ Three trees, three rules. `vendor/pstack/` is a verbatim upstream snapshot: neve
 ## Architecture & Community
 
 - [`fleet/docs/architecture.md`](./fleet/docs/architecture.md) — three-system fusion architecture deep-dive
+- [`fleet/docs/software-factory.md`](./fleet/docs/software-factory.md) — the software-factory upgrade analysis: what upstream pstack contains, what we adopted, what we rejected
 - [`fleet/docs/community-strategy.md`](./fleet/docs/community-strategy.md) — community influence strategy and 90-day execution plan
 
 ## Upstream & Provenance
 
-This port pins pstack in [`UPSTREAM.json`](./UPSTREAM.json): upstream `cursor/plugins`, path `pstack`, commit `bcb1b6a7e2ff21ce0adcc5810bf5fbfb5879805a`, plugin version `0.15.51`. `scripts/vendor.mjs` re-pulls the pinned upstream, and `scripts/check.mjs` fails when generated output drifts from the build or an unadapted Cursor construct survives.
+This port pins pstack in [`UPSTREAM.json`](./UPSTREAM.json): upstream `cursor/plugins`, path `pstack`, commit `6806285baa693aa11896f68bdb1b9d12d54ff779` (2026-12-31), plugin version `0.15.51`. The pinned tree is byte-identical to the previous pin, so the vendor volume did not move; only provenance did. `scripts/vendor.mjs` re-pulls the pinned upstream, and `scripts/check.mjs` fails when generated output drifts from the build or an unadapted Cursor construct survives.
 
 The Fleet layer is nq.fleet's own addition: `fleet.yaml` as the role registry, `registry.js` for loading and permission checks, `agents.js` for the persona prompt builder, `metadata.js` for the delegation table, `tools.js` for the ten governance tools, and `budget.js`, `ledger.js`, `judge.js`, `demand.js`, `report.js`, `queue.js` for the engine. The engine's semantics are ported from the ontonexus Python fleet modules.
 

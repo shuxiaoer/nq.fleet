@@ -394,6 +394,18 @@ into `allTools`. To give it a slash command, add a template to `EXTRAS` in
 `src/extras.js` and a line to `manifest.commands` in `scripts/build.mjs`, then
 run `node scripts/build.mjs`.
 
+**Add a native factory skill.** Add `fleet/skills/<name>/SKILL.md` with
+`name` and `description`; `buildFleetSkillsCommands()` registers it as a command
+through the config hook. Native skills sit outside the deterministic build, so
+they never change the manifest counts. Keep the collision set in
+`test/fleet-skills.test.mjs` updated with the new name. If the skill produces a
+verification artifact, have it write through
+`node fleet/longtaskctl.mjs evidence --run <id> --name <file> --file <path>` so
+the judge can bind the artifact into a receipt. The current factory set is
+`/judge-rubric`, `/verification-boundary`, `/property-test`, and
+`/browser-evidence`; the analysis behind them is in
+[`software-factory.md`](./software-factory.md).
+
 **Extend the delegation table.** Add `{ domain, trigger }` pairs to a role's
 `triggers` array in `fleet/metadata.js`. Each pair becomes one `domain: phrases`
 clause on that role's row. Only `triggers` is rendered, so showing `category`,

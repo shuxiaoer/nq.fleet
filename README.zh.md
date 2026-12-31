@@ -128,7 +128,7 @@ node scripts/install-plugin.mjs --global   # 所有项目 (~/.config/opencode/op
 
 加载插件后，无需其他配置即可获得：
 
-- **103 个命令**：60 个 skill（其中 24 个 `/principle-*` 可在任务中点名）、22 本 `/pstack-*` playbook、15 个插件命令（9 个 `/pstack-*` + 6 个 `/fleet-*`）、6 个 Fleet 原生 skill（`/ambition`、`/diagram`、`/html-explain`、`/explainer-video`、`/search-optimize`、`/ste100`）。
+- **109 个命令**：60 个 skill（其中 24 个 `/principle-*` 可在任务中点名）、22 本 `/pstack-*` playbook、15 个插件命令（9 个 `/pstack-*` + 6 个 `/fleet-*`）、12 个 Fleet 原生 skill（`/ambition`、`/diagram`、`/html-explain`、`/explainer-video`、`/search-optimize`、`/ste100`、`/wechat-publish`、`/free-first-model-config`、`/judge-rubric`、`/verification-boundary`、`/property-test`、`/browser-evidence`）。
 - **12 个内置 agent**：10 个 Fleet 角色 + `poteto-agent`（代码）+ `comment-sicko`（评论审查）。每个配置的 pstack 模型角色再加一个 agent；列表角色按条目数加。
 - **15 个工具**：5 个 pstack 工具（`pstack_history`、`pstack_models`、`pstack_doctor`、`pstack_decision_log`、`pstack_worktree_audit`）和 10 个 Fleet 工具（`fleet_registry`、`fleet_ledger`、`fleet_budget`、`fleet_demand`、`fleet_report`、`fleet_judge`、`fleet_queue`、`fleet_waves`、`fleet_precheck`、`fleet_checkpoint`）。
 - **Sticky poteto mode** 和 **有界 loop**（`/pstack-loop`、`/pstack-loop-cancel`、`/pstack-off`）。
@@ -268,11 +268,12 @@ npm run verify         # check + tests + 两次 smoke
 ## 架构与社区
 
 - [`fleet/docs/architecture.md`](./fleet/docs/architecture.md) — 三系统融合架构深度解析
+- [`fleet/docs/software-factory.md`](./fleet/docs/software-factory.md) — 软件工厂升级分析：上游 pstack 实际有什么、采纳了什么、拒绝了什么
 - [`fleet/docs/community-strategy.md`](./fleet/docs/community-strategy.md) — 社区影响力策略和 90 天执行计划
 
 ## 上游与出处
 
-此移植在 [`UPSTREAM.json`](./UPSTREAM.json) 中锁定 pstack：上游 `cursor/plugins`，路径 `pstack`，commit `bcb1b6a7e2ff21ce0adcc5810bf5fbfb5879805a`，插件版本 `0.15.51`。`scripts/vendor.mjs` 重新拉取锁定的上游，`scripts/check.mjs` 在生成产物偏离构建或残留未适配 Cursor 构造时失败。
+此移植在 [`UPSTREAM.json`](./UPSTREAM.json) 中锁定 pstack：上游 `cursor/plugins`，路径 `pstack`，commit `6806285baa693aa11896f68bdb1b9d12d54ff779`（2026-12-31），插件版本 `0.15.51`。新锁定内容与旧锁定逐字节相同，vendor 内容未变，只刷新了来源。`scripts/vendor.mjs` 重新拉取锁定的上游，`scripts/check.mjs` 在生成产物偏离构建或残留未适配 Cursor 构造时失败。
 
 Fleet 层是 nq.fleet 自己的新增：`fleet.yaml` 角色注册表、`registry.js` 加载和权限检查、`agents.js` 人设 prompt 构建器、`metadata.js` 派发表、`tools.js` 治理工具、`budget.js`/`ledger.js`/`judge.js`/`demand.js`/`report.js`/`queue.js` 引擎。引擎语义移植自 ontonexus Python fleet 模块。
 
