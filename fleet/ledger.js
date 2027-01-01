@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { atomic_write, append_jsonl } from "./journal.js";
 import { fleetRoot } from "./paths.js";
+import { classifyFailure } from "./failure.js";
 
 const REQUIRED_FILES = ["run.yaml", "plan.md", "actions.jsonl", "verdict.json", "cost.json"];
 const VALID_VERDICTS = new Set(["PASS", "FAIL"]);
@@ -151,6 +152,12 @@ export function appendAction(runDir, action) {
   const payload = { ...action };
   if (!payload.ts) payload.ts = nowStamp();
   append_jsonl(join(runDir, "actions.jsonl"), payload);
+}
+
+export function appendFailure(runDir, failure) {
+  const typed = classifyFailure(failure);
+  appendAction(runDir, { action: "failure", ...typed });
+  return typed;
 }
 
 export function recordEvidence(runDir, name, content, { kind = "file", summary = "" } = {}) {

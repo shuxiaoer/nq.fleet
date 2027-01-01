@@ -95,6 +95,8 @@ function blocked(req, reason, degraded = false) {
     degraded_independence: degraded,
     checked_criteria: req.acceptance.length,
     passed_criteria: 0,
+    blocking: true,
+    yield: "",
     findings: [
       {
         criterion: "judge_contract",
@@ -189,6 +191,8 @@ export function judge(req, { engine = null, ledger = null, writeLedger = true } 
     findings: Array.isArray(pick(raw, "findings")) ? raw.findings : [],
     notes: Array.isArray(pick(raw, "notes")) ? raw.notes : [],
     reason_code: String(pick(raw, "reason_code", "reasonCode") ?? ""),
+    blocking: raw && typeof raw.blocking === "boolean" ? raw.blocking : verdict === "FAIL",
+    yield: pick(raw, "yield", "yield_status") ?? "",
     run_kind: req.runKind,
     toolchain_module: req.toolchainModule,
     author_id: req.authorId,
@@ -247,6 +251,8 @@ export function judgeSwarm(req, { engines = [], engineFamilies = null, ledger = 
     findings: lanes.filter((lane) => lane.verdict !== "PASS"),
     notes: [`swarm lanes=${lanes.length} pass=${passed} degraded=${anyDegraded}`],
     reason_code: verdict === "PASS" ? "" : "SWARM_VERIFIER_FAILED",
+    blocking: verdict === "FAIL",
+    yield: "",
     author_id: req.authorId,
     judge_id: `swarm[${lanes.length}]`,
     commit_sha: req.commitSha,
@@ -254,6 +260,15 @@ export function judgeSwarm(req, { engines = [], engineFamilies = null, ledger = 
     swarm_size: lanes.length,
   };
   return finalize(req, payload, book, writeLedger);
+}
+
+// A verdict blocks the merge gate. FAIL always blocks; an engine may assert
+// blocking:false only when its PASS explicitly says the surface was exercised
+// and the artifact path is present.
+export function verdictIsBlocking(payload) {
+  if (!payload) return false;
+  if (payload.blocking !== undefined) return Boolean(payload.blocking);
+  return String(payload.verdict ?? "").toUpperCase() === "FAIL";
 }
 
 // True if the receipt is bound to a different commit than the current head.
